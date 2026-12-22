@@ -107,10 +107,27 @@
       gap: 8px;
     }
 
+    .field-head-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
     label, .field-label {
       font-size: 12.5px;
       font-weight: 600;
       color: var(--muted);
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     .hint {
@@ -126,6 +143,7 @@
       font-weight: 600;
       color: var(--accent);
       cursor: pointer;
+      white-space: nowrap;
     }
 
     input[type="number"],
@@ -152,16 +170,56 @@
       font-size: 14.5px;
     }
 
-    .pills {
+    .carousel-wrap {
+      position: relative;
+    }
+
+    .carousel-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 28px;
+      background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--card) 88%);
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .carousel-wrap.at-end::after {
+      opacity: 0;
+    }
+
+    .pills-row {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      padding: 2px 24px 4px 1px;
+    }
+
+    .pills-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      position: relative;
+      display: inline-flex;
+      flex: 0 0 auto;
+      scroll-snap-align: start;
     }
 
     .pill > input {
       position: absolute;
       opacity: 0;
       pointer-events: none;
+      width: 0;
+      height: 0;
+      margin: 0;
     }
 
     .pill > span {
@@ -175,6 +233,7 @@
       font-size: 13.5px;
       font-weight: 500;
       color: var(--text);
+      white-space: nowrap;
       user-select: none;
       cursor: pointer;
     }
@@ -275,6 +334,11 @@
     .mode-badge {
       font-size: 12.5px;
       font-weight: 700;
+    }
+
+    .mode-origin {
+      font-weight: 500;
+      opacity: 0.85;
     }
 
     .mode-economic .mode-badge { color: var(--warn-text); }
@@ -531,32 +595,51 @@
           </select>
         </div>
         <div class="field">
-          <label for="priority">Prioritate</label>
-          <select id="priority">
+          <label for="budgetMode">Mod buget</label>
+          <select id="budgetMode">
             <option value="auto" selected>Automat (după buget)</option>
-            <option value="pret">Economie maximă</option>
-            <option value="proteine">Mai multe proteine</option>
-            <option value="fibre">Mai multe fibre</option>
-            <option value="echilibrat">Echilibrat (P+F)</option>
+            <option value="economic">Economie maximă</option>
+            <option value="mediu">Echilibrat</option>
+            <option value="complet">Confort</option>
           </select>
         </div>
       </div>
 
       <div class="field">
-        <div class="field-head">
-          <span class="field-label">Magazine</span>
-          <button type="button" id="toggleAllStoresBtn" class="link-btn">Toate / Unul</button>
-        </div>
-        <div id="stores" class="pills"></div>
-        <span class="hint">Bifează un magazin sau mai multe pentru cel mai mic preț per produs.</span>
+        <label for="nutritionGoal">Obiectiv nutrițional</label>
+        <select id="nutritionGoal">
+          <option value="proteine" selected>Mai multe proteine</option>
+          <option value="fibre">Mai multe fibre</option>
+          <option value="echilibrat">Echilibrat (proteine + fibre)</option>
+        </select>
       </div>
 
       <div class="field">
         <div class="field-head">
-          <span class="field-label">Tipuri de bucătărie</span>
+          <div class="field-head-left">
+            <span class="field-label">Magazine</span>
+            <span id="storesCount" class="count-pill"></span>
+          </div>
+          <button type="button" id="toggleAllStoresBtn" class="link-btn">Toate / Unul</button>
+        </div>
+        <div class="carousel-wrap">
+          <div id="stores" class="pills-row"></div>
+        </div>
+        <span class="hint">Glisează stânga–dreapta pentru toate magazinele.</span>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <div class="field-head-left">
+            <span class="field-label">Tipuri de bucătărie</span>
+            <span id="cuisinesCount" class="count-pill"></span>
+          </div>
           <button type="button" id="toggleAllCuisinesBtn" class="link-btn">Toate / Niciuna</button>
         </div>
-        <div id="cuisines" class="pills"></div>
+        <div class="carousel-wrap">
+          <div id="cuisines" class="pills-row"></div>
+        </div>
+        <span class="hint">Glisează stânga–dreapta pentru toate bucătăriile.</span>
       </div>
 
       <div class="field">
