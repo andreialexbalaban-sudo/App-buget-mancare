@@ -145,13 +145,13 @@
       gap: 8px;
     }
 
-    .pill input {
+    .pill > input {
       position: absolute;
       opacity: 0;
       pointer-events: none;
     }
 
-    .pill span {
+    .pill > span {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -166,12 +166,12 @@
       cursor: pointer;
     }
 
-    .store-pill span {
+    .store-pill > span {
       padding: 6px 12px 6px 7px;
       border-radius: 12px;
     }
 
-    .pill input:checked + span {
+    .pill > input:checked + span {
       background: var(--accent-soft);
       border-color: var(--accent);
       color: var(--accent);
