@@ -85,15 +85,35 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
-    .field:last-of-type { margin-bottom: 14px; }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
 
     label, .field-label {
       font-size: 13px;
       font-weight: 600;
       color: var(--muted);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 2px 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
     }
 
     input[type="number"],
@@ -132,16 +152,23 @@
     }
 
     .pill span {
-      display: inline-block;
-      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
       color: var(--text);
       user-select: none;
       cursor: pointer;
+    }
+
+    .store-pill span {
+      padding: 6px 12px 6px 7px;
+      border-radius: 12px;
     }
 
     .pill input:checked + span {
@@ -149,6 +176,13 @@
       border-color: var(--accent);
       color: var(--accent);
       font-weight: 600;
+    }
+
+    .store-logo {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: block;
     }
 
     .btn-primary {
@@ -176,13 +210,13 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 8px;
       text-align: center;
     }
 
     .label {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--muted);
     }
 
@@ -193,6 +227,39 @@
     }
 
     .big-val.accent { color: var(--accent); }
+
+    .store-group {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fafcfb;
+    }
+
+    .store-group:last-of-type { margin-bottom: 0; }
+
+    .store-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2px;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .store-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .store-subtotal {
+      color: var(--accent);
+      font-size: 14px;
+      white-space: nowrap;
+    }
 
     .shop-list {
       list-style: none;
@@ -205,12 +272,12 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
-      padding: 10px 0;
+      padding: 9px 0;
       border-bottom: 1px solid var(--border);
       font-size: 14px;
     }
 
-    .shop-item:last-child { border-bottom: none; }
+    .shop-item:last-child { border-bottom: none; padding-bottom: 2px; }
 
     .price {
       font-weight: 700;
@@ -316,9 +383,18 @@
           <input id="budget" type="number" inputmode="decimal" min="1" step="1" value="150" />
         </div>
         <div class="field">
-          <label for="store">Magazin</label>
-          <select id="store"></select>
+          <label for="people">Persoane</label>
+          <input id="people" type="number" inputmode="numeric" min="1" max="20" step="1" value="2" />
         </div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span class="field-label">Magazine</span>
+          <button type="button" id="toggleAllStoresBtn" class="link-btn">Toate / Unul</button>
+        </div>
+        <div id="stores" class="pills"></div>
+        <span class="hint">Bifează un magazin sau mai multe pentru cel mai mic preț per produs.</span>
       </div>
 
       <div class="field">
@@ -331,13 +407,16 @@
       </div>
 
       <div class="field">
-        <span class="field-label">Tipuri de bucătărie</span>
+        <div class="field-head">
+          <span class="field-label">Tipuri de bucătărie</span>
+          <button type="button" id="toggleAllCuisinesBtn" class="link-btn">Toate / Niciuna</button>
+        </div>
         <div id="cuisines" class="pills"></div>
       </div>
 
       <div class="field">
         <label for="exclusions">Alimente de evitat (separate prin virgulă)</label>
-        <input id="exclusions" type="text" placeholder="ex: somon, ton, ciuperci, lactate" autocomplete="off" />
+        <input id="exclusions" type="text" placeholder="ex: somon, ton, porc, lactate" autocomplete="off" />
       </div>
 
       <button type="submit" class="btn-primary">Calculează planul</button>
