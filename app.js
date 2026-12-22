@@ -12,11 +12,11 @@ const STORE_LOGOS = {
 const DEFAULT_STORE_LOGO = `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#1f7a55"/><path d="M8 12h12l-1 9H9l-1-9zm3 0V9a3 3 0 0 1 6 0v3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
 const STORE_LOGO_FILES = {
-  lidl: "./logo-lidl.png",
-  kaufland: "./logo-kaufland.png",
-  carrefour: "./logo-carrefour.png",
-  penny: "./logo-penny.png",
-  mega: "./logo-mega.png"
+  lidl: "./logo-lidl.png.png",
+  kaufland: "./logo-kaufland.png.png",
+  carrefour: "./logo-carrefour.png.png",
+  penny: "./logo-penny.png.png",
+  mega: "./logo-mega.png.png"
 };
 
 function getStoreLogo(storeId) {
