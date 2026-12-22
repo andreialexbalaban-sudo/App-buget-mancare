@@ -1,4 +1,4 @@
-const CACHE_NAME = "buget-mancare-v3";
+const CACHE_NAME = "buget-mancare-v4";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
@@ -7,11 +7,11 @@ const FILES_TO_CACHE = [
   "./manifest.json"
 ];
 const OPTIONAL_LOGOS = [
-  "./logo-lidl.png",
-  "./logo-kaufland.png",
-  "./logo-carrefour.png",
-  "./logo-penny.png",
-  "./logo-mega.png"
+  "./logo-lidl.png.png",
+  "./logo-kaufland.png.png",
+  "./logo-carrefour.png.png",
+  "./logo-penny.png.png",
+  "./logo-mega.png.png"
 ];
 
 self.addEventListener("install", (event) => {
