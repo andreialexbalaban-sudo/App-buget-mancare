@@ -1,4 +1,4 @@
-const CACHE_NAME = "buget-mancare-v2";
+const CACHE_NAME = "buget-mancare-v3";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
@@ -6,10 +6,26 @@ const FILES_TO_CACHE = [
   "./date.json",
   "./manifest.json"
 ];
+const OPTIONAL_LOGOS = [
+  "./logo-lidl.png",
+  "./logo-kaufland.png",
+  "./logo-carrefour.png",
+  "./logo-penny.png",
+  "./logo-mega.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(FILES_TO_CACHE))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(FILES_TO_CACHE);
+      await Promise.allSettled(
+        OPTIONAL_LOGOS.map((url) =>
+          fetch(url).then((res) => {
+            if (res.ok) return cache.put(url, res);
+          })
+        )
+      );
+    })
   );
   self.skipWaiting();
 });
