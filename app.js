@@ -1,7 +1,24 @@
-const PREFS_KEY = "buget_mancare_prefs_v1";
+const PREFS_KEY = "buget_mancare_prefs_v2";
+const OLD_PREFS_KEY = "buget_mancare_prefs_v1";
+
+const STORE_LOGOS = {
+  lidl: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#0050AA"/><circle cx="14" cy="14" r="10.2" fill="#FFF000" stroke="#E60A14" stroke-width="1.6"/><text x="14" y="18.3" text-anchor="middle" font-family="-apple-system,sans-serif" font-weight="900" font-size="13" fill="#0050AA">L</text><circle cx="18.8" cy="8.4" r="2" fill="#E60A14"/></svg>`,
+  kaufland: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#E10915"/><rect x="5" y="5" width="18" height="18" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><text x="14" y="18.5" text-anchor="middle" font-family="-apple-system,sans-serif" font-weight="900" font-size="13" fill="#fff">K</text></svg>`,
+  carrefour: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect x="0.75" y="0.75" width="26.5" height="26.5" rx="6.5" fill="#fff" stroke="#d5ddd9" stroke-width="1.5"/><path d="M13.2 7L5.5 14l7.7 7V7z" fill="#E30613"/><path d="M14.8 7l7.7 7-7.7 7V7z" fill="#004E9E"/><text x="14" y="18.2" text-anchor="middle" font-family="-apple-system,sans-serif" font-weight="900" font-size="11.5" fill="#fff">C</text></svg>`,
+  penny: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#CD1719"/><circle cx="20.5" cy="7.5" r="3" fill="#FFED00"/><text x="13" y="18.8" text-anchor="middle" font-family="-apple-system,sans-serif" font-weight="900" font-size="14" fill="#fff">P</text></svg>`,
+  mega: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#D32027"/><path d="M6.5 20V9l4.5 6 3-4 3 4 4.5-6v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="6.2" r="1.6" fill="#FFD100"/></svg>`
+};
+
+function getStoreLogo(storeId) {
+  return (
+    STORE_LOGOS[storeId] ||
+    `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#1f7a55"/><path d="M8 12h12l-1 9H9l-1-9zm3 0V9a3 3 0 0 1 6 0v3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`
+  );
+}
 
 let appData = null;
 let ingById = {};
+let storeById = {};
 let cuisineById = {};
 let lastShoppingText = "";
 
@@ -37,14 +54,27 @@ function showError(msg) {
 }
 
 function hideError() {
-  const box = document.getElementById("errorBox");
-  box.hidden = true;
+  document.getElementById("errorBox").hidden = true;
 }
 
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (raw) return JSON.parse(raw);
+
+    const oldRaw = localStorage.getItem(OLD_PREFS_KEY);
+    if (oldRaw) {
+      const old = JSON.parse(oldRaw);
+      return {
+        budget: old.budget ?? 150,
+        people: 2,
+        storeIds: old.storeId ? [old.storeId] : ["lidl"],
+        priority: old.priority ?? "proteine",
+        exclusions: old.exclusions ?? "",
+        cuisines: null
+      };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -59,7 +89,7 @@ function savePrefs(prefs) {
 }
 
 function parseExclusions(text) {
-  return text
+  return String(text || "")
     .split(/[,;\n]+/)
     .map(normalizeText)
     .filter(Boolean);
@@ -94,36 +124,80 @@ function computeRecipeStats(recipe, priority) {
   }
 
   return {
-    protein,
-    fiber,
     proteinPerServing,
     fiberPerServing,
     score
   };
 }
 
-function calcBasket(extraRecipes, baseCounts, storeId) {
+function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
   const counts = { ...baseCounts };
-  for (const r of extraRecipes) {
-    for (const item of r.ingredients) {
-      counts[item.id] = (counts[item.id] || 0) + item.qty;
+  if (candidate) {
+    const scale = people / (candidate.servings || 1);
+    for (const item of candidate.ingredients) {
+      counts[item.id] = (counts[item.id] || 0) + item.qty * scale;
     }
   }
+
+  const lockedStores = new Set(preferredStores || []);
+  const pendingTies = [];
+  const assignments = {};
   let totalCost = 0;
-  for (const [id, qty] of Object.entries(counts)) {
+
+  for (const [id, neededQty] of Object.entries(counts)) {
     const ing = ingById[id];
     if (!ing) continue;
-    const packs = Math.ceil(qty / ing.packSize);
-    const price = ing.prices?.[storeId] ?? 0;
-    totalCost += packs * price;
+
+    let minPrice = Infinity;
+    for (const sid of storeIds) {
+      const p = ing.prices?.[sid];
+      if (p != null && p < minPrice) minPrice = p;
+    }
+    if (minPrice === Infinity) minPrice = 0;
+
+    const cheapestStores = storeIds.filter((sid) => (ing.prices?.[sid] ?? Infinity) === minPrice);
+    const chosenOptions = cheapestStores.length ? cheapestStores : [storeIds[0]];
+    const packs = Math.ceil((neededQty - 1e-9) / ing.packSize);
+    const subtotal = packs * minPrice;
+
+    if (chosenOptions.length === 1) {
+      const sid = chosenOptions[0];
+      lockedStores.add(sid);
+      assignments[id] = { storeId: sid, unitPrice: minPrice, packs, subtotal, neededQty };
+      totalCost += subtotal;
+    } else {
+      pendingTies.push({ id, chosenOptions, minPrice, packs, subtotal, neededQty });
+    }
   }
-  return { counts, totalCost };
+
+  for (const tie of pendingTies) {
+    const sid = tie.chosenOptions.find((s) => lockedStores.has(s)) || tie.chosenOptions[0];
+    lockedStores.add(sid);
+    assignments[tie.id] = {
+      storeId: sid,
+      unitPrice: tie.minPrice,
+      packs: tie.packs,
+      subtotal: tie.subtotal,
+      neededQty: tie.neededQty
+    };
+    totalCost += tie.subtotal;
+  }
+
+  return { counts, totalCost, assignments, usedStores: lockedStores };
 }
 
 function runPlanner(prefs) {
   const budget = Number(prefs.budget);
+  const people = Math.floor(Number(prefs.people));
+
   if (!Number.isFinite(budget) || budget <= 0) {
     return { error: "Introdu un buget valid în lei (mai mare decât 0)." };
+  }
+  if (!Number.isFinite(people) || people < 1) {
+    return { error: "Numărul de persoane trebuie să fie cel puțin 1." };
+  }
+  if (!prefs.storeIds.length) {
+    return { error: "Bifează cel puțin un magazin." };
   }
   if (!prefs.cuisines.length) {
     return { error: "Bifează cel puțin un tip de bucătărie." };
@@ -152,72 +226,89 @@ function runPlanner(prefs) {
 
   let currentCounts = {};
   let currentCost = 0;
+  let currentAssignments = {};
+  let activeStores = new Set();
   const selected = [];
   const remaining = [...candidates];
 
   while (remaining.length > 0) {
     let bestIdx = -1;
     let bestValue = -1;
-    let bestCounts = null;
-    let bestCost = 0;
+    let bestStep = null;
 
     for (let i = 0; i < remaining.length; i++) {
       const cand = remaining[i];
-      const { counts, totalCost } = calcBasket([cand], currentCounts, prefs.storeId);
-      if (totalCost > budget + 0.001) continue;
+      const step = calcBasket(cand, currentCounts, prefs.storeIds, people, activeStores);
+      if (step.totalCost > budget + 0.001) continue;
 
-      const marginalCost = Math.max(0, totalCost - currentCost);
+      const marginalCost = Math.max(0, step.totalCost - currentCost);
       const value = cand.stats.score / (marginalCost + 5);
 
       if (value > bestValue) {
         bestValue = value;
         bestIdx = i;
-        bestCounts = counts;
-        bestCost = totalCost;
+        bestStep = step;
       }
     }
 
     if (bestIdx === -1) break;
     selected.push(remaining[bestIdx]);
     remaining.splice(bestIdx, 1);
-    currentCounts = bestCounts;
-    currentCost = bestCost;
+    currentCounts = bestStep.counts;
+    currentCost = bestStep.totalCost;
+    currentAssignments = bestStep.assignments;
+    activeStores = bestStep.usedStores;
   }
 
   if (!selected.length) {
     const minCost = Math.min(
-      ...candidates.map((c) => calcBasket([c], {}, prefs.storeId).totalCost)
+      ...candidates.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost)
     );
     return {
-      emptyReason: `Bugetul de ${formatLei(budget)} este prea mic pentru pachetele întregi necesare. Cea mai ieftină rețetă potrivită costă estimativ ${formatLei(minCost)}.`
+      emptyReason: `Bugetul de ${formatLei(budget)} este prea mic pentru ${people} ${people === 1 ? "persoană" : "persoane"} (luând în calcul pachetele întregi). Cea mai ieftină rețetă potrivită costă estimativ ${formatLei(minCost)}.`
     };
   }
 
-  const shoppingList = Object.entries(currentCounts)
-    .map(([id, neededQty]) => {
-      const ing = ingById[id];
-      const packs = Math.ceil(neededQty / ing.packSize);
-      const unitPrice = ing.prices?.[prefs.storeId] ?? 0;
-      const subtotal = packs * unitPrice;
-      return {
-        id,
-        name: ing.name,
-        unit: ing.unit,
-        neededQty,
-        packSize: ing.packSize,
-        packs,
-        subtotal
-      };
-    })
+  const groupsMap = new Map();
+  for (const [id, info] of Object.entries(currentAssignments)) {
+    const ing = ingById[id];
+    if (!groupsMap.has(info.storeId)) {
+      groupsMap.set(info.storeId, {
+        storeId: info.storeId,
+        storeName: storeById[info.storeId]?.name || info.storeId,
+        subtotal: 0,
+        items: []
+      });
+    }
+    const group = groupsMap.get(info.storeId);
+    group.subtotal += info.subtotal;
+    group.items.push({
+      id,
+      name: ing.name,
+      unit: ing.unit,
+      neededQty: info.neededQty,
+      packSize: ing.packSize,
+      packs: info.packs,
+      subtotal: info.subtotal
+    });
+  }
+
+  const storeGroups = [...groupsMap.values()]
+    .map((g) => ({
+      ...g,
+      items: g.items.sort((a, b) => b.subtotal - a.subtotal)
+    }))
     .sort((a, b) => b.subtotal - a.subtotal);
 
   return {
     selected,
-    shoppingList,
+    storeGroups,
     totalCost: currentCost,
     budget,
+    people,
+    costPerPerson: currentCost / people,
     remainingBudget: Math.max(0, budget - currentCost),
-    storeName: appData.stores.find((s) => s.id === prefs.storeId)?.name || prefs.storeId
+    multiStoreSelected: prefs.storeIds.length > 1
   };
 }
 
@@ -233,40 +324,63 @@ function renderResults(result) {
     return;
   }
 
-  const totalServings = result.selected.reduce((s, r) => s + (r.servings || 1), 0);
+  const persLabel = result.people === 1 ? "1 pers." : `${result.people} pers.`;
+  const totalPortions = result.selected.length * result.people;
 
   const linesForCopy = [
-    `Listă cumpărături (${result.storeName}) — ${formatLei(result.totalCost)}`,
-    ...result.shoppingList.map(
-      (i) =>
-        `- ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}`
-    ),
-    "",
-    "Rețete alese:",
-    ...result.selected.map((r) => `- ${r.name}`)
+    `Listă cumpărături (${persLabel}) — Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.costPerPerson)}/pers.)`
   ];
+  for (const g of result.storeGroups) {
+    linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
+    for (const i of g.items) {
+      linesForCopy.push(
+        `- ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}`
+      );
+    }
+  }
+  linesForCopy.push("", `Rețete alese (${persLabel} / rețetă):`);
+  for (const r of result.selected) {
+    linesForCopy.push(`- ${r.name}`);
+  }
   lastShoppingText = linesForCopy.join("\n");
 
-  const shoppingHtml = result.shoppingList
+  const groupsHtml = result.storeGroups
     .map(
-      (i) => `
-      <li class="shop-item">
-        <div>
-          <strong>${escapeHtml(i.name)}</strong>
-          <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+      (g) => `
+      <div class="store-group">
+        <div class="store-group-head">
+          <div class="store-name-wrap">
+            ${getStoreLogo(g.storeId)}
+            <span>${escapeHtml(g.storeName)}</span>
+          </div>
+          <span class="store-subtotal">${formatLei(g.subtotal)}</span>
         </div>
-        <span class="price">${formatLei(i.subtotal)}</span>
-      </li>`
+        <ul class="shop-list">
+          ${g.items
+            .map(
+              (i) => `
+              <li class="shop-item">
+                <div>
+                  <strong>${escapeHtml(i.name)}</strong>
+                  <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+                </div>
+                <span class="price">${formatLei(i.subtotal)}</span>
+              </li>`
+            )
+            .join("")}
+        </ul>
+      </div>`
     )
     .join("");
 
   const recipesHtml = result.selected
     .map((r) => {
       const cuisineLabel = cuisineById[r.cuisine]?.name || r.cuisine;
+      const scale = result.people / (r.servings || 1);
       const ingList = r.ingredients
         .map((item) => {
           const ing = ingById[item.id];
-          return ing ? `${escapeHtml(ing.name)} (${formatQty(item.qty, ing.unit)})` : "";
+          return ing ? `${escapeHtml(ing.name)} (${formatQty(item.qty * scale, ing.unit)})` : "";
         })
         .filter(Boolean)
         .join(", ");
@@ -280,21 +394,26 @@ function renderResults(result) {
             <span class="badge">${escapeHtml(cuisineLabel)}</span>
           </div>
           <div class="muted">
-            ${r.servings} ${r.servings === 1 ? "porție" : "porții"} · ${r.timeMin} min · ~${Math.round(r.stats.proteinPerServing)}g prot / ~${Math.round(r.stats.fiberPerServing)}g fibre per porție
+            ${result.people} ${result.people === 1 ? "porție" : "porții"} · ${r.timeMin} min · ~${Math.round(r.stats.proteinPerServing)}g prot / ~${Math.round(r.stats.fiberPerServing)}g fibre per pers.
           </div>
         </summary>
         <div class="recipe-body">
-          <p><strong>Ingrediente:</strong> ${ingList}</p>
+          <p><strong>Ingrediente (${persLabel}):</strong> ${ingList}</p>
           <ol>${stepsHtml}</ol>
         </div>
       </details>`;
     })
     .join("");
 
+  const storeCountText =
+    result.storeGroups.length === 1
+      ? result.storeGroups[0].storeName
+      : `${result.storeGroups.length} magazine`;
+
   container.innerHTML = `
     <div class="card summary-grid">
       <div>
-        <div class="label">Total estimat (${escapeHtml(result.storeName)})</div>
+        <div class="label">Total estimat (${escapeHtml(storeCountText)})</div>
         <div class="big-val">${formatLei(result.totalCost)}</div>
       </div>
       <div>
@@ -302,8 +421,12 @@ function renderResults(result) {
         <div class="big-val accent">${formatLei(result.remainingBudget)}</div>
       </div>
       <div>
-        <div class="label">Rețete / porții</div>
-        <div class="big-val">${result.selected.length} / ${totalServings}</div>
+        <div class="label">Cost per persoană</div>
+        <div class="big-val">${formatLei(result.costPerPerson)}</div>
+      </div>
+      <div>
+        <div class="label">Rețete / porții totale</div>
+        <div class="big-val">${result.selected.length} / ${totalPortions}</div>
       </div>
     </div>
 
@@ -312,12 +435,16 @@ function renderResults(result) {
         <h2>Listă de cumpărături</h2>
         <button type="button" id="copyListBtn" class="btn-secondary">Copiază</button>
       </div>
-      <ul class="shop-list">${shoppingHtml}</ul>
-      <p class="muted footnote">Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între rețete.</p>
+      ${groupsHtml}
+      <p class="muted footnote">${
+        result.multiStoreSelected
+          ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
+          : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între rețete."
+      }</p>
     </div>
 
     <div class="card">
-      <h2>Rețete propuse</h2>
+      <h2>Rețete propuse (${persLabel})</h2>
       <div class="recipes-wrap">${recipesHtml}</div>
     </div>
   `;
@@ -363,46 +490,79 @@ function fallbackCopy(onDone) {
 }
 
 function populateForm(prefs) {
-  const storeSelect = document.getElementById("store");
-  storeSelect.innerHTML = appData.stores
-    .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`)
+  const storesBox = document.getElementById("stores");
+  const activeStores = prefs?.storeIds?.length
+    ? prefs.storeIds.filter((id) => storeById[id])
+    : [appData.stores[0].id];
+  const fallbackStores = activeStores.length ? activeStores : [appData.stores[0].id];
+
+  storesBox.innerHTML = appData.stores
+    .map(
+      (s) => `
+      <label class="pill store-pill">
+        <input type="checkbox" name="store" value="${escapeHtml(s.id)}" ${fallbackStores.includes(s.id) ? "checked" : ""} />
+        <span>${getStoreLogo(s.id)}${escapeHtml(s.name)}</span>
+      </label>`
+    )
     .join("");
 
   const cuisinesBox = document.getElementById("cuisines");
   const activeCuisines = prefs?.cuisines?.length
-    ? prefs.cuisines
+    ? prefs.cuisines.filter((id) => cuisineById[id])
+    : appData.cuisines.map((c) => c.id);
+  const fallbackCuisines = activeCuisines.length
+    ? activeCuisines
     : appData.cuisines.map((c) => c.id);
 
   cuisinesBox.innerHTML = appData.cuisines
     .map(
       (c) => `
       <label class="pill">
-        <input type="checkbox" name="cuisine" value="${escapeHtml(c.id)}" ${activeCuisines.includes(c.id) ? "checked" : ""} />
+        <input type="checkbox" name="cuisine" value="${escapeHtml(c.id)}" ${fallbackCuisines.includes(c.id) ? "checked" : ""} />
         <span>${escapeHtml(c.name)}</span>
       </label>`
     )
     .join("");
 
   document.getElementById("budget").value = prefs?.budget ?? 150;
-  storeSelect.value =
-    prefs?.storeId && appData.stores.some((s) => s.id === prefs.storeId)
-      ? prefs.storeId
-      : appData.stores[0].id;
+  document.getElementById("people").value = prefs?.people ?? 2;
   document.getElementById("priority").value = prefs?.priority ?? "proteine";
   document.getElementById("exclusions").value = prefs?.exclusions ?? "";
 }
 
 function readFormPrefs() {
+  const storeIds = [...document.querySelectorAll('input[name="store"]:checked')].map(
+    (el) => el.value
+  );
   const cuisines = [...document.querySelectorAll('input[name="cuisine"]:checked')].map(
     (el) => el.value
   );
   return {
     budget: document.getElementById("budget").value,
-    storeId: document.getElementById("store").value,
+    people: document.getElementById("people").value,
+    storeIds,
     priority: document.getElementById("priority").value,
     exclusions: document.getElementById("exclusions").value,
     cuisines
   };
+}
+
+function wireBulkToggles() {
+  document.getElementById("toggleAllStoresBtn")?.addEventListener("click", () => {
+    const boxes = [...document.querySelectorAll('input[name="store"]')];
+    const allChecked = boxes.every((b) => b.checked);
+    boxes.forEach((b, idx) => {
+      b.checked = allChecked ? idx === 0 : true;
+    });
+  });
+
+  document.getElementById("toggleAllCuisinesBtn")?.addEventListener("click", () => {
+    const boxes = [...document.querySelectorAll('input[name="cuisine"]')];
+    const allChecked = boxes.every((b) => b.checked);
+    boxes.forEach((b) => {
+      b.checked = !allChecked;
+    });
+  });
 }
 
 async function init() {
@@ -422,13 +582,14 @@ async function init() {
   }
 
   ingById = Object.fromEntries(appData.ingredients.map((i) => [i.id, i]));
+  storeById = Object.fromEntries(appData.stores.map((s) => [s.id, s]));
   cuisineById = Object.fromEntries(appData.cuisines.map((c) => [c.id, c]));
 
   const saved = loadPrefs();
   populateForm(saved);
+  wireBulkToggles();
 
-  const form = document.getElementById("plannerForm");
-  form.addEventListener("submit", (e) => {
+  document.getElementById("plannerForm").addEventListener("submit", (e) => {
     e.preventDefault();
     hideError();
     const prefs = readFormPrefs();
