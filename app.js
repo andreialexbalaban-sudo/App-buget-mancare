@@ -9,11 +9,21 @@ const STORE_LOGOS = {
   mega: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#D32027"/><path d="M6.5 20V9l4.5 6 3-4 3 4 4.5-6v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="6.2" r="1.6" fill="#FFD100"/></svg>`
 };
 
+const DEFAULT_STORE_LOGO = `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#1f7a55"/><path d="M8 12h12l-1 9H9l-1-9zm3 0V9a3 3 0 0 1 6 0v3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+const STORE_LOGO_FILES = {
+  lidl: "./logo-lidl.png",
+  kaufland: "./logo-kaufland.png",
+  carrefour: "./logo-carrefour.png",
+  penny: "./logo-penny.png",
+  mega: "./logo-mega.png"
+};
+
 function getStoreLogo(storeId) {
-  return (
-    STORE_LOGOS[storeId] ||
-    `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#1f7a55"/><path d="M8 12h12l-1 9H9l-1-9zm3 0V9a3 3 0 0 1 6 0v3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`
-  );
+  const src = STORE_LOGO_FILES[storeId];
+  const fallback = STORE_LOGOS[storeId] || DEFAULT_STORE_LOGO;
+  if (!src) return fallback;
+  return `<span class="store-logo-wrap">${fallback}<img class="store-logo-img" src="${escapeHtml(src)}" alt="" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) this.previousElementSibling.style.display='none';" onerror="this.remove()" /></span>`;
 }
 
 let appData = null;
