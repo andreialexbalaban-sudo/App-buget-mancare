@@ -1,4 +1,5 @@
-const PREFS_KEY = "buget_mancare_prefs_v2";
+const PREFS_KEY = "buget_mancare_prefs_v3";
+const V2_PREFS_KEY = "buget_mancare_prefs_v2";
 const OLD_PREFS_KEY = "buget_mancare_prefs_v1";
 
 const STORE_LOGOS = {
@@ -17,6 +18,30 @@ const STORE_LOGO_FILES = {
   carrefour: "./logo-carrefour.png.png",
   penny: "./logo-penny.png.png",
   mega: "./logo-mega.png.png"
+};
+
+const MODE_META = {
+  economic: {
+    label: "Economie maximă · limită nutrienți",
+    cls: "mode-economic",
+    desc: "Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, paste, fasole, linte, varză, mălai, ouă) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite; sursele mai scumpe (pește, vită, brânzeturi maturate) sunt substituite."
+  },
+  mediu: {
+    label: "Buget mediu · echilibrat",
+    cls: "mode-mediu",
+    desc: "Combină surse accesibile de proteine (pui, ouă, leguminoase) cu cereale și legume, menținând varietate bună la un cost controlat."
+  },
+  complet: {
+    label: "Buget confort · nutrienți completi",
+    cls: "mode-complet",
+    desc: "Bugetul permite ingrediente variate și surse mai complete de nutrienți (pește, vită, mozzarella, parmezan, avocado), cu repetare minimă între zile."
+  }
+};
+
+const TIER_LABELS = {
+  economic: "Economic",
+  mediu: "Echilibrat",
+  complet: "Complet"
 };
 
 function getStoreLogo(storeId) {
@@ -72,14 +97,31 @@ function loadPrefs() {
     const raw = localStorage.getItem(PREFS_KEY);
     if (raw) return JSON.parse(raw);
 
+    const v2Raw = localStorage.getItem(V2_PREFS_KEY);
+    if (v2Raw) {
+      const v2 = JSON.parse(v2Raw);
+      return {
+        budget: v2.budget ?? 150,
+        people: v2.people ?? 2,
+        days: 3,
+        mealsPerDay: 2,
+        storeIds: v2.storeIds ?? ["lidl"],
+        priority: v2.priority && ["proteine", "fibre", "echilibrat"].includes(v2.priority) ? v2.priority : "auto",
+        exclusions: v2.exclusions ?? "",
+        cuisines: v2.cuisines ?? null
+      };
+    }
+
     const oldRaw = localStorage.getItem(OLD_PREFS_KEY);
     if (oldRaw) {
       const old = JSON.parse(oldRaw);
       return {
         budget: old.budget ?? 150,
         people: 2,
+        days: 3,
+        mealsPerDay: 2,
         storeIds: old.storeId ? [old.storeId] : ["lidl"],
-        priority: old.priority ?? "proteine",
+        priority: "auto",
         exclusions: old.exclusions ?? "",
         cuisines: null
       };
@@ -110,34 +152,73 @@ function ingredientMatchesExclusion(ing, exclusions) {
   return exclusions.some((term) => haystack.some((h) => h.includes(term)));
 }
 
-function computeRecipeStats(recipe, priority) {
+function getSlotDefinitions(mealsPerDay) {
+  if (mealsPerDay === 3) {
+    return [
+      { mealType: "mic_dejun", label: "Mic dejun" },
+      { mealType: "principal", label: "Prânz" },
+      { mealType: "principal", label: "Cină" }
+    ];
+  }
+  if (mealsPerDay === 1) {
+    return [{ mealType: "principal", label: "Masă principală" }];
+  }
+  return [
+    { mealType: "principal", label: "Prânz" },
+    { mealType: "principal", label: "Cină" }
+  ];
+}
+
+function computeRecipeStats(recipe, priority, storeIds, people) {
   let protein = 0;
   let fiber = 0;
+  let estCostTotal = 0;
+
   for (const item of recipe.ingredients) {
     const ing = ingById[item.id];
     if (!ing) continue;
     const factor = ing.unit === "buc" ? item.qty : item.qty / 100;
     protein += (ing.protein || 0) * factor;
     fiber += (ing.fiber || 0) * factor;
+
+    let minPrice = Infinity;
+    for (const sid of storeIds) {
+      const p = ing.prices?.[sid];
+      if (p != null && p < minPrice) minPrice = p;
+    }
+    if (minPrice === Infinity) minPrice = 0;
+    estCostTotal += (item.qty / ing.packSize) * minPrice;
   }
+
   const servings = recipe.servings || 1;
   const proteinPerServing = protein / servings;
   const fiberPerServing = fiber / servings;
+  const estCostPerServing = estCostTotal / servings;
+  const estCostForPeople = estCostPerServing * people;
 
   let score = 0;
   if (priority === "proteine") {
-    score = proteinPerServing * 1.5 + fiberPerServing * 0.2;
+    score = proteinPerServing * 1.6 + fiberPerServing * 0.25;
   } else if (priority === "fibre") {
-    score = fiberPerServing * 3.0 + proteinPerServing * 0.2;
+    score = fiberPerServing * 3.0 + proteinPerServing * 0.25;
   } else {
-    score = proteinPerServing * 1.0 + fiberPerServing * 1.5;
+    score = proteinPerServing * 1.0 + fiberPerServing * 1.6;
   }
 
   return {
     proteinPerServing,
     fiberPerServing,
+    estCostPerServing,
+    estCostForPeople,
     score
   };
+}
+
+function inferTier(recipe) {
+  if (recipe.tier) return recipe.tier;
+  if (recipe.stats.estCostPerServing < 5.5) return "economic";
+  if (recipe.stats.estCostPerServing < 10.5) return "mediu";
+  return "complet";
 }
 
 function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
@@ -196,15 +277,190 @@ function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
   return { counts, totalCost, assignments, usedStores: lockedStores };
 }
 
+function chooseSlotCandidate(pool, ctx) {
+  const {
+    currentCounts,
+    currentCost,
+    storeIds,
+    people,
+    activeStores,
+    budget,
+    targetCostPerMeal,
+    mode,
+    priority,
+    usageCount
+  } = ctx;
+
+  let bestCand = null;
+  let bestStep = null;
+  let bestValue = -1;
+
+  for (const cand of pool) {
+    const step = calcBasket(cand, currentCounts, storeIds, people, activeStores);
+    if (step.totalCost > budget + 0.001) continue;
+
+    const marginalCost = Math.max(0, step.totalCost - currentCost);
+    const estCost = cand.stats.estCostForPeople;
+    const timesUsed = usageCount[cand.id] || 0;
+    const tier = cand.resolvedTier;
+
+    let tierBonus = 1;
+    if (mode === "economic") {
+      tierBonus = tier === "economic" ? 1.55 : tier === "mediu" ? 0.85 : 0.3;
+    } else if (mode === "mediu") {
+      tierBonus = tier === "mediu" ? 1.2 : tier === "economic" ? 1.0 : 0.72;
+    } else {
+      tierBonus = tier === "complet" ? 1.3 : tier === "mediu" ? 1.08 : 0.7;
+    }
+
+    let repeatFactor = 1;
+    if (timesUsed > 0) {
+      if (mode === "economic") {
+        repeatFactor = timesUsed === 1 ? 0.98 : timesUsed === 2 ? 0.9 : 0.76;
+      } else if (mode === "mediu") {
+        repeatFactor = timesUsed === 1 ? 0.65 : 0.42;
+      } else {
+        repeatFactor = 0.25;
+      }
+    }
+
+    const estFitFactor =
+      targetCostPerMeal > 0 && estCost > targetCostPerMeal * 1.15
+        ? Math.pow((targetCostPerMeal * 1.15) / (estCost + 0.01), mode === "economic" ? 2.2 : 1.1)
+        : 1;
+
+    let value = 0;
+    if (mode === "economic" || priority === "pret") {
+      const minNutriBonus = Math.max(
+        0.8,
+        Math.min(1.6, 0.85 + cand.stats.proteinPerServing * 0.018 + cand.stats.fiberPerServing * 0.03)
+      );
+      value = (minNutriBonus * tierBonus * repeatFactor * estFitFactor) / (marginalCost * 0.55 + estCost * 0.95 + 1.0);
+    } else {
+      const nutriScore = Math.max(1, cand.stats.score);
+      const denom = marginalCost * (mode === "mediu" ? 0.75 : 0.5) + estCost * 0.6 + 3.0;
+      value = (nutriScore * tierBonus * repeatFactor * estFitFactor) / denom;
+    }
+
+    if (value > bestValue) {
+      bestValue = value;
+      bestCand = cand;
+      bestStep = step;
+    }
+  }
+
+  return bestCand ? { cand: bestCand, step: bestStep } : null;
+}
+
+function buildPlanSlots({ budget, people, targetMeals, mealsPerDay, storeIds, candidates, mode, priority, maxRepeatsOverride }) {
+  const slotDefs = getSlotDefinitions(mealsPerDay);
+  const targetCostPerMeal = targetMeals > 0 ? budget / targetMeals : budget;
+  const maxRepeats =
+    maxRepeatsOverride ??
+    (mode === "economic"
+      ? Math.max(3, Math.ceil(targetMeals / 3))
+      : mode === "mediu"
+      ? Math.max(2, Math.ceil(targetMeals / 4))
+      : 1);
+
+  let currentCounts = {};
+  let currentCost = 0;
+  let currentAssignments = {};
+  let activeStores = new Set();
+  const usageCount = {};
+  const selectedSlots = [];
+
+  for (let i = 0; i < targetMeals; i++) {
+    const def = slotDefs[i % slotDefs.length];
+    const day = Math.floor(i / mealsPerDay) + 1;
+
+    const ctx = {
+      currentCounts,
+      currentCost,
+      storeIds,
+      people,
+      activeStores,
+      budget,
+      targetCostPerMeal,
+      mode,
+      priority,
+      usageCount
+    };
+
+    const typedUnderCap = candidates.filter(
+      (c) => (c.mealType || "principal") === def.mealType && (usageCount[c.id] || 0) < maxRepeats
+    );
+    const anyUnderCap = candidates.filter((c) => (usageCount[c.id] || 0) < maxRepeats);
+    const typedAny = candidates.filter((c) => (c.mealType || "principal") === def.mealType);
+
+    const pick =
+      (typedUnderCap.length && chooseSlotCandidate(typedUnderCap, ctx)) ||
+      (anyUnderCap.length && chooseSlotCandidate(anyUnderCap, ctx)) ||
+      (typedAny.length && chooseSlotCandidate(typedAny, ctx)) ||
+      chooseSlotCandidate(candidates, ctx);
+
+    if (!pick) break;
+
+    selectedSlots.push({
+      day,
+      slotLabel: def.label,
+      recipe: pick.cand
+    });
+    usageCount[pick.cand.id] = (usageCount[pick.cand.id] || 0) + 1;
+    currentCounts = pick.step.counts;
+    currentCost = pick.step.totalCost;
+    currentAssignments = pick.step.assignments;
+    activeStores = pick.step.usedStores;
+  }
+
+  return {
+    selectedSlots,
+    usageCount,
+    counts: currentCounts,
+    totalCost: currentCost,
+    assignments: currentAssignments
+  };
+}
+
+function estimateMaxEconomicDays({ budget, people, mealsPerDay, storeIds, candidates }) {
+  const maxDaysCap = 21;
+  const maxMeals = maxDaysCap * mealsPerDay;
+  const ecoRun = buildPlanSlots({
+    budget,
+    people,
+    targetMeals: maxMeals,
+    mealsPerDay,
+    storeIds,
+    candidates,
+    mode: "economic",
+    priority: "pret",
+    maxRepeatsOverride: Math.max(4, Math.ceil(maxMeals / 3))
+  });
+  const totalMeals = ecoRun.selectedSlots.length;
+  return {
+    days: Math.floor(totalMeals / mealsPerDay),
+    extraMeals: totalMeals % mealsPerDay,
+    capped: totalMeals >= maxMeals
+  };
+}
+
 function runPlanner(prefs) {
   const budget = Number(prefs.budget);
   const people = Math.floor(Number(prefs.people));
+  const days = Math.floor(Number(prefs.days));
+  const mealsPerDay = Math.floor(Number(prefs.mealsPerDay));
 
   if (!Number.isFinite(budget) || budget <= 0) {
     return { error: "Introdu un buget valid în lei (mai mare decât 0)." };
   }
   if (!Number.isFinite(people) || people < 1) {
     return { error: "Numărul de persoane trebuie să fie cel puțin 1." };
+  }
+  if (!Number.isFinite(days) || days < 1 || days > 30) {
+    return { error: "Numărul de zile trebuie să fie între 1 și 30." };
+  }
+  if (![1, 2, 3].includes(mealsPerDay)) {
+    return { error: "Alege 1, 2 sau 3 mese pe zi." };
   }
   if (!prefs.storeIds.length) {
     return { error: "Bifează cel puțin un magazin." };
@@ -222,10 +478,12 @@ function runPlanner(prefs) {
         return ing && !ingredientMatchesExclusion(ing, exclusions);
       })
     )
-    .map((r) => ({
-      ...r,
-      stats: computeRecipeStats(r, prefs.priority)
-    }));
+    .map((r) => {
+      const stats = computeRecipeStats(r, prefs.priority, prefs.storeIds, people);
+      const enriched = { ...r, stats };
+      enriched.resolvedTier = inferTier(enriched);
+      return enriched;
+    });
 
   if (!candidates.length) {
     return {
@@ -234,53 +492,59 @@ function runPlanner(prefs) {
     };
   }
 
-  let currentCounts = {};
-  let currentCost = 0;
-  let currentAssignments = {};
-  let activeStores = new Set();
-  const selected = [];
-  const remaining = [...candidates];
+  const targetMeals = days * mealsPerDay;
+  const budgetPerPersonDay = budget / (people * days);
+  const budgetPerPortion = budget / (people * targetMeals);
 
-  while (remaining.length > 0) {
-    let bestIdx = -1;
-    let bestValue = -1;
-    let bestStep = null;
-
-    for (let i = 0; i < remaining.length; i++) {
-      const cand = remaining[i];
-      const step = calcBasket(cand, currentCounts, prefs.storeIds, people, activeStores);
-      if (step.totalCost > budget + 0.001) continue;
-
-      const marginalCost = Math.max(0, step.totalCost - currentCost);
-      const value = cand.stats.score / (marginalCost + 5);
-
-      if (value > bestValue) {
-        bestValue = value;
-        bestIdx = i;
-        bestStep = step;
-      }
-    }
-
-    if (bestIdx === -1) break;
-    selected.push(remaining[bestIdx]);
-    remaining.splice(bestIdx, 1);
-    currentCounts = bestStep.counts;
-    currentCost = bestStep.totalCost;
-    currentAssignments = bestStep.assignments;
-    activeStores = bestStep.usedStores;
+  let mode = "mediu";
+  if (prefs.priority === "pret" || budgetPerPortion < 7.5) {
+    mode = "economic";
+  } else if (budgetPerPortion >= 14) {
+    mode = "complet";
   }
 
-  if (!selected.length) {
+  const plan = buildPlanSlots({
+    budget,
+    people,
+    targetMeals,
+    mealsPerDay,
+    storeIds: prefs.storeIds,
+    candidates,
+    mode,
+    priority: prefs.priority
+  });
+
+  const maxEco = estimateMaxEconomicDays({
+    budget,
+    people,
+    mealsPerDay,
+    storeIds: prefs.storeIds,
+    candidates
+  });
+
+  if (!plan.selectedSlots.length) {
     const minCost = Math.min(
       ...candidates.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost)
     );
     return {
-      emptyReason: `Bugetul de ${formatLei(budget)} este prea mic pentru ${people} ${people === 1 ? "persoană" : "persoane"} (luând în calcul pachetele întregi). Cea mai ieftină rețetă potrivită costă estimativ ${formatLei(minCost)}.`
+      emptyReason: `Bugetul de ${formatLei(budget)} nu acoperă nici măcar o masă completă pentru ${people} ${people === 1 ? "persoană" : "persoane"} (pachete întregi). Cea mai ieftină opțiune din bucătăriile bifate costă estimativ ${formatLei(minCost)}. Încearcă să bifezi și bucătăriile Românesc / Rapid / Mediteranean.`
     };
   }
 
+  const coveredMeals = plan.selectedSlots.length;
+  const coveredDays = Math.floor(coveredMeals / mealsPerDay);
+  const coveredExtraMeals = coveredMeals % mealsPerDay;
+  const effectiveDaysForAvg = coveredMeals / mealsPerDay;
+
+  const avgProteinPerDay =
+    plan.selectedSlots.reduce((sum, s) => sum + s.recipe.stats.proteinPerServing, 0) /
+    Math.max(0.01, effectiveDaysForAvg);
+  const avgFiberPerDay =
+    plan.selectedSlots.reduce((sum, s) => sum + s.recipe.stats.fiberPerServing, 0) /
+    Math.max(0.01, effectiveDaysForAvg);
+
   const groupsMap = new Map();
-  for (const [id, info] of Object.entries(currentAssignments)) {
+  for (const [id, info] of Object.entries(plan.assignments)) {
     const ing = ingById[id];
     if (!groupsMap.has(info.storeId)) {
       groupsMap.set(info.storeId, {
@@ -310,16 +574,45 @@ function runPlanner(prefs) {
     }))
     .sort((a, b) => b.subtotal - a.subtotal);
 
+  const dayMap = new Map();
+  for (const slot of plan.selectedSlots) {
+    if (!dayMap.has(slot.day)) dayMap.set(slot.day, []);
+    dayMap.get(slot.day).push(slot);
+  }
+  const daySchedule = [...dayMap.entries()].map(([day, slots]) => ({ day, slots }));
+
   return {
-    selected,
+    daySchedule,
+    usageCount: plan.usageCount,
     storeGroups,
-    totalCost: currentCost,
+    totalCost: plan.totalCost,
     budget,
     people,
-    costPerPerson: currentCost / people,
-    remainingBudget: Math.max(0, budget - currentCost),
+    days,
+    mealsPerDay,
+    targetMeals,
+    coveredMeals,
+    coveredDays,
+    coveredExtraMeals,
+    budgetPerPersonDay,
+    budgetPerPortion,
+    actualCostPerPersonDay: plan.totalCost / (people * Math.max(0.01, effectiveDaysForAvg)),
+    remainingBudget: Math.max(0, budget - plan.totalCost),
+    avgProteinPerDay,
+    avgFiberPerDay,
+    mode,
+    forcedEcoByUser: prefs.priority === "pret" && budgetPerPortion >= 7.5,
+    maxEco,
     multiStoreSelected: prefs.storeIds.length > 1
   };
+}
+
+function formatCoverageShort(days, extraMeals) {
+  const dLabel = days === 1 ? "zi" : "zile";
+  if (extraMeals > 0) {
+    return `${days} ${dLabel} + ${extraMeals} ${extraMeals === 1 ? "masă" : "mese"}`;
+  }
+  return `${days} ${dLabel}`;
 }
 
 function renderResults(result) {
@@ -334,11 +627,17 @@ function renderResults(result) {
     return;
   }
 
+  const meta = MODE_META[result.mode];
   const persLabel = result.people === 1 ? "1 pers." : `${result.people} pers.`;
-  const totalPortions = result.selected.length * result.people;
+  const isShort = result.coveredMeals < result.targetMeals;
+  const maxEcoText = result.maxEco.capped
+    ? "21+ zile"
+    : formatCoverageShort(result.maxEco.days, result.maxEco.extraMeals);
 
   const linesForCopy = [
-    `Listă cumpărături (${persLabel}) — Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.costPerPerson)}/pers.)`
+    `Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
+    `Mod: ${meta.label}`,
+    `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`
   ];
   for (const g of result.storeGroups) {
     linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
@@ -348,9 +647,10 @@ function renderResults(result) {
       );
     }
   }
-  linesForCopy.push("", `Rețete alese (${persLabel} / rețetă):`);
-  for (const r of result.selected) {
-    linesForCopy.push(`- ${r.name}`);
+  linesForCopy.push("", "Plan pe zile:");
+  for (const d of result.daySchedule) {
+    const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}`).join(" | ");
+    linesForCopy.push(`- Ziua ${d.day}: ${dayStr}`);
   }
   lastShoppingText = linesForCopy.join("\n");
 
@@ -383,47 +683,79 @@ function renderResults(result) {
     )
     .join("");
 
-  const recipesHtml = result.selected
-    .map((r) => {
-      const cuisineLabel = cuisineById[r.cuisine]?.name || r.cuisine;
-      const scale = result.people / (r.servings || 1);
-      const ingList = r.ingredients
-        .map((item) => {
-          const ing = ingById[item.id];
-          return ing ? `${escapeHtml(ing.name)} (${formatQty(item.qty * scale, ing.unit)})` : "";
-        })
-        .filter(Boolean)
-        .join(", ");
-      const stepsHtml = r.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join("");
+  const scheduleHtml = result.daySchedule
+    .map(
+      (d) => `
+      <div class="day-block">
+        <div class="day-head">Ziua ${d.day}</div>
+        <div class="recipes-wrap">
+          ${d.slots
+            .map((slot) => {
+              const r = slot.recipe;
+              const cuisineLabel = cuisineById[r.cuisine]?.name || r.cuisine;
+              const tierLabel = TIER_LABELS[r.resolvedTier] || "";
+              const repeats = result.usageCount[r.id] || 1;
+              const scale = result.people / (r.servings || 1);
+              const ingList = r.ingredients
+                .map((item) => {
+                  const ing = ingById[item.id];
+                  return ing ? `${escapeHtml(ing.name)} (${formatQty(item.qty * scale, ing.unit)})` : "";
+                })
+                .filter(Boolean)
+                .join(", ");
+              const stepsHtml = r.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join("");
 
-      return `
-      <details class="recipe-card">
-        <summary>
-          <div class="recipe-head">
-            <span class="recipe-title">${escapeHtml(r.name)}</span>
-            <span class="badge">${escapeHtml(cuisineLabel)}</span>
-          </div>
-          <div class="muted">
-            ${result.people} ${result.people === 1 ? "porție" : "porții"} · ${r.timeMin} min · ~${Math.round(r.stats.proteinPerServing)}g prot / ~${Math.round(r.stats.fiberPerServing)}g fibre per pers.
-          </div>
-        </summary>
-        <div class="recipe-body">
-          <p><strong>Ingrediente (${persLabel}):</strong> ${ingList}</p>
-          <ol>${stepsHtml}</ol>
+              return `
+              <details class="recipe-card">
+                <summary>
+                  <div class="slot-label">${escapeHtml(slot.slotLabel)}${repeats > 1 ? ` · <span class="repeat-pill">gătești pt. ${repeats} mese</span>` : ""}</div>
+                  <div class="recipe-head">
+                    <span class="recipe-title">${escapeHtml(r.name)}</span>
+                    <span class="badge">${escapeHtml(cuisineLabel)}</span>
+                  </div>
+                  <div class="muted">
+                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ~${Math.round(r.stats.proteinPerServing)}g prot / ~${Math.round(r.stats.fiberPerServing)}g fibre per pers.
+                  </div>
+                </summary>
+                <div class="recipe-body">
+                  <p><strong>Ingrediente (${persLabel}):</strong> ${ingList}</p>
+                  <ol>${stepsHtml}</ol>
+                </div>
+              </details>`;
+            })
+            .join("")}
         </div>
-      </details>`;
-    })
+      </div>`
+    )
     .join("");
 
-  const storeCountText =
-    result.storeGroups.length === 1
-      ? result.storeGroups[0].storeName
-      : `${result.storeGroups.length} magazine`;
+  const shortfallHtml = isShort
+    ? `<div class="shortfall-note">Atenție: cu bugetul și filtrele curente acoperi <strong>${escapeHtml(formatCoverageShort(result.coveredDays, result.coveredExtraMeals))}</strong> (${result.coveredMeals}/${result.targetMeals} mese) din cele ${result.days} zile cerute.</div>`
+    : "";
+
+  const nutriHint =
+    result.mealsPerDay >= 2 && (result.avgProteinPerDay < 45 || result.avgFiberPerDay < 18)
+      ? "Aport estimat sub pragul optim — tipic pentru bugetele foarte strânse."
+      : "Aport estimat pe mesele planificate.";
 
   container.innerHTML = `
+    <div class="card mode-card ${meta.cls}">
+      <div class="mode-head">
+        <span class="mode-badge">${escapeHtml(meta.label)}</span>
+        <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
+      </div>
+      <p class="mode-desc">${escapeHtml(meta.desc)}</p>
+      ${shortfallHtml}
+      <div class="mode-meta-row">
+        <span><strong>Nutrienți estimați/pers./zi:</strong> ~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
+        <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
+      </div>
+      <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
+    </div>
+
     <div class="card summary-grid">
       <div>
-        <div class="label">Total estimat (${escapeHtml(storeCountText)})</div>
+        <div class="label">Total estimat</div>
         <div class="big-val">${formatLei(result.totalCost)}</div>
       </div>
       <div>
@@ -431,12 +763,12 @@ function renderResults(result) {
         <div class="big-val accent">${formatLei(result.remainingBudget)}</div>
       </div>
       <div>
-        <div class="label">Cost per persoană</div>
-        <div class="big-val">${formatLei(result.costPerPerson)}</div>
+        <div class="label">Cost real / pers. / zi</div>
+        <div class="big-val">${formatLei(result.actualCostPerPersonDay)}</div>
       </div>
       <div>
-        <div class="label">Rețete / porții totale</div>
-        <div class="big-val">${result.selected.length} / ${totalPortions}</div>
+        <div class="label">Mese acoperite</div>
+        <div class="big-val">${result.coveredMeals} / ${result.targetMeals}</div>
       </div>
     </div>
 
@@ -449,13 +781,13 @@ function renderResults(result) {
       <p class="muted footnote">${
         result.multiStoreSelected
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
-          : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între rețete."
+          : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       }</p>
     </div>
 
     <div class="card">
-      <h2>Rețete propuse (${persLabel})</h2>
-      <div class="recipes-wrap">${recipesHtml}</div>
+      <h2>Plan pe zile (${persLabel})</h2>
+      <div class="days-wrap">${scheduleHtml}</div>
     </div>
   `;
 
@@ -536,7 +868,9 @@ function populateForm(prefs) {
 
   document.getElementById("budget").value = prefs?.budget ?? 150;
   document.getElementById("people").value = prefs?.people ?? 2;
-  document.getElementById("priority").value = prefs?.priority ?? "proteine";
+  document.getElementById("days").value = prefs?.days ?? 3;
+  document.getElementById("mealsPerDay").value = String(prefs?.mealsPerDay ?? 2);
+  document.getElementById("priority").value = prefs?.priority ?? "auto";
   document.getElementById("exclusions").value = prefs?.exclusions ?? "";
 }
 
@@ -550,6 +884,8 @@ function readFormPrefs() {
   return {
     budget: document.getElementById("budget").value,
     people: document.getElementById("people").value,
+    days: document.getElementById("days").value,
+    mealsPerDay: document.getElementById("mealsPerDay").value,
     storeIds,
     priority: document.getElementById("priority").value,
     exclusions: document.getElementById("exclusions").value,
