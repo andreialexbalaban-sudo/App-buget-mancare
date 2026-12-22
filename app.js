@@ -1,4 +1,5 @@
-const PREFS_KEY = "buget_mancare_prefs_v3";
+const PREFS_KEY = "buget_mancare_prefs_v4";
+const V3_PREFS_KEY = "buget_mancare_prefs_v3";
 const V2_PREFS_KEY = "buget_mancare_prefs_v2";
 const OLD_PREFS_KEY = "buget_mancare_prefs_v1";
 
@@ -38,6 +39,12 @@ const MODE_META = {
   }
 };
 
+const NUTRITION_LABELS = {
+  proteine: "Mai multe proteine",
+  fibre: "Mai multe fibre",
+  echilibrat: "Echilibrat (proteine + fibre)"
+};
+
 const TIER_LABELS = {
   economic: "Economic",
   mediu: "Echilibrat",
@@ -48,7 +55,7 @@ function getStoreLogo(storeId) {
   const src = STORE_LOGO_FILES[storeId];
   const fallback = STORE_LOGOS[storeId] || DEFAULT_STORE_LOGO;
   if (!src) return fallback;
-  return `<span class="store-logo-wrap">${fallback}<img class="store-logo-img" src="${escapeHtml(src)}" alt="" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) this.previousElementSibling.style.display='none';" onerror="this.remove()" /></span>`;
+  return `<span class="store-logo-wrap">${fallback}<img class="store-logo-img" src="${escapeHtml(src)}" alt="" loading="eager" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) this.previousElementSibling.style.display='none';" onerror="this.remove()" /></span>`;
 }
 
 let appData = null;
@@ -97,16 +104,35 @@ function loadPrefs() {
     const raw = localStorage.getItem(PREFS_KEY);
     if (raw) return JSON.parse(raw);
 
+    const v3Raw = localStorage.getItem(V3_PREFS_KEY);
+    if (v3Raw) {
+      const v3 = JSON.parse(v3Raw);
+      const validGoals = ["proteine", "fibre", "echilibrat"];
+      return {
+        budget: v3.budget ?? 150,
+        people: v3.people ?? 2,
+        days: v3.days ?? 3,
+        mealsPerDay: v3.mealsPerDay ?? 2,
+        budgetMode: v3.priority === "pret" ? "economic" : "auto",
+        nutritionGoal: validGoals.includes(v3.priority) ? v3.priority : "proteine",
+        storeIds: v3.storeIds ?? ["lidl"],
+        exclusions: v3.exclusions ?? "",
+        cuisines: v3.cuisines ?? null
+      };
+    }
+
     const v2Raw = localStorage.getItem(V2_PREFS_KEY);
     if (v2Raw) {
       const v2 = JSON.parse(v2Raw);
+      const validGoals = ["proteine", "fibre", "echilibrat"];
       return {
         budget: v2.budget ?? 150,
         people: v2.people ?? 2,
         days: 3,
         mealsPerDay: 2,
+        budgetMode: "auto",
+        nutritionGoal: validGoals.includes(v2.priority) ? v2.priority : "proteine",
         storeIds: v2.storeIds ?? ["lidl"],
-        priority: v2.priority && ["proteine", "fibre", "echilibrat"].includes(v2.priority) ? v2.priority : "auto",
         exclusions: v2.exclusions ?? "",
         cuisines: v2.cuisines ?? null
       };
@@ -120,8 +146,9 @@ function loadPrefs() {
         people: 2,
         days: 3,
         mealsPerDay: 2,
+        budgetMode: "auto",
+        nutritionGoal: "proteine",
         storeIds: old.storeId ? [old.storeId] : ["lidl"],
-        priority: "auto",
         exclusions: old.exclusions ?? "",
         cuisines: null
       };
@@ -169,7 +196,7 @@ function getSlotDefinitions(mealsPerDay) {
   ];
 }
 
-function computeRecipeStats(recipe, priority, storeIds, people) {
+function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
   let protein = 0;
   let fiber = 0;
   let estCostTotal = 0;
@@ -197,9 +224,9 @@ function computeRecipeStats(recipe, priority, storeIds, people) {
   const estCostForPeople = estCostPerServing * people;
 
   let score = 0;
-  if (priority === "proteine") {
+  if (nutritionGoal === "proteine") {
     score = proteinPerServing * 1.6 + fiberPerServing * 0.25;
-  } else if (priority === "fibre") {
+  } else if (nutritionGoal === "fibre") {
     score = fiberPerServing * 3.0 + proteinPerServing * 0.25;
   } else {
     score = proteinPerServing * 1.0 + fiberPerServing * 1.6;
@@ -287,7 +314,8 @@ function chooseSlotCandidate(pool, ctx) {
     budget,
     targetCostPerMeal,
     mode,
-    priority,
+    nutritionGoal,
+    ignoreGoal,
     usageCount
   } = ctx;
 
@@ -325,17 +353,27 @@ function chooseSlotCandidate(pool, ctx) {
     }
 
     const estFitFactor =
-      targetCostPerMeal > 0 && estCost > targetCostPerMeal * 1.15
+      !ignoreGoal && targetCostPerMeal > 0 && estCost > targetCostPerMeal * 1.15
         ? Math.pow((targetCostPerMeal * 1.15) / (estCost + 0.01), mode === "economic" ? 2.2 : 1.1)
         : 1;
 
     let value = 0;
-    if (mode === "economic" || priority === "pret") {
-      const minNutriBonus = Math.max(
-        0.8,
-        Math.min(1.6, 0.85 + cand.stats.proteinPerServing * 0.018 + cand.stats.fiberPerServing * 0.03)
-      );
-      value = (minNutriBonus * tierBonus * repeatFactor * estFitFactor) / (marginalCost * 0.55 + estCost * 0.95 + 1.0);
+    if (ignoreGoal) {
+      value = (tierBonus * repeatFactor) / (marginalCost * 0.65 + estCost * 1.0 + 0.5);
+    } else if (mode === "economic") {
+      let goalFactor = 1;
+      if (nutritionGoal === "proteine") {
+        goalFactor = 0.75 + Math.min(1.6, cand.stats.proteinPerServing * 0.032);
+      } else if (nutritionGoal === "fibre") {
+        goalFactor = 0.75 + Math.min(1.6, cand.stats.fiberPerServing * 0.065);
+      } else {
+        goalFactor =
+          0.75 +
+          Math.min(1.6, cand.stats.proteinPerServing * 0.018 + cand.stats.fiberPerServing * 0.035);
+      }
+      value =
+        (goalFactor * tierBonus * repeatFactor * estFitFactor) /
+        (marginalCost * 0.55 + estCost * 0.95 + 1.0);
     } else {
       const nutriScore = Math.max(1, cand.stats.score);
       const denom = marginalCost * (mode === "mediu" ? 0.75 : 0.5) + estCost * 0.6 + 3.0;
@@ -352,7 +390,18 @@ function chooseSlotCandidate(pool, ctx) {
   return bestCand ? { cand: bestCand, step: bestStep } : null;
 }
 
-function buildPlanSlots({ budget, people, targetMeals, mealsPerDay, storeIds, candidates, mode, priority, maxRepeatsOverride }) {
+function buildPlanSlots({
+  budget,
+  people,
+  targetMeals,
+  mealsPerDay,
+  storeIds,
+  candidates,
+  mode,
+  nutritionGoal,
+  ignoreGoal = false,
+  maxRepeatsOverride
+}) {
   const slotDefs = getSlotDefinitions(mealsPerDay);
   const targetCostPerMeal = targetMeals > 0 ? budget / targetMeals : budget;
   const maxRepeats =
@@ -383,7 +432,8 @@ function buildPlanSlots({ budget, people, targetMeals, mealsPerDay, storeIds, ca
       budget,
       targetCostPerMeal,
       mode,
-      priority,
+      nutritionGoal,
+      ignoreGoal,
       usageCount
     };
 
@@ -433,7 +483,8 @@ function estimateMaxEconomicDays({ budget, people, mealsPerDay, storeIds, candid
     storeIds,
     candidates,
     mode: "economic",
-    priority: "pret",
+    nutritionGoal: "echilibrat",
+    ignoreGoal: true,
     maxRepeatsOverride: Math.max(4, Math.ceil(maxMeals / 3))
   });
   const totalMeals = ecoRun.selectedSlots.length;
@@ -449,6 +500,12 @@ function runPlanner(prefs) {
   const people = Math.floor(Number(prefs.people));
   const days = Math.floor(Number(prefs.days));
   const mealsPerDay = Math.floor(Number(prefs.mealsPerDay));
+  const budgetMode = ["auto", "economic", "mediu", "complet"].includes(prefs.budgetMode)
+    ? prefs.budgetMode
+    : "auto";
+  const nutritionGoal = ["proteine", "fibre", "echilibrat"].includes(prefs.nutritionGoal)
+    ? prefs.nutritionGoal
+    : "proteine";
 
   if (!Number.isFinite(budget) || budget <= 0) {
     return { error: "Introdu un buget valid în lei (mai mare decât 0)." };
@@ -479,7 +536,7 @@ function runPlanner(prefs) {
       })
     )
     .map((r) => {
-      const stats = computeRecipeStats(r, prefs.priority, prefs.storeIds, people);
+      const stats = computeRecipeStats(r, nutritionGoal, prefs.storeIds, people);
       const enriched = { ...r, stats };
       enriched.resolvedTier = inferTier(enriched);
       return enriched;
@@ -496,12 +553,8 @@ function runPlanner(prefs) {
   const budgetPerPersonDay = budget / (people * days);
   const budgetPerPortion = budget / (people * targetMeals);
 
-  let mode = "mediu";
-  if (prefs.priority === "pret" || budgetPerPortion < 7.5) {
-    mode = "economic";
-  } else if (budgetPerPortion >= 14) {
-    mode = "complet";
-  }
+  const autoMode = budgetPerPortion < 7.5 ? "economic" : budgetPerPortion >= 14 ? "complet" : "mediu";
+  const mode = budgetMode === "auto" ? autoMode : budgetMode;
 
   const plan = buildPlanSlots({
     budget,
@@ -511,7 +564,7 @@ function runPlanner(prefs) {
     storeIds: prefs.storeIds,
     candidates,
     mode,
-    priority: prefs.priority
+    nutritionGoal
   });
 
   const maxEco = estimateMaxEconomicDays({
@@ -595,13 +648,13 @@ function runPlanner(prefs) {
     coveredDays,
     coveredExtraMeals,
     budgetPerPersonDay,
-    budgetPerPortion,
     actualCostPerPersonDay: plan.totalCost / (people * Math.max(0.01, effectiveDaysForAvg)),
     remainingBudget: Math.max(0, budget - plan.totalCost),
     avgProteinPerDay,
     avgFiberPerDay,
     mode,
-    forcedEcoByUser: prefs.priority === "pret" && budgetPerPortion >= 7.5,
+    budgetMode,
+    nutritionGoal,
     maxEco,
     multiStoreSelected: prefs.storeIds.length > 1
   };
@@ -628,6 +681,8 @@ function renderResults(result) {
   }
 
   const meta = MODE_META[result.mode];
+  const modeOrigin = result.budgetMode === "auto" ? "ales automat" : "ales manual";
+  const goalLabel = NUTRITION_LABELS[result.nutritionGoal] || result.nutritionGoal;
   const persLabel = result.people === 1 ? "1 pers." : `${result.people} pers.`;
   const isShort = result.coveredMeals < result.targetMeals;
   const maxEcoText = result.maxEco.capped
@@ -636,7 +691,8 @@ function renderResults(result) {
 
   const linesForCopy = [
     `Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
-    `Mod: ${meta.label}`,
+    `Mod buget: ${meta.label} (${modeOrigin})`,
+    `Obiectiv: ${goalLabel}`,
     `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`
   ];
   for (const g of result.storeGroups) {
@@ -741,12 +797,13 @@ function renderResults(result) {
   container.innerHTML = `
     <div class="card mode-card ${meta.cls}">
       <div class="mode-head">
-        <span class="mode-badge">${escapeHtml(meta.label)}</span>
+        <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
         <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
       </div>
       <p class="mode-desc">${escapeHtml(meta.desc)}</p>
       ${shortfallHtml}
       <div class="mode-meta-row">
+        <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
         <span><strong>Nutrienți estimați/pers./zi:</strong> ~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
         <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
       </div>
@@ -831,6 +888,29 @@ function fallbackCopy(onDone) {
   document.body.removeChild(ta);
 }
 
+function updateSelectionCounters() {
+  const storesChecked = document.querySelectorAll('input[name="store"]:checked').length;
+  const storesTotal = document.querySelectorAll('input[name="store"]').length;
+  const storesCountEl = document.getElementById("storesCount");
+  if (storesCountEl) storesCountEl.textContent = `${storesChecked}/${storesTotal}`;
+
+  const cuisinesChecked = document.querySelectorAll('input[name="cuisine"]:checked').length;
+  const cuisinesTotal = document.querySelectorAll('input[name="cuisine"]').length;
+  const cuisinesCountEl = document.getElementById("cuisinesCount");
+  if (cuisinesCountEl) cuisinesCountEl.textContent = `${cuisinesChecked}/${cuisinesTotal}`;
+}
+
+function updateCarouselEdge(rowEl) {
+  const wrap = rowEl?.parentElement;
+  if (!wrap) return;
+  const atEnd = rowEl.scrollWidth - rowEl.scrollLeft - rowEl.clientWidth <= 4;
+  wrap.classList.toggle("at-end", atEnd);
+}
+
+function updateAllCarouselEdges() {
+  document.querySelectorAll(".pills-row").forEach(updateCarouselEdge);
+}
+
 function populateForm(prefs) {
   const storesBox = document.getElementById("stores");
   const activeStores = prefs?.storeIds?.length
@@ -870,8 +950,12 @@ function populateForm(prefs) {
   document.getElementById("people").value = prefs?.people ?? 2;
   document.getElementById("days").value = prefs?.days ?? 3;
   document.getElementById("mealsPerDay").value = String(prefs?.mealsPerDay ?? 2);
-  document.getElementById("priority").value = prefs?.priority ?? "auto";
+  document.getElementById("budgetMode").value = prefs?.budgetMode ?? "auto";
+  document.getElementById("nutritionGoal").value = prefs?.nutritionGoal ?? "proteine";
   document.getElementById("exclusions").value = prefs?.exclusions ?? "";
+
+  updateSelectionCounters();
+  requestAnimationFrame(updateAllCarouselEdges);
 }
 
 function readFormPrefs() {
@@ -886,20 +970,25 @@ function readFormPrefs() {
     people: document.getElementById("people").value,
     days: document.getElementById("days").value,
     mealsPerDay: document.getElementById("mealsPerDay").value,
+    budgetMode: document.getElementById("budgetMode").value,
+    nutritionGoal: document.getElementById("nutritionGoal").value,
     storeIds,
-    priority: document.getElementById("priority").value,
     exclusions: document.getElementById("exclusions").value,
     cuisines
   };
 }
 
-function wireBulkToggles() {
+function wireControls() {
+  document.getElementById("stores")?.addEventListener("change", updateSelectionCounters);
+  document.getElementById("cuisines")?.addEventListener("change", updateSelectionCounters);
+
   document.getElementById("toggleAllStoresBtn")?.addEventListener("click", () => {
     const boxes = [...document.querySelectorAll('input[name="store"]')];
     const allChecked = boxes.every((b) => b.checked);
     boxes.forEach((b, idx) => {
       b.checked = allChecked ? idx === 0 : true;
     });
+    updateSelectionCounters();
   });
 
   document.getElementById("toggleAllCuisinesBtn")?.addEventListener("click", () => {
@@ -908,7 +997,13 @@ function wireBulkToggles() {
     boxes.forEach((b) => {
       b.checked = !allChecked;
     });
+    updateSelectionCounters();
   });
+
+  document.querySelectorAll(".pills-row").forEach((row) => {
+    row.addEventListener("scroll", () => updateCarouselEdge(row), { passive: true });
+  });
+  window.addEventListener("resize", updateAllCarouselEdges);
 }
 
 async function init() {
@@ -933,7 +1028,7 @@ async function init() {
 
   const saved = loadPrefs();
   populateForm(saved);
-  wireBulkToggles();
+  wireControls();
 
   document.getElementById("plannerForm").addEventListener("submit", (e) => {
     e.preventDefault();
