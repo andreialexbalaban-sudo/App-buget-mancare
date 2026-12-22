@@ -41,6 +41,8 @@
     { "id": "ovaz", "name": "Fulgi de ovăz", "unit": "g", "packSize": 500, "prices": { "lidl": 5, "kaufland": 5, "carrefour": 5.5, "penny": 4.5, "mega": 6.5 }, "protein": 13, "fiber": 10, "tags": ["gluten", "cereale", "ovaz"] },
     { "id": "paste", "name": "Paste integrale", "unit": "g", "packSize": 500, "prices": { "lidl": 7, "kaufland": 6.5, "carrefour": 7.5, "penny": 7, "mega": 8.5 }, "protein": 13, "fiber": 7, "tags": ["gluten", "cereale", "paste"] },
     { "id": "lipie", "name": "Lipii / Tortilla", "unit": "buc", "packSize": 6, "prices": { "lidl": 7.5, "kaufland": 8, "carrefour": 7, "penny": 7.5, "mega": 9 }, "protein": 4.5, "fiber": 2, "tags": ["gluten", "cereale"] },
+    { "id": "malai", "name": "Mălai", "unit": "g", "packSize": 1000, "prices": { "lidl": 4, "kaufland": 4, "carrefour": 4.5, "penny": 3.8, "mega": 5.5 }, "protein": 7, "fiber": 4, "tags": ["cereale", "malai"] },
+    { "id": "paine", "name": "Pâine feliată", "unit": "g", "packSize": 500, "prices": { "lidl": 5.5, "kaufland": 5.5, "carrefour": 6, "penny": 5, "mega": 7 }, "protein": 8, "fiber": 3.5, "tags": ["gluten", "cereale", "paine"] },
     { "id": "naut", "name": "Năut (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 5, "kaufland": 5.5, "carrefour": 5, "penny": 4.5, "mega": 6.5 }, "protein": 7, "fiber": 6, "tags": ["leguminoase", "conserva"] },
     { "id": "linte", "name": "Linte roșie", "unit": "g", "packSize": 500, "prices": { "lidl": 9, "kaufland": 8.5, "carrefour": 9.5, "penny": 9, "mega": 11 }, "protein": 24, "fiber": 11, "tags": ["leguminoase"] },
     { "id": "fasole_rosie", "name": "Fasole roșie (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 4.5, "kaufland": 5, "carrefour": 4.5, "penny": 4, "mega": 6 }, "protein": 8, "fiber": 7, "tags": ["leguminoase", "conserva"] },
@@ -61,9 +63,11 @@
     { "id": "lamaie", "name": "Lămâie", "unit": "buc", "packSize": 2, "prices": { "lidl": 3.5, "kaufland": 3, "carrefour": 3.5, "penny": 3, "mega": 4.5 }, "protein": 0.5, "fiber": 1, "tags": ["fructe"] },
     { "id": "masline", "name": "Măsline fără sâmburi", "unit": "g", "packSize": 200, "prices": { "lidl": 6.5, "kaufland": 7, "carrefour": 6, "penny": 6.5, "mega": 8 }, "protein": 1, "fiber": 3, "tags": ["legume"] },
     { "id": "fructe_padure", "name": "Fructe de pădure congelate", "unit": "g", "packSize": 400, "prices": { "lidl": 12, "kaufland": 12.5, "carrefour": 13, "penny": 11.5, "mega": 14.5 }, "protein": 1, "fiber": 4.5, "tags": ["fructe"] },
+    { "id": "mere", "name": "Mere", "unit": "g", "packSize": 1000, "prices": { "lidl": 4.5, "kaufland": 4, "carrefour": 4.5, "penny": 4, "mega": 6 }, "protein": 0.3, "fiber": 2.4, "tags": ["fructe"] },
     { "id": "chia", "name": "Semințe de chia", "unit": "g", "packSize": 200, "prices": { "lidl": 8, "kaufland": 8.5, "carrefour": 7.5, "penny": 8, "mega": 9.5 }, "protein": 17, "fiber": 34, "tags": ["seminte"] },
     { "id": "tahini", "name": "Pastă de susan (tahini)", "unit": "g", "packSize": 200, "prices": { "lidl": 15, "kaufland": 14.5, "carrefour": 16, "penny": 15, "mega": 18 }, "protein": 17, "fiber": 9, "tags": ["susan", "seminte"] },
     { "id": "ulei_masline", "name": "Ulei de măsline extravirgin", "unit": "ml", "packSize": 500, "prices": { "lidl": 25, "kaufland": 24, "carrefour": 26, "penny": 24.5, "mega": 29 }, "protein": 0, "fiber": 0, "tags": ["ulei"] },
+    { "id": "ulei_fs", "name": "Ulei de floarea-soarelui", "unit": "ml", "packSize": 1000, "prices": { "lidl": 7.5, "kaufland": 7.5, "carrefour": 8, "penny": 7, "mega": 9.5 }, "protein": 0, "fiber": 0, "tags": ["ulei"] },
     { "id": "sos_soia", "name": "Sos de soia", "unit": "ml", "packSize": 250, "prices": { "lidl": 8.5, "kaufland": 8, "carrefour": 9, "penny": 8.5, "mega": 10.5 }, "protein": 8, "fiber": 0, "tags": ["soia", "gluten"] },
     { "id": "bulion", "name": "Roșii cuburi (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 4.5, "kaufland": 4.5, "carrefour": 4, "penny": 4, "mega": 5.5 }, "protein": 1.2, "fiber": 1.5, "tags": ["legume", "rosii", "conserva"] },
     { "id": "lapte_cocos", "name": "Lapte de cocos (conservă)", "unit": "ml", "packSize": 400, "prices": { "lidl": 9.5, "kaufland": 9, "carrefour": 10, "penny": 9.5, "mega": 11.5 }, "protein": 2, "fiber": 0, "tags": ["cocos", "conserva"] },
@@ -72,9 +76,240 @@
   ],
   "recipes": [
     {
+      "id": "tocanita_cartofi_eco",
+      "name": "Tocăniță economică de cartofi cu morcov",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "cartofi", "qty": 500 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul tocat în puțin ulei.",
+        "Adaugă cartofii cuburi, roșiile cuburi, sare, boia și apă cât să acopere; fierbe 20–25 de minute."
+      ]
+    },
+    {
+      "id": "pilaf_simplu_legume",
+      "name": "Pilaf simplu de orez cu morcov și ceapă",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "orez_risotto", "qty": 180 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa tocată și morcovul ras 4–5 minute în ulei.",
+        "Adaugă orezul spălat și apă fierbinte (1:2,5); fierbe acoperit la foc mic 18–20 de minute."
+      ]
+    },
+    {
+      "id": "varza_calita_orez",
+      "name": "Varză călită cu orez și sos de roșii",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "varza", "qty": 500 },
+        { "id": "orez_risotto", "qty": 120 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Taie varza fideluță și freac-o cu puțină sare; călește ceapa și varza 10 minute.",
+        "Adaugă orezul spălat, roșiile cuburi și 250 ml apă; fierbe acoperit 20 de minute."
+      ]
+    },
+    {
+      "id": "iahnie_fasole_eco",
+      "name": "Iahnie economică de fasole roșie",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul 5 minute în ulei.",
+        "Adaugă fasolea scursă, roșiile cuburi, boia și puțină apă; fierbe 15 minute la foc mic."
+      ]
+    },
+    {
+      "id": "mamaliga_oua",
+      "name": "Mămăligă caldă cu ouă",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 18,
+      "ingredients": [
+        { "id": "malai", "qty": 160 },
+        { "id": "oua", "qty": 4 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Fierbe mălaiul în 650 ml apă cu sare timp de 12–15 minute, amestecând constant.",
+        "Gătește ouăle ochiuri în puțin ulei sau fierte moi și servește-le peste mămăligă."
+      ]
+    },
+    {
+      "id": "paste_sos_rosii_eco",
+      "name": "Paste economice cu sos de roșii și ceapă",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 18,
+      "ingredients": [
+        { "id": "paste", "qty": 200 },
+        { "id": "bulion", "qty": 250 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare.",
+        "Călește ceapa fină în ulei, adaugă roșiile cuburi și sare; fierbe 8–10 minute și amestecă cu pastele."
+      ]
+    },
+    {
+      "id": "supa_cartofi_morcov",
+      "name": "Supă cremă economică de cartofi și morcov",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "cartofi", "qty": 400 },
+        { "id": "morcov", "qty": 250 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Călește ceapa 3 minute, apoi pune cartofii și morcovii cuburi cu 800 ml apă și sare.",
+        "Fierbe 20 de minute și pasează (sau zdrobește grosier cu furculița)."
+      ]
+    },
+    {
+      "id": "dal_simplu_linte_orez",
+      "name": "Linte roșie cu orez și morcov (economic)",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 28,
+      "ingredients": [
+        { "id": "linte", "qty": 150 },
+        { "id": "orez_risotto", "qty": 120 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul cuburi mici cu sare și condimente (boia / curry după preferință).",
+        "Adaugă lintea și orezul spălate plus 700 ml apă; fierbe acoperit 20 de minute."
+      ]
+    },
+    {
+      "id": "orez_fasole_porumb_eco",
+      "name": "Bol economic cu orez, fasole roșie și porumb",
+      "cuisine": "mexican",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "orez_risotto", "qty": 160 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "porumb", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Fierbe orezul 15 minute în apă cu sare.",
+        "Călește ceapa în puțin ulei, adaugă fasolea și porumbul scurse cu boia și amestecă cu orezul."
+      ]
+    },
+    {
+      "id": "omleta_cartofi_ceapa",
+      "name": "Omletă sățioasă cu cartofi și ceapă",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "oua", "qty": 4 },
+        { "id": "cartofi", "qty": 350 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Gătește cartofii tăiați subțire și ceapa cu capac în tigaie 12–14 minute până se înmoaie.",
+        "Toarnă ouăle bătute cu sare și gătește la foc mic pe ambele părți."
+      ]
+    },
+    {
+      "id": "terci_ovaz_mar",
+      "name": "Terci economic de ovăz cu măr ras",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 1,
+      "timeMin": 7,
+      "ingredients": [
+        { "id": "ovaz", "qty": 80 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe ovăzul 4–5 minute în 250 ml apă (sau lasă-l la înmuiat cu apă caldă).",
+        "Amestecă cu mărul ras și scorțișoară, dacă ai în casă."
+      ]
+    },
+    {
+      "id": "paine_oua_fierte",
+      "name": "Ouă fierte cu pâine și bastonașe de morcov",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 1,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "paine", "qty": 100 },
+        { "id": "oua", "qty": 2 },
+        { "id": "morcov", "qty": 100 }
+      ],
+      "steps": [
+        "Fierbe ouăle 7–9 minute în apă cu un praf de sare.",
+        "Servește cu feliile de pâine și morcovul crud tăiat bastonașe."
+      ]
+    },
+    {
       "id": "pilaf_pui_ciuperci",
       "name": "Pilaf cu pulpe de pui și ciuperci",
       "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -95,6 +330,8 @@
       "id": "cartofi_cuptor_pulpe",
       "name": "Pulpe de pui la cuptor cu cartofi și morcov",
       "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 50,
       "ingredients": [
@@ -102,7 +339,7 @@
         { "id": "cartofi", "qty": 500 },
         { "id": "morcov", "qty": 150 },
         { "id": "usturoi", "qty": 15 },
-        { "id": "ulei_masline", "qty": 15 }
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
         "Taie cartofii și morcovii cuburi și amestecă-i cu ulei, sare, boia și usturoi.",
@@ -113,6 +350,8 @@
       "id": "omleta_legume_telemea",
       "name": "Omletă bogată cu legume și telemea",
       "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "mic_dejun",
       "servings": 1,
       "timeMin": 12,
       "ingredients": [
@@ -131,6 +370,8 @@
       "id": "porc_ciuperci_cartofi",
       "name": "Mușchiuleț de porc cu ciuperci și cartofi",
       "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -149,6 +390,8 @@
       "id": "paste_pui_ciuperci",
       "name": "Paste integrale cu pui, ciuperci și sos de roșii",
       "cuisine": "italian",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -167,6 +410,8 @@
       "id": "risotto_ciuperci_parmezan",
       "name": "Risotto cu ciuperci și parmezan",
       "cuisine": "italian",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -186,6 +431,8 @@
       "id": "pui_caprese_mozzarella",
       "name": "Piept de pui Caprese cu mozzarella și roșii",
       "cuisine": "italian",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -204,6 +451,8 @@
       "id": "tocanita_naut_rosii",
       "name": "Tocăniță mediteraneană de năut cu roșii",
       "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -212,10 +461,10 @@
         { "id": "morcov", "qty": 150 },
         { "id": "ceapa", "qty": 100 },
         { "id": "usturoi", "qty": 20 },
-        { "id": "ulei_masline", "qty": 20 }
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa, morcovul și usturoiul în ulei de măsline.",
+        "Călește ceapa, morcovul și usturoiul în puțin ulei.",
         "Adaugă roșiile cuburi și năutul scurs; fierbe 15 minute la foc mic."
       ]
     },
@@ -223,6 +472,8 @@
       "id": "supa_linte_rosie",
       "name": "Supă cremă de linte roșie",
       "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -231,7 +482,7 @@
         { "id": "ceapa", "qty": 100 },
         { "id": "bulion", "qty": 400 },
         { "id": "usturoi", "qty": 15 },
-        { "id": "ulei_masline", "qty": 15 }
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
         "Călește ceapa, morcovul și usturoiul 5 minute.",
@@ -242,6 +493,8 @@
       "id": "peste_alb_legume_med",
       "name": "Pește alb la cuptor cu dovlecel și roșii",
       "cuisine": "mediteranean",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -261,6 +514,8 @@
       "id": "salata_greceasca_naut",
       "name": "Salată grecească cu năut, măsline și telemea",
       "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -281,6 +536,8 @@
       "id": "souvlaki_pui_tzatziki",
       "name": "Souvlaki de pui la tigaie cu tzatziki și lipie",
       "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -300,6 +557,8 @@
       "id": "bol_libanez_pui_naut",
       "name": "Bol libanez cu pui, orez, năut și iaurt",
       "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -321,6 +580,8 @@
       "id": "wrap_libanez_hummus",
       "name": "Lipie libaneză cu hummus de casă și legume",
       "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 15,
       "ingredients": [
@@ -341,6 +602,8 @@
       "id": "menemen_turcesc",
       "name": "Menemen turcesc cu ouă, ardei și roșii",
       "cuisine": "turcesc",
+      "tier": "mediu",
+      "mealType": "mic_dejun",
       "servings": 2,
       "timeMin": 18,
       "ingredients": [
@@ -360,6 +623,8 @@
       "id": "lipie_turceasca_pui",
       "name": "Lipie turcească cu pulpe de pui și sos de iaurt",
       "cuisine": "turcesc",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -380,6 +645,8 @@
       "id": "pui_teriyaki_orez",
       "name": "Pui cu broccoli, sos de soia și orez",
       "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -399,6 +666,8 @@
       "id": "tofu_legume_wok",
       "name": "Tofu cu legume la tigaie și orez",
       "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -418,6 +687,8 @@
       "id": "somon_broccoli_orez",
       "name": "Somon la tigaie cu broccoli și orez",
       "cuisine": "asiatic",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 1,
       "timeMin": 20,
       "ingredients": [
@@ -435,6 +706,8 @@
       "id": "curry_pui_cocos",
       "name": "Curry indian de pui cu lapte de cocos",
       "cuisine": "indian",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -454,6 +727,8 @@
       "id": "dal_linte_rosie",
       "name": "Dal indian de linte roșie și cocos",
       "cuisine": "indian",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -473,6 +748,8 @@
       "id": "chili_fasole_pui",
       "name": "Chili mexican de pui cu fasole și porumb",
       "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -492,6 +769,8 @@
       "id": "tacos_pui_avocado",
       "name": "Tacos / lipii cu pui, fasole și avocado",
       "cuisine": "mexican",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -512,6 +791,8 @@
       "id": "burger_bowl_vita",
       "name": "Burger bowl american cu vită și cartofi",
       "cuisine": "american",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -532,6 +813,8 @@
       "id": "wrap_pui_coleslaw",
       "name": "Wrap american cu pui și salată coleslaw light",
       "cuisine": "american",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -551,6 +834,8 @@
       "id": "pui_mustar_ciuperci",
       "name": "Pui franțuzesc în sos de muștar și ciuperci",
       "cuisine": "francez",
+      "tier": "complet",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -570,6 +855,8 @@
       "id": "omleta_franceza_ciuperci",
       "name": "Omletă franțuzească cu ciuperci și mozzarella",
       "cuisine": "francez",
+      "tier": "mediu",
+      "mealType": "mic_dejun",
       "servings": 1,
       "timeMin": 12,
       "ingredients": [
@@ -588,17 +875,19 @@
       "id": "tortilla_spaniola",
       "name": "Tortilla spaniolă cu cartofi și ceapă",
       "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
         { "id": "oua", "qty": 6 },
         { "id": "cartofi", "qty": 450 },
         { "id": "ceapa", "qty": 150 },
-        { "id": "ulei_masline", "qty": 25 },
+        { "id": "ulei_fs", "qty": 20 },
         { "id": "salata_verde", "qty": 0.5 }
       ],
       "steps": [
-        "Gătește cartofii felii subțiri și ceapa acoperit în tigaie cu ulei de măsline până se înmoaie.",
+        "Gătește cartofii felii subțiri și ceapa acoperit în tigaie cu ulei până se înmoaie.",
         "Amestecă cu ouăle bătute și gătește la foc mic pe ambele părți; servește cu salată."
       ]
     },
@@ -606,6 +895,8 @@
       "id": "orez_paella_pui",
       "name": "Orez stil paella spaniolă cu pui și mazăre",
       "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -626,6 +917,8 @@
       "id": "bol_ovaz_iaurt",
       "name": "Bol cu iaurt grecesc 10%, ovăz, chia și fructe",
       "cuisine": "rapid",
+      "tier": "mediu",
+      "mealType": "mic_dejun",
       "servings": 1,
       "timeMin": 5,
       "ingredients": [
@@ -643,6 +936,8 @@
       "id": "salata_ton_fasole",
       "name": "Salată rapidă de ton cu fasole roșie",
       "cuisine": "rapid",
+      "tier": "mediu",
+      "mealType": "principal",
       "servings": 1,
       "timeMin": 5,
       "ingredients": [
