@@ -1,0 +1,304 @@
+{
+  "stores": [
+    { "id": "lidl", "name": "Lidl" },
+    { "id": "kaufland", "name": "Kaufland" },
+    { "id": "carrefour", "name": "Carrefour" }
+  ],
+  "cuisines": [
+    { "id": "romanesc", "name": "Românesc" },
+    { "id": "mediteranean", "name": "Mediteranean" },
+    { "id": "asiatic", "name": "Asiatic" },
+    { "id": "rapid", "name": "Rapid" }
+  ],
+  "ingredients": [
+    { "id": "piept_pui", "name": "Piept de pui", "unit": "g", "packSize": 500, "prices": { "lidl": 18, "kaufland": 19, "carrefour": 20 }, "protein": 23, "fiber": 0, "tags": ["carne", "pui"] },
+    { "id": "pulpe_pui", "name": "Pulpe de pui", "unit": "g", "packSize": 700, "prices": { "lidl": 14, "kaufland": 14.5, "carrefour": 15.5 }, "protein": 18, "fiber": 0, "tags": ["carne", "pui"] },
+    { "id": "muschi_porc", "name": "Mușchiuleț de porc", "unit": "g", "packSize": 500, "prices": { "lidl": 22, "kaufland": 23, "carrefour": 24 }, "protein": 21, "fiber": 0, "tags": ["carne", "porc"] },
+    { "id": "oua", "name": "Ouă", "unit": "buc", "packSize": 10, "prices": { "lidl": 11, "kaufland": 11.5, "carrefour": 12 }, "protein": 6, "fiber": 0, "tags": ["oua"] },
+    { "id": "iaurt_grecesc", "name": "Iaurt grecesc 10%", "unit": "g", "packSize": 400, "prices": { "lidl": 8.5, "kaufland": 9, "carrefour": 9.5 }, "protein": 5, "fiber": 0, "tags": ["lactate", "iaurt"] },
+    { "id": "telemea", "name": "Telemea", "unit": "g", "packSize": 300, "prices": { "lidl": 13, "kaufland": 13.5, "carrefour": 14.5 }, "protein": 16, "fiber": 0, "tags": ["lactate", "branza"] },
+    { "id": "somon", "name": "File de somon", "unit": "g", "packSize": 250, "prices": { "lidl": 24, "kaufland": 25, "carrefour": 27 }, "protein": 20, "fiber": 0, "tags": ["peste", "somon"] },
+    { "id": "ton_conserva", "name": "Ton în suc propriu", "unit": "g", "packSize": 160, "prices": { "lidl": 8, "kaufland": 8.5, "carrefour": 9 }, "protein": 25, "fiber": 0, "tags": ["peste", "ton", "conserva"] },
+    { "id": "tofu", "name": "Tofu natur", "unit": "g", "packSize": 200, "prices": { "lidl": 7, "kaufland": 7.5, "carrefour": 8 }, "protein": 12, "fiber": 1, "tags": ["soia"] },
+    { "id": "orez", "name": "Orez basmati", "unit": "g", "packSize": 500, "prices": { "lidl": 8.5, "kaufland": 9, "carrefour": 9.5 }, "protein": 7, "fiber": 1.5, "tags": ["cereale", "orez"] },
+    { "id": "ovaz", "name": "Fulgi de ovăz", "unit": "g", "packSize": 500, "prices": { "lidl": 5, "kaufland": 5.5, "carrefour": 6 }, "protein": 13, "fiber": 10, "tags": ["gluten", "cereale", "ovaz"] },
+    { "id": "paste", "name": "Paste integrale", "unit": "g", "packSize": 500, "prices": { "lidl": 7, "kaufland": 7.5, "carrefour": 8 }, "protein": 13, "fiber": 7, "tags": ["gluten", "cereale", "paste"] },
+    { "id": "naut", "name": "Năut (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 5, "kaufland": 5.5, "carrefour": 6 }, "protein": 7, "fiber": 6, "tags": ["leguminoase", "conserva"] },
+    { "id": "linte", "name": "Linte roșie", "unit": "g", "packSize": 500, "prices": { "lidl": 9, "kaufland": 9.5, "carrefour": 10.5 }, "protein": 24, "fiber": 11, "tags": ["leguminoase"] },
+    { "id": "fasole_rosie", "name": "Fasole roșie (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 4.5, "kaufland": 5, "carrefour": 5.5 }, "protein": 8, "fiber": 7, "tags": ["leguminoase", "conserva"] },
+    { "id": "cartofi", "name": "Cartofi", "unit": "g", "packSize": 1000, "prices": { "lidl": 4.5, "kaufland": 4.5, "carrefour": 5 }, "protein": 2, "fiber": 2, "tags": ["legume"] },
+    { "id": "ciuperci", "name": "Ciuperci champignon", "unit": "g", "packSize": 500, "prices": { "lidl": 10, "kaufland": 10.5, "carrefour": 11 }, "protein": 3, "fiber": 1.5, "tags": ["legume", "ciuperci"] },
+    { "id": "morcov", "name": "Morcovi", "unit": "g", "packSize": 1000, "prices": { "lidl": 4.5, "kaufland": 4.5, "carrefour": 5 }, "protein": 1, "fiber": 3, "tags": ["legume"] },
+    { "id": "ardei", "name": "Ardei gras", "unit": "g", "packSize": 500, "prices": { "lidl": 9, "kaufland": 9.5, "carrefour": 10 }, "protein": 1, "fiber": 2, "tags": ["legume"] },
+    { "id": "ceapa", "name": "Ceapă galbenă", "unit": "g", "packSize": 1000, "prices": { "lidl": 4, "kaufland": 4, "carrefour": 4.5 }, "protein": 1, "fiber": 2, "tags": ["legume", "ceapa"] },
+    { "id": "rosii", "name": "Roșii", "unit": "g", "packSize": 500, "prices": { "lidl": 8, "kaufland": 8.5, "carrefour": 9 }, "protein": 1, "fiber": 1.2, "tags": ["legume", "rosii"] },
+    { "id": "castravete", "name": "Castravete", "unit": "g", "packSize": 400, "prices": { "lidl": 5, "kaufland": 5.5, "carrefour": 6 }, "protein": 0.7, "fiber": 0.5, "tags": ["legume"] },
+    { "id": "broccoli", "name": "Broccoli", "unit": "g", "packSize": 500, "prices": { "lidl": 9, "kaufland": 9.5, "carrefour": 10 }, "protein": 3, "fiber": 2.6, "tags": ["legume"] },
+    { "id": "fructe_padure", "name": "Fructe de pădure congelate", "unit": "g", "packSize": 400, "prices": { "lidl": 12, "kaufland": 13, "carrefour": 14 }, "protein": 1, "fiber": 4.5, "tags": ["fructe"] },
+    { "id": "chia", "name": "Semințe de chia", "unit": "g", "packSize": 200, "prices": { "lidl": 8, "kaufland": 8.5, "carrefour": 9 }, "protein": 17, "fiber": 34, "tags": ["seminte"] },
+    { "id": "ulei_masline", "name": "Ulei de măsline extravirgin", "unit": "ml", "packSize": 500, "prices": { "lidl": 25, "kaufland": 26, "carrefour": 28 }, "protein": 0, "fiber": 0, "tags": ["ulei"] },
+    { "id": "sos_soia", "name": "Sos de soia", "unit": "ml", "packSize": 250, "prices": { "lidl": 8.5, "kaufland": 9, "carrefour": 9.5 }, "protein": 8, "fiber": 0, "tags": ["soia", "gluten"] },
+    { "id": "bulion", "name": "Roșii cuburi (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 4.5, "kaufland": 5, "carrefour": 5.5 }, "protein": 1.2, "fiber": 1.5, "tags": ["legume", "rosii", "conserva"] },
+    { "id": "usturoi", "name": "Usturoi", "unit": "g", "packSize": 250, "prices": { "lidl": 6, "kaufland": 6.5, "carrefour": 7 }, "protein": 6, "fiber": 2, "tags": ["legume", "usturoi"] }
+  ],
+  "recipes": [
+    {
+      "id": "pilaf_pui_ciuperci",
+      "name": "Pilaf cu pulpe de pui și ciuperci",
+      "cuisine": "romanesc",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 350 },
+        { "id": "orez", "qty": 200 },
+        { "id": "ciuperci", "qty": 200 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ardei", "qty": 150 },
+        { "id": "ceapa", "qty": 100 }
+      ],
+      "steps": [
+        "Rumenește pulpele în cratiță, apoi scoate-le deoparte.",
+        "Călește ceapa, morcovul, ardeiul și ciupercile tăiate cuburi.",
+        "Adaugă orezul spălat, apă (raport 1:2,5) și pulpele; fierbe acoperit 25 de minute."
+      ]
+    },
+    {
+      "id": "cartofi_cuptor_pulpe",
+      "name": "Pulpe de pui la cuptor cu cartofi și morcov",
+      "cuisine": "romanesc",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 400 },
+        { "id": "cartofi", "qty": 500 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Taie cartofii și morcovii cuburi și amestecă-i cu ulei, sare și usturoi.",
+        "Pune pulpele deasupra în tavă și coace la 200°C timp de 40–45 de minute."
+      ]
+    },
+    {
+      "id": "omleta_legume_telemea",
+      "name": "Omletă bogată cu legume și telemea",
+      "cuisine": "romanesc",
+      "servings": 1,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "oua", "qty": 4 },
+        { "id": "ardei", "qty": 100 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ciuperci", "qty": 100 },
+        { "id": "telemea", "qty": 80 }
+      ],
+      "steps": [
+        "Sotează ciupercile și ardeiul 3–4 minute în tigaie.",
+        "Toarnă ouăle bătute și telemeaua fărâmițată, gătește până se încheagă și servește cu roșii."
+      ]
+    },
+    {
+      "id": "porc_ciuperci_cartofi",
+      "name": "Mușchiuleț de porc cu ciuperci și cartofi",
+      "cuisine": "romanesc",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "muschi_porc", "qty": 350 },
+        { "id": "cartofi", "qty": 500 },
+        { "id": "ciuperci", "qty": 200 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe cartofii cuburi 15 minute în apă cu sare.",
+        "Trage la tigaie feliile de mușchiuleț cu ceapa, ciupercile și usturoiul până se rumenesc."
+      ]
+    },
+    {
+      "id": "tocanita_naut_rosii",
+      "name": "Tocăniță mediteraneană de năut cu roșii",
+      "cuisine": "mediteranean",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "naut", "qty": 400 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 20 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Călește ceapa, morcovul și usturoiul în ulei de măsline.",
+        "Adaugă roșiile cuburi și năutul scurs; fierbe 15 minute la foc mic."
+      ]
+    },
+    {
+      "id": "salata_greceasca_naut",
+      "name": "Salată grecească sățioasă cu năut",
+      "cuisine": "mediteranean",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "naut", "qty": 250 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "castravete", "qty": 200 },
+        { "id": "telemea", "qty": 150 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Taie roșiile, castravetele, ceapa și telemeaua cuburi.",
+        "Amestecă totul cu năutul scurs și ulei de măsline."
+      ]
+    },
+    {
+      "id": "supa_linte_rosie",
+      "name": "Supă cremă de linte roșie",
+      "cuisine": "mediteranean",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "linte", "qty": 250 },
+        { "id": "morcov", "qty": 200 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa, morcovul și usturoiul 5 minute.",
+        "Adaugă lintea spălată, roșiile cuburi și apă cât să acopere bine; fierbe 20 de minute."
+      ]
+    },
+    {
+      "id": "paste_pui_ciuperci",
+      "name": "Paste integrale cu pui, ciuperci și sos de roșii",
+      "cuisine": "mediteranean",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 250 },
+        { "id": "piept_pui", "qty": 300 },
+        { "id": "ciuperci", "qty": 200 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "usturoi", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe pastele conform instrucțiunilor de pe pachet.",
+        "Gătește puiul cuburi cu ciupercile și usturoiul, adaugă roșiile și lasă sosul să scadă 8–10 minute."
+      ]
+    },
+    {
+      "id": "pui_teriyaki_orez",
+      "name": "Pui cu broccoli, sos de soia și orez",
+      "cuisine": "asiatic",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 350 },
+        { "id": "orez", "qty": 200 },
+        { "id": "broccoli", "qty": 250 },
+        { "id": "ardei", "qty": 150 },
+        { "id": "sos_soia", "qty": 30 },
+        { "id": "usturoi", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe orezul 12–15 minute.",
+        "Rumenește pieptul de pui, adaugă broccoli, ardeiul, usturoiul și sosul de soia; gătește 6–8 minute."
+      ]
+    },
+    {
+      "id": "tofu_legume_wok",
+      "name": "Tofu cu legume la tigaie și orez",
+      "cuisine": "asiatic",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "tofu", "qty": 200 },
+        { "id": "orez", "qty": 180 },
+        { "id": "broccoli", "qty": 250 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ciuperci", "qty": 150 },
+        { "id": "sos_soia", "qty": 30 }
+      ],
+      "steps": [
+        "Taie tofu cuburi și rumenește-l 5 minute în tigaie.",
+        "Adaugă legumele și sosul de soia, sotează la foc iute 6 minute și servește cu orez."
+      ]
+    },
+    {
+      "id": "somon_broccoli_orez",
+      "name": "Somon la tigaie cu broccoli și orez",
+      "cuisine": "asiatic",
+      "servings": 1,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "somon", "qty": 250 },
+        { "id": "broccoli", "qty": 250 },
+        { "id": "orez", "qty": 160 },
+        { "id": "sos_soia", "qty": 20 }
+      ],
+      "steps": [
+        "Fierbe orezul și opărește broccoli 4–5 minute.",
+        "Gătește somonul 3–4 minute pe fiecare parte și stropește totul cu sos de soia."
+      ]
+    },
+    {
+      "id": "bol_ovaz_iaurt",
+      "name": "Bol cu iaurt grecesc, ovăz, chia și fructe",
+      "cuisine": "rapid",
+      "servings": 1,
+      "timeMin": 5,
+      "ingredients": [
+        { "id": "ovaz", "qty": 80 },
+        { "id": "iaurt_grecesc", "qty": 200 },
+        { "id": "fructe_padure", "qty": 120 },
+        { "id": "chia", "qty": 20 }
+      ],
+      "steps": [
+        "Amestecă iaurtul grecesc cu fulgii de ovăz și semințele de chia.",
+        "Adaugă fructele de pădure deasupra; poți lăsa 10 minute sau peste noapte la rece."
+      ]
+    },
+    {
+      "id": "chili_fasole_pui",
+      "name": "Chili rapid de pui cu fasole roșie",
+      "cuisine": "rapid",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 300 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "ardei", "qty": 150 },
+        { "id": "ceapa", "qty": 100 }
+      ],
+      "steps": [
+        "Rumenește pieptul de pui cuburi împreună cu ceapa și ardeiul.",
+        "Adaugă fasolea scursă și roșiile cuburi; fierbe 15 minute."
+      ]
+    },
+    {
+      "id": "salata_ton_fasole",
+      "name": "Salată rapidă de ton cu fasole roșie",
+      "cuisine": "rapid",
+      "servings": 1,
+      "timeMin": 5,
+      "ingredients": [
+        { "id": "ton_conserva", "qty": 160 },
+        { "id": "fasole_rosie", "qty": 250 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "castravete", "qty": 150 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Scurge tonul și fasolea și amestecă-le cu roșiile, castravetele și ceapa tăiată fin.",
+        "Stropește cu ulei de măsline și condimentează după gust."
+      ]
+    }
+  ]
+}
