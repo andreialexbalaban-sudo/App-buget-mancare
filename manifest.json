@@ -1,0 +1,11 @@
+{
+  "name": "Coș & Rețete",
+  "short_name": "Coș & Rețete",
+  "description": "Planificator local de cumpărături și rețete în buget",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f5",
+  "theme_color": "#1f7a55",
+  "lang": "ro"
+}
