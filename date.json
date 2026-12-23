@@ -72,7 +72,11 @@
     { "id": "bulion", "name": "Roșii cuburi (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 4.5, "kaufland": 4.5, "carrefour": 4, "penny": 4, "mega": 5.5 }, "protein": 1.2, "fiber": 1.5, "tags": ["legume", "rosii", "conserva"] },
     { "id": "lapte_cocos", "name": "Lapte de cocos (conservă)", "unit": "ml", "packSize": 400, "prices": { "lidl": 9.5, "kaufland": 9, "carrefour": 10, "penny": 9.5, "mega": 11.5 }, "protein": 2, "fiber": 0, "tags": ["cocos", "conserva"] },
     { "id": "mustar", "name": "Muștar clasic", "unit": "g", "packSize": 290, "prices": { "lidl": 5, "kaufland": 4.5, "carrefour": 5.5, "penny": 4.5, "mega": 6.5 }, "protein": 4, "fiber": 3, "tags": ["sos"] },
-    { "id": "usturoi", "name": "Usturoi", "unit": "g", "packSize": 250, "prices": { "lidl": 6, "kaufland": 5.5, "carrefour": 6.5, "penny": 5.5, "mega": 7 }, "protein": 6, "fiber": 2, "tags": ["legume", "usturoi"] }
+    { "id": "usturoi", "name": "Usturoi", "unit": "g", "packSize": 250, "prices": { "lidl": 6, "kaufland": 5.5, "carrefour": 6.5, "penny": 5.5, "mega": 7 }, "protein": 6, "fiber": 2, "tags": ["legume", "usturoi"] },
+    { "id": "boia_dulce", "name": "Boia dulce", "unit": "g", "packSize": 50, "prices": { "lidl": 3.5, "kaufland": 3.8, "carrefour": 4.2, "penny": 3.5, "mega": 5 }, "protein": 0, "fiber": 0, "tags": ["condimente", "boia"] },
+    { "id": "oregano", "name": "Oregano uscat", "unit": "g", "packSize": 20, "prices": { "lidl": 3, "kaufland": 2.9, "carrefour": 3.5, "penny": 3, "mega": 4.5 }, "protein": 0, "fiber": 0, "tags": ["condimente", "oregano"] },
+    { "id": "busuioc_uscat", "name": "Busuioc uscat", "unit": "g", "packSize": 20, "prices": { "lidl": 3, "kaufland": 3.2, "carrefour": 3.5, "penny": 3, "mega": 4.5 }, "protein": 0, "fiber": 0, "tags": ["condimente", "busuioc"] },
+    { "id": "curry", "name": "Pudră de curry", "unit": "g", "packSize": 30, "prices": { "lidl": 4.5, "kaufland": 4.2, "carrefour": 4.9, "penny": 4.5, "mega": 6 }, "protein": 0, "fiber": 0, "tags": ["condimente", "curry"] }
   ],
   "recipes": [
     {
@@ -91,8 +95,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa și morcovul tocat în puțin ulei.",
-        "Adaugă cartofii cuburi, roșiile cuburi, sare, boia și apă cât să acopere; fierbe 20–25 de minute."
+        "Călește ceapa și morcovul tocat în ulei de floarea-soarelui.",
+        "Adaugă cartofii cuburi, roșiile cuburi, sare, piper, cimbru și apă cât să acopere; fierbe 20–25 de minute."
       ]
     },
     {
@@ -110,8 +114,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa tocată și morcovul ras 4–5 minute în ulei.",
-        "Adaugă orezul spălat și apă fierbinte (1:2,5); fierbe acoperit la foc mic 18–20 de minute."
+        "Călește ceapa tocată și morcovul ras 4–5 minute în ulei de floarea-soarelui.",
+        "Adaugă orezul spălat, sare, piper, cimbru și apă fierbinte (raport 1:2,5); fierbe acoperit la foc mic 18–20 de minute."
       ]
     },
     {
@@ -130,8 +134,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Taie varza fideluță și freac-o cu puțină sare; călește ceapa și varza 10 minute.",
-        "Adaugă orezul spălat, roșiile cuburi și 250 ml apă; fierbe acoperit 20 de minute."
+        "Taie varza fideluță și freac-o cu sare; călește ceapa și varza 10 minute în ulei de floarea-soarelui.",
+        "Adaugă orezul spălat, roșiile cuburi, piper, cimbru și 250 ml apă; fierbe acoperit 20 de minute."
       ]
     },
     {
@@ -150,8 +154,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa și morcovul 5 minute în ulei.",
-        "Adaugă fasolea scursă, roșiile cuburi, boia și puțină apă; fierbe 15 minute la foc mic."
+        "Călește ceapa și morcovul 5 minute în ulei de floarea-soarelui.",
+        "Adaugă fasolea scursă, roșiile cuburi, sare, piper, cimbru și apă cât să lege sosul; fierbe 15 minute la foc mic."
       ]
     },
     {
@@ -169,7 +173,7 @@
       ],
       "steps": [
         "Fierbe mălaiul în 650 ml apă cu sare timp de 12–15 minute, amestecând constant.",
-        "Gătește ouăle ochiuri în puțin ulei sau fierte moi și servește-le peste mămăligă."
+        "Gătește ouăle ochiuri în ulei de floarea-soarelui, asezonează cu sare și piper și servește-le peste mămăligă."
       ]
     },
     {
@@ -188,7 +192,7 @@
       ],
       "steps": [
         "Fierbe pastele în apă cu sare.",
-        "Călește ceapa fină în ulei, adaugă roșiile cuburi și sare; fierbe 8–10 minute și amestecă cu pastele."
+        "Călește ceapa fină în ulei de floarea-soarelui, adaugă roșiile cuburi, sare, piper și cimbru; fierbe 8–10 minute și amestecă cu pastele."
       ]
     },
     {
@@ -206,8 +210,8 @@
         { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Călește ceapa 3 minute, apoi pune cartofii și morcovii cuburi cu 800 ml apă și sare.",
-        "Fierbe 20 de minute și pasează (sau zdrobește grosier cu furculița)."
+        "Călește ceapa 3 minute în ulei de floarea-soarelui, apoi pune cartofii și morcovii cuburi cu 800 ml apă, sare, piper și cimbru.",
+        "Fierbe 20 de minute și pasează sau zdrobește grosier cu furculița."
       ]
     },
     {
@@ -226,7 +230,7 @@
         { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Călește ceapa și morcovul cuburi mici cu sare și condimente (boia / curry după preferință).",
+        "Călește ceapa și morcovul cuburi mici în ulei de floarea-soarelui cu sare, piper și cimbru.",
         "Adaugă lintea și orezul spălate plus 700 ml apă; fierbe acoperit 20 de minute."
       ]
     },
@@ -247,7 +251,7 @@
       ],
       "steps": [
         "Fierbe orezul 15 minute în apă cu sare.",
-        "Călește ceapa în puțin ulei, adaugă fasolea și porumbul scurse cu boia și amestecă cu orezul."
+        "Călește ceapa în ulei de floarea-soarelui, adaugă fasolea și porumbul scurse cu piper și cimbru și amestecă cu orezul."
       ]
     },
     {
@@ -265,8 +269,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Gătește cartofii tăiați subțire și ceapa cu capac în tigaie 12–14 minute până se înmoaie.",
-        "Toarnă ouăle bătute cu sare și gătește la foc mic pe ambele părți."
+        "Gătește cartofii tăiați subțire și ceapa cu capac în tigaie cu ulei de floarea-soarelui 12–14 minute până se înmoaie.",
+        "Toarnă ouăle bătute cu sare și piper și gătește la foc mic pe ambele părți."
       ]
     },
     {
@@ -283,7 +287,7 @@
       ],
       "steps": [
         "Fierbe ovăzul 4–5 minute în 250 ml apă (sau lasă-l la înmuiat cu apă caldă).",
-        "Amestecă cu mărul ras și scorțișoară, dacă ai în casă."
+        "Amestecă cu mărul ras și servește cald sau rece."
       ]
     },
     {
@@ -300,7 +304,7 @@
         { "id": "morcov", "qty": 100 }
       ],
       "steps": [
-        "Fierbe ouăle 7–9 minute în apă cu un praf de sare.",
+        "Fierbe ouăle 7–9 minute în apă cu sare.",
         "Servește cu feliile de pâine și morcovul crud tăiat bastonașe."
       ]
     },
@@ -318,12 +322,13 @@
         { "id": "ciuperci", "qty": 200 },
         { "id": "morcov", "qty": 150 },
         { "id": "ardei", "qty": 150 },
-        { "id": "ceapa", "qty": 100 }
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Rumenește pulpele în cratiță, apoi scoate-le deoparte.",
-        "Călește ceapa, morcovul, ardeiul și ciupercile tăiate cuburi.",
-        "Adaugă orezul spălat, apă (raport 1:2,5) și pulpele; fierbe acoperit 25 de minute."
+        "Rumenește pulpele în cratiță cu ulei de floarea-soarelui, apoi scoate-le deoparte.",
+        "Călește în aceeași cratiță ceapa, morcovul, ardeiul și ciupercile tăiate cuburi.",
+        "Adaugă orezul spălat, sare, piper, cimbru, apă (raport 1:2,5) și pulpele; fierbe acoperit 25 de minute."
       ]
     },
     {
@@ -342,7 +347,7 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Taie cartofii și morcovii cuburi și amestecă-i cu ulei, sare, boia și usturoi.",
+        "Taie cartofii și morcovii cuburi și amestecă-i cu ulei de floarea-soarelui, sare, piper, cimbru și usturoi.",
         "Pune pulpele deasupra în tavă și coace la 200°C timp de 40–45 de minute."
       ]
     },
@@ -359,11 +364,12 @@
         { "id": "ardei", "qty": 100 },
         { "id": "rosii", "qty": 150 },
         { "id": "ciuperci", "qty": 100 },
-        { "id": "telemea", "qty": 80 }
+        { "id": "telemea", "qty": 80 },
+        { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Sotează ciupercile și ardeiul 3–4 minute în tigaie.",
-        "Toarnă ouăle bătute și telemeaua fărâmițată, gătește până se încheagă și servește cu roșii."
+        "Sotează ciupercile și ardeiul 3–4 minute în tigaie cu ulei de floarea-soarelui.",
+        "Toarnă ouăle bătute cu piper și telemeaua fărâmițată, gătește până se încheagă și servește cu roșii."
       ]
     },
     {
@@ -379,11 +385,12 @@
         { "id": "cartofi", "qty": 500 },
         { "id": "ciuperci", "qty": 200 },
         { "id": "ceapa", "qty": 100 },
-        { "id": "usturoi", "qty": 15 }
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
         "Fierbe cartofii cuburi 15 minute în apă cu sare.",
-        "Trage la tigaie feliile de mușchiuleț cu ceapa, ciupercile și usturoiul până se rumenesc."
+        "Trage la tigaie în ulei de floarea-soarelui feliile de mușchiuleț cu ceapa, ciupercile, usturoiul, sare, piper și cimbru până se rumenesc."
       ]
     },
     {
@@ -399,11 +406,13 @@
         { "id": "piept_pui", "qty": 300 },
         { "id": "ciuperci", "qty": 200 },
         { "id": "bulion", "qty": 400 },
-        { "id": "usturoi", "qty": 15 }
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "oregano", "qty": 3 }
       ],
       "steps": [
-        "Fierbe pastele conform instrucțiunilor de pe pachet.",
-        "Gătește puiul cuburi cu ciupercile și usturoiul, adaugă roșiile și oregano și lasă sosul să scadă 8–10 minute."
+        "Fierbe pastele în apă cu sare conform instrucțiunilor de pe pachet.",
+        "Gătește puiul cuburi în ulei de floarea-soarelui cu ciupercile și usturoiul, adaugă roșiile cuburi, oregano uscat, sare și piper și lasă sosul să scadă 8–10 minute."
       ]
     },
     {
@@ -423,7 +432,7 @@
         { "id": "ulei_masline", "qty": 20 }
       ],
       "steps": [
-        "Călește ceapa, usturoiul și ciupercile în ulei de măsline.",
+        "Călește ceapa, usturoiul și ciupercile în ulei de măsline cu sare și piper.",
         "Adaugă orezul și toarnă treptat apă fierbinte, amestecând 18–20 de minute; la final încorporează parmezanul."
       ]
     },
@@ -440,10 +449,11 @@
         { "id": "mozzarella", "qty": 150 },
         { "id": "rosii", "qty": 250 },
         { "id": "ulei_masline", "qty": 15 },
-        { "id": "usturoi", "qty": 10 }
+        { "id": "usturoi", "qty": 10 },
+        { "id": "busuioc_uscat", "qty": 3 }
       ],
       "steps": [
-        "Rumenește pieptul de pui cu usturoi, sare, piper și busuioc uscat.",
+        "Rumenește pieptul de pui în ulei de măsline cu usturoi, sare, piper și busuioc uscat.",
         "Pune deasupra felii de roșii și mozzarella și acoperă 3–4 minute până se topește brânza."
       ]
     },
@@ -464,8 +474,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa, morcovul și usturoiul în puțin ulei.",
-        "Adaugă roșiile cuburi și năutul scurs; fierbe 15 minute la foc mic."
+        "Călește ceapa, morcovul și usturoiul în ulei de floarea-soarelui.",
+        "Adaugă roșiile cuburi, năutul scurs, sare, piper și cimbru; fierbe 15 minute la foc mic."
       ]
     },
     {
@@ -485,8 +495,8 @@
         { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa, morcovul și usturoiul 5 minute.",
-        "Adaugă lintea spălată, roșiile cuburi și apă cât să acopere bine; fierbe 20 de minute."
+        "Călește ceapa, morcovul și usturoiul 5 minute în ulei de floarea-soarelui.",
+        "Adaugă lintea spălată, roșiile cuburi, sare, piper, cimbru și apă cât să acopere bine; fierbe 20 de minute."
       ]
     },
     {
@@ -503,10 +513,11 @@
         { "id": "rosii", "qty": 200 },
         { "id": "lamaie", "qty": 1 },
         { "id": "ulei_masline", "qty": 15 },
-        { "id": "usturoi", "qty": 10 }
+        { "id": "usturoi", "qty": 10 },
+        { "id": "oregano", "qty": 3 }
       ],
       "steps": [
-        "Așază legumele feliate în tavă cu ulei, usturoi, sare și oregano.",
+        "Așază legumele feliate în tavă cu ulei de măsline, usturoi, sare, piper și oregano uscat.",
         "Pune fileul de pește deasupra, stropește cu lămâie și coace la 190°C timp de 20–22 de minute."
       ]
     },
@@ -525,11 +536,12 @@
         { "id": "telemea", "qty": 150 },
         { "id": "masline", "qty": 80 },
         { "id": "ceapa", "qty": 60 },
-        { "id": "ulei_masline", "qty": 20 }
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "oregano", "qty": 3 }
       ],
       "steps": [
         "Taie roșiile, castravetele, ceapa și telemeaua cuburi.",
-        "Amestecă totul cu năutul scurs, măslinele, oregano și ulei de măsline."
+        "Amestecă totul cu năutul scurs, măslinele, oregano uscat, piper și ulei de măsline."
       ]
     },
     {
@@ -546,11 +558,13 @@
         { "id": "castravete", "qty": 150 },
         { "id": "usturoi", "qty": 15 },
         { "id": "lamaie", "qty": 1 },
-        { "id": "lipie", "qty": 2 }
+        { "id": "lipie", "qty": 2 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "oregano", "qty": 3 }
       ],
       "steps": [
-        "Amestecă iaurtul cu castravetele ras și stors, usturoi, sare și zeamă de lămâie (tzatziki).",
-        "Rumenește cuburile de pui cu oregano și servește-le cu lipie caldă și sos tzatziki."
+        "Amestecă iaurtul cu castravetele ras și stors, jumătate din usturoi, sare și zeamă de lămâie (tzatziki).",
+        "Rumenește cuburile de pui în ulei de floarea-soarelui cu restul de usturoi, oregano uscat, sare și piper, apoi servește-le cu lipie caldă și sos tzatziki."
       ]
     },
     {
@@ -569,11 +583,13 @@
         { "id": "castravete", "qty": 150 },
         { "id": "iaurt_grecesc", "qty": 150 },
         { "id": "lamaie", "qty": 1 },
-        { "id": "usturoi", "qty": 15 }
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Fierbe orezul și rumenește puiul cu boia, chimion (opțional) și usturoi.",
-        "Asamblează bolurile cu orez, pui, năut, roșii, castravete și un sos rapid de iaurt cu lămâie."
+        "Fierbe orezul în apă cu sare și rumenește puiul în ulei de floarea-soarelui cu boia dulce, sare, piper și usturoi.",
+        "Asamblează bolurile cu orez, pui, năut scurs, roșii, castravete și un sos rapid de iaurt cu zeamă de lămâie și sare."
       ]
     },
     {
@@ -594,7 +610,7 @@
         { "id": "salata_verde", "qty": 0.5 }
       ],
       "steps": [
-        "Pasează năutul cu tahini, zeamă de lămâie, sare și 2–3 linguri de apă rece până devine cremă.",
+        "Pasează năutul scurs cu tahini, zeamă de lămâie, sare și 2–3 linguri de apă rece până devine cremă.",
         "Unge lipiile cu hummus, adaugă salata, roșiile și castravetele și rulează strâns."
       ]
     },
@@ -615,7 +631,7 @@
         { "id": "ulei_masline", "qty": 15 }
       ],
       "steps": [
-        "Călește ceapa și ardeiul tocat, apoi adaugă roșiile cuburi și fierbe 6–7 minute.",
+        "Călește ceapa și ardeiul tocat în ulei de măsline, apoi adaugă roșiile cuburi, sare și piper și fierbe 6–7 minute.",
         "Încorporează ouăle și amestecă ușor până se leagă; presară telemea deasupra."
       ]
     },
@@ -634,10 +650,12 @@
         { "id": "rosii", "qty": 200 },
         { "id": "castravete", "qty": 150 },
         { "id": "ceapa", "qty": 80 },
-        { "id": "usturoi", "qty": 10 }
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Rumenește pulpele dezosate și tăiate fâșii cu boia, sare, piper și usturoi.",
+        "Rumenește pulpele dezosate și tăiate fâșii în ulei de floarea-soarelui cu boia dulce, sare, piper și usturoi.",
         "Umple lipiile cu pui, ceapă subțire, roșii, castravete și sos de iaurt."
       ]
     },
@@ -655,11 +673,12 @@
         { "id": "broccoli", "qty": 250 },
         { "id": "ardei", "qty": 150 },
         { "id": "sos_soia", "qty": 30 },
-        { "id": "usturoi", "qty": 15 }
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Fierbe orezul 12–15 minute.",
-        "Rumenește pieptul de pui, adaugă broccoli, ardeiul, usturoiul și sosul de soia; gătește 6–8 minute."
+        "Fierbe orezul 12–15 minute în apă cu sare.",
+        "Rumenește pieptul de pui în ulei de floarea-soarelui, adaugă broccoli, ardeiul, usturoiul, piper și sosul de soia; gătește 6–8 minute."
       ]
     },
     {
@@ -676,11 +695,12 @@
         { "id": "broccoli", "qty": 250 },
         { "id": "morcov", "qty": 150 },
         { "id": "ciuperci", "qty": 150 },
-        { "id": "sos_soia", "qty": 30 }
+        { "id": "sos_soia", "qty": 30 },
+        { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Taie tofu cuburi și rumenește-l 5 minute în tigaie.",
-        "Adaugă legumele și sosul de soia, sotează la foc iute 6 minute și servește cu orez."
+        "Taie tofu cuburi și rumenește-l 5 minute în tigaie cu ulei de floarea-soarelui.",
+        "Adaugă legumele, piper și sosul de soia, sotează la foc iute 6 minute și servește cu orezul fiert în apă cu sare."
       ]
     },
     {
@@ -695,11 +715,12 @@
         { "id": "somon", "qty": 250 },
         { "id": "broccoli", "qty": 250 },
         { "id": "orez", "qty": 160 },
-        { "id": "sos_soia", "qty": 20 }
+        { "id": "sos_soia", "qty": 20 },
+        { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Fierbe orezul și opărește broccoli 4–5 minute.",
-        "Gătește somonul 3–4 minute pe fiecare parte și stropește totul cu sos de soia."
+        "Fierbe orezul în apă cu sare și opărește broccoli 4–5 minute.",
+        "Gătește somonul în ulei de floarea-soarelui 3–4 minute pe fiecare parte, condimentează cu piper și stropește totul cu sos de soia."
       ]
     },
     {
@@ -716,11 +737,13 @@
         { "id": "lapte_cocos", "qty": 250 },
         { "id": "bulion", "qty": 250 },
         { "id": "ceapa", "qty": 100 },
-        { "id": "usturoi", "qty": 15 }
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "curry", "qty": 8 }
       ],
       "steps": [
-        "Călește ceapa, usturoiul și pudra de curry (sau turmeric + boia), apoi rumenește cuburile de pui.",
-        "Toarnă roșiile și laptele de cocos, fierbe 15 minute și servește cu orez basmati."
+        "Călește ceapa, usturoiul și pudra de curry în ulei de floarea-soarelui, apoi rumenește cuburile de pui.",
+        "Toarnă roșiile cuburi și laptele de cocos, adaugă sare și piper, fierbe 15 minute și servește cu orez basmati fiert în apă cu sare."
       ]
     },
     {
@@ -737,11 +760,13 @@
         { "id": "bulion", "qty": 400 },
         { "id": "ceapa", "qty": 100 },
         { "id": "usturoi", "qty": 15 },
-        { "id": "morcov", "qty": 150 }
+        { "id": "morcov", "qty": 150 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "curry", "qty": 8 }
       ],
       "steps": [
-        "Călește ceapa, morcovul și usturoiul cu condiment curry.",
-        "Adaugă lintea spălată, roșiile, laptele de cocos și 150 ml apă; fierbe 20 de minute."
+        "Călește ceapa, morcovul și usturoiul în ulei de floarea-soarelui cu pudra de curry.",
+        "Adaugă lintea spălată, roșiile cuburi, laptele de cocos, sare, piper și 150 ml apă; fierbe 20 de minute."
       ]
     },
     {
@@ -758,11 +783,13 @@
         { "id": "porumb", "qty": 150 },
         { "id": "bulion", "qty": 400 },
         { "id": "ardei", "qty": 150 },
-        { "id": "ceapa", "qty": 100 }
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Rumenește pieptul de pui cuburi împreună cu ceapa, ardeiul și boia.",
-        "Adaugă fasolea, porumbul scurs și roșiile cuburi; fierbe 15 minute."
+        "Rumenește pieptul de pui cuburi în ulei de floarea-soarelui împreună cu ceapa, ardeiul, boia dulce, sare și piper.",
+        "Adaugă fasolea și porumbul scurse și roșiile cuburi; fierbe 15 minute."
       ]
     },
     {
@@ -780,11 +807,13 @@
         { "id": "porumb", "qty": 150 },
         { "id": "avocado", "qty": 1 },
         { "id": "rosii", "qty": 150 },
-        { "id": "lamaie", "qty": 0.5 }
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Gătește fâșiile de pui cu boia, apoi amestecă fasolea și porumbul 3 minute în tigaie.",
-        "Pasează avocado cu lămâie și sare și asamblează lipiile calde cu roșii cuburi."
+        "Gătește fâșiile de pui în ulei de floarea-soarelui cu boia dulce, sare și piper, apoi amestecă fasolea și porumbul scurse 3 minute în tigaie.",
+        "Pasează avocado cu zeamă de lămâie și sare și asamblează lipiile calde cu roșii cuburi."
       ]
     },
     {
@@ -802,11 +831,12 @@
         { "id": "rosii", "qty": 200 },
         { "id": "castravete", "qty": 150 },
         { "id": "ceapa", "qty": 80 },
-        { "id": "mustar", "qty": 25 }
+        { "id": "mustar", "qty": 25 },
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Coace cartofii tăiați bastonașe la 200°C timp de 25 de minute.",
-        "Rumenește carnea de vită cu sare și piper și servește totul în bol peste salată, legume și muștar."
+        "Amestecă cartofii tăiați bastonașe cu ulei de floarea-soarelui, sare și piper și coace-i la 200°C timp de 25 de minute.",
+        "Rumenește carnea de vită cu sare și piper în tigaia încălzită (își lasă grăsime proprie) și servește totul în bol peste salată, roșii, castravete, ceapă și muștar."
       ]
     },
     {
@@ -823,11 +853,12 @@
         { "id": "varza", "qty": 250 },
         { "id": "morcov", "qty": 100 },
         { "id": "iaurt_grecesc", "qty": 120 },
-        { "id": "mustar", "qty": 20 }
+        { "id": "mustar", "qty": 20 },
+        { "id": "ulei_fs", "qty": 10 }
       ],
       "steps": [
-        "Toacă fin varza și rade morcovul; amestecă-le cu iaurtul grecesc, muștarul și sare.",
-        "Rumenește pieptul de pui fâșii și rulează-l în lipii alături de salata coleslaw."
+        "Toacă fin varza și rade morcovul; amestecă-le cu iaurtul grecesc, muștarul, sare și piper.",
+        "Rumenește pieptul de pui fâșii în ulei de floarea-soarelui cu sare și piper și rulează-l în lipii alături de salata coleslaw."
       ]
     },
     {
@@ -844,11 +875,12 @@
         { "id": "smantana_gatit", "qty": 200 },
         { "id": "mustar", "qty": 30 },
         { "id": "cartofi", "qty": 450 },
-        { "id": "usturoi", "qty": 10 }
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 15 }
       ],
       "steps": [
-        "Fierbe cartofii cuburi 15 minute ca garnitură.",
-        "Rumenește puiul cu ciupercile și usturoiul, adaugă smântâna de gătit și muștarul; fierbe 6–8 minute la foc mic."
+        "Fierbe cartofii cuburi 15 minute în apă cu sare ca garnitură.",
+        "Rumenește puiul în ulei de floarea-soarelui cu ciupercile, usturoiul, sare, piper și cimbru, apoi adaugă smântâna de gătit și muștarul; fierbe 6–8 minute la foc mic."
       ]
     },
     {
@@ -867,8 +899,8 @@
         { "id": "ulei_masline", "qty": 10 }
       ],
       "steps": [
-        "Călește ciupercile feliate, apoi toarnă ouăle bătute și gătește la foc mic.",
-        "Adaugă mozzarella, pliază omleta în două și servește cu salată verde stropită cu ulei."
+        "Călește ciupercile feliate cu jumătate din uleiul de măsline, apoi toarnă ouăle bătute cu sare și piper și gătește la foc mic.",
+        "Adaugă mozzarella, pliază omleta în două și servește cu salată verde stropită cu restul de ulei de măsline."
       ]
     },
     {
@@ -887,8 +919,8 @@
         { "id": "salata_verde", "qty": 0.5 }
       ],
       "steps": [
-        "Gătește cartofii felii subțiri și ceapa acoperit în tigaie cu ulei până se înmoaie.",
-        "Amestecă cu ouăle bătute și gătește la foc mic pe ambele părți; servește cu salată."
+        "Gătește cartofii felii subțiri și ceapa acoperit în tigaie cu ulei de floarea-soarelui până se înmoaie.",
+        "Amestecă cu ouăle bătute cu sare și piper și gătește la foc mic pe ambele părți; servește cu salată verde."
       ]
     },
     {
@@ -906,11 +938,13 @@
         { "id": "mazare", "qty": 180 },
         { "id": "bulion", "qty": 250 },
         { "id": "ceapa", "qty": 100 },
-        { "id": "usturoi", "qty": 15 }
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Rumenește puiul cu ceapa, ardeiul, usturoiul și boia dulce.",
-        "Adaugă orezul, roșiile, mazărea și 500 ml apă; fierbe fără capac 18–20 de minute."
+        "Rumenește puiul în ulei de floarea-soarelui cu ceapa, ardeiul, usturoiul, boia dulce, sare și piper.",
+        "Adaugă orezul, roșiile cuburi, mazărea și 500 ml apă; fierbe fără capac 18–20 de minute."
       ]
     },
     {
@@ -950,7 +984,7 @@
       ],
       "steps": [
         "Scurge tonul și fasolea și amestecă-le cu roșiile, castravetele și ceapa tăiată fin.",
-        "Stropește cu ulei de măsline și condimentează după gust."
+        "Stropește cu ulei de măsline și condimentează cu sare și piper."
       ]
     }
   ]
