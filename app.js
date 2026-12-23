@@ -703,6 +703,7 @@ function renderResults(result) {
       );
     }
   }
+  linesForCopy.push("", "Presupune că ai deja în casă: apă, sare, piper și cimbru.");
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
     const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}`).join(" | ");
@@ -839,7 +840,7 @@ function renderResults(result) {
         result.multiStoreSelected
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
-      }</p>
+      } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
     </div>
 
     <div class="card">
