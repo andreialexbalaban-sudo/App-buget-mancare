@@ -2,7 +2,9 @@ const PREFS_KEY = "buget_mancare_prefs_v4";
 const V3_PREFS_KEY = "buget_mancare_prefs_v3";
 const V2_PREFS_KEY = "buget_mancare_prefs_v2";
 const OLD_PREFS_KEY = "buget_mancare_prefs_v1";
-const PRICE_OVERRIDES_KEY = "buget_mancare_prices_v1";
+const PRICE_OVERRIDES_KEY = "buget_mancare_price_overrides_v1";
+
+const RO_MONTHS = ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sep.", "oct.", "nov.", "dec."];
 
 const STORE_LOGOS = {
   lidl: `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#0050AA"/><circle cx="14" cy="14" r="10.2" fill="#FFF000" stroke="#E60A14" stroke-width="1.6"/><text x="14" y="18.3" text-anchor="middle" font-family="-apple-system,sans-serif" font-weight="900" font-size="13" fill="#0050AA">L</text><circle cx="18.8" cy="8.4" r="2" fill="#E60A14"/></svg>`,
@@ -14,8 +16,6 @@ const STORE_LOGOS = {
 
 const DEFAULT_STORE_LOGO = `<svg class="store-logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#1f7a55"/><path d="M8 12h12l-1 9H9l-1-9zm3 0V9a3 3 0 0 1 6 0v3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
-const EDIT_ICON_SVG = `<svg class="edit-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8.2 8.2-2.8.8.8-2.8 8.2-8.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-
 const STORE_LOGO_FILES = {
   lidl: "./logo-lidl.png.png",
   kaufland: "./logo-kaufland.png.png",
@@ -23,11 +23,6 @@ const STORE_LOGO_FILES = {
   penny: "./logo-penny.png.png",
   mega: "./logo-mega.png.png"
 };
-
-const RO_MONTHS_SHORT = [
-  "ian.", "feb.", "mar.", "apr.", "mai", "iun.",
-  "iul.", "aug.", "sep.", "oct.", "nov.", "dec."
-];
 
 const MODE_META = {
   economic: {
@@ -75,25 +70,20 @@ const CATEGORY_META = {
 };
 
 const CATEGORY_BY_ID = {
-  // Carne
   piept_pui: "carne",
   pulpe_pui: "carne",
   muschi_porc: "carne",
   carne_vita: "carne",
-  // Pește
   file_peste_alb: "peste",
   somon: "peste",
   ton_conserva: "peste",
-  // Lactate & ouă
   oua: "lactate",
   iaurt_grecesc: "lactate",
   telemea: "lactate",
   mozzarella: "lactate",
   parmezan: "lactate",
   smantana_gatit: "lactate",
-  // Alternative vegetale
   tofu: "vegetal",
-  // Legume & fructe
   cartofi: "legume_fructe",
   ciuperci: "legume_fructe",
   morcov: "legume_fructe",
@@ -109,34 +99,28 @@ const CATEGORY_BY_ID = {
   avocado: "legume_fructe",
   lamaie: "legume_fructe",
   mere: "legume_fructe",
-  // Congelate
   mazare: "congelate",
   fructe_padure: "congelate",
-  // Panificație
   paine: "panificatie",
   lipie: "panificatie",
-  // Cereale, paste & leguminoase
   orez: "cereale",
   orez_risotto: "cereale",
   ovaz: "cereale",
   paste: "cereale",
   malai: "cereale",
   linte: "cereale",
-  // Conserve & borcane
   naut: "conserve",
   fasole_rosie: "conserve",
   porumb: "conserve",
   masline: "conserve",
   bulion: "conserve",
   lapte_cocos: "conserve",
-  // Ulei, sosuri & semințe
   ulei_masline: "ulei_sosuri",
   ulei_fs: "ulei_sosuri",
   sos_soia: "ulei_sosuri",
   mustar: "ulei_sosuri",
   tahini: "ulei_sosuri",
   chia: "ulei_sosuri",
-  // Condimente
   boia_dulce: "condimente",
   oregano: "condimente",
   busuioc_uscat: "condimente",
@@ -147,10 +131,11 @@ let appData = null;
 let ingById = {};
 let storeById = {};
 let cuisineById = {};
-let lastShoppingText = "";
 let priceOverrides = {};
-let collapsedCategories = new Set();
-let editingPriceCtx = null;
+let lastShoppingText = "";
+let lastFeedback = "";
+let resetAllTimer = null;
+const collapsedCatKeys = new Set();
 
 function normalizeText(str) {
   return String(str || "")
@@ -177,23 +162,23 @@ function formatQty(qty, unit) {
   return `${rounded} ${unit}`;
 }
 
-function formatIsoDateRo(iso) {
-  if (!iso || typeof iso !== "string") return "";
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return iso;
-  const year = m[1];
-  const monthIdx = Number(m[2]) - 1;
-  const day = Number(m[3]);
-  const monthName = RO_MONTHS_SHORT[monthIdx] || m[2];
-  return `${day} ${monthName} ${year}`;
-}
-
-function getTodayIso() {
+function todayIso() {
   const d = new Date();
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function formatDateRo(iso) {
+  if (!iso || typeof iso !== "string") return "";
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return iso;
+  const y = Number(match[1]);
+  const m = Number(match[2]) - 1;
+  const d = Number(match[3]);
+  if (m < 0 || m > 11) return iso;
+  return `${d} ${RO_MONTHS[m]} ${y}`;
 }
 
 function showError(msg) {
@@ -225,71 +210,62 @@ function savePriceOverrides() {
   }
 }
 
-function getStoreBaseDate(storeId) {
-  const meta = appData?.pricesUpdatedAt;
-  if (!meta) return null;
-  if (typeof meta === "string") return meta;
-  return meta[storeId] || null;
+function getPriceOverrideMeta(ingId, storeId) {
+  const entry = priceOverrides?.[ingId]?.[storeId];
+  if (!entry || typeof entry !== "object") return null;
+  const num = Number(entry.price);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return { price: num, updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : "" };
 }
 
-function getEffectivePriceInfo(ing, storeId) {
-  const baseRaw = ing?.prices?.[storeId];
-  const basePrice = typeof baseRaw === "number" && Number.isFinite(baseRaw) ? baseRaw : null;
-  const ov = priceOverrides?.[ing?.id]?.[storeId];
-  if (ov && typeof ov.price === "number" && Number.isFinite(ov.price) && ov.price > 0) {
-    return {
-      price: ov.price,
-      basePrice,
-      isOverride: true,
-      updatedAt: ov.updatedAt || null
-    };
-  }
-  return {
-    price: basePrice,
-    basePrice,
-    isOverride: false,
-    updatedAt: getStoreBaseDate(storeId)
-  };
+function getEffectivePrice(ing, storeId) {
+  if (!ing) return null;
+  const override = getPriceOverrideMeta(ing.id, storeId);
+  if (override) return override.price;
+  const base = ing.prices?.[storeId];
+  return base != null && Number.isFinite(Number(base)) ? Number(base) : null;
 }
 
 function getOverrideStats() {
   let count = 0;
-  let latestDate = null;
-  for (const storeMap of Object.values(priceOverrides)) {
+  let latestDate = "";
+  for (const storeMap of Object.values(priceOverrides || {})) {
     if (!storeMap || typeof storeMap !== "object") continue;
     for (const entry of Object.values(storeMap)) {
-      if (entry && typeof entry.price === "number" && Number.isFinite(entry.price) && entry.price > 0) {
-        count++;
-        if (entry.updatedAt && (!latestDate || entry.updatedAt > latestDate)) {
-          latestDate = entry.updatedAt;
-        }
+      const num = Number(entry?.price);
+      if (!Number.isFinite(num) || num <= 0) continue;
+      count++;
+      if (typeof entry.updatedAt === "string" && entry.updatedAt > latestDate) {
+        latestDate = entry.updatedAt;
       }
     }
   }
   return { count, latestDate };
 }
 
-function getBaseDateSummary(storeIds) {
-  const list = storeIds?.length ? storeIds : appData.stores.map((s) => s.id);
-  const dated = list
-    .map((id) => ({ id, name: storeById[id]?.name || id, date: getStoreBaseDate(id) }))
-    .filter((x) => x.date)
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const undated = list
-    .filter((id) => !getStoreBaseDate(id))
-    .map((id) => storeById[id]?.name || id);
+function buildBasePriceStatusText(storeIds) {
+  const dates =
+    appData?.pricesUpdatedAt && typeof appData.pricesUpdatedAt === "object"
+      ? appData.pricesUpdatedAt
+      : {};
+  const parts = (storeIds || []).map((sid) => {
+    const name = storeById[sid]?.name || sid;
+    const iso = dates[sid];
+    return iso ? `${name}: ${formatDateRo(iso)}` : `${name}: estimativ`;
+  });
+  return parts.length ? parts.join(" · ") : "estimativ";
+}
 
-  if (!dated.length) {
-    return `Ultimul update preț (bază): estimări inițiale (${undated.join(", ")}).`;
-  }
-
-  const allSameDate = dated.every((d) => d.date === dated[0].date);
-  const datedText = allSameDate
-    ? `${formatIsoDateRo(dated[0].date)} (${dated.map((d) => d.name).join(", ")})`
-    : `${formatIsoDateRo(dated[0].date)} (${dated.map((d) => `${d.name}: ${formatIsoDateRo(d.date)}`).join(", ")})`;
-
-  const undatedText = undated.length ? ` · ${undated.join(", ")}: estimat` : "";
-  return `Ultimul update preț (bază): ${datedText}${undatedText}.`;
+function parsePriceInput(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const num = Number(cleaned);
+  if (!Number.isFinite(num) || num <= 0 || num > 10000) return null;
+  const rounded = Math.round(num * 100) / 100;
+  return rounded > 0 ? rounded : null;
 }
 
 function getIngredientCategory(ing) {
@@ -456,7 +432,7 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
 
     let minPrice = Infinity;
     for (const sid of storeIds) {
-      const p = getEffectivePriceInfo(ing, sid).price;
+      const p = getEffectivePrice(ing, sid);
       if (p != null && p < minPrice) minPrice = p;
     }
     if (minPrice === Infinity) minPrice = 0;
@@ -514,14 +490,15 @@ function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
 
     let minPrice = Infinity;
     for (const sid of storeIds) {
-      const p = getEffectivePriceInfo(ing, sid).price;
+      const p = getEffectivePrice(ing, sid);
       if (p != null && p < minPrice) minPrice = p;
     }
     if (minPrice === Infinity) minPrice = 0;
 
-    const cheapestStores = storeIds.filter(
-      (sid) => (getEffectivePriceInfo(ing, sid).price ?? Infinity) === minPrice
-    );
+    const cheapestStores = storeIds.filter((sid) => {
+      const p = getEffectivePrice(ing, sid);
+      return p != null && Math.abs(p - minPrice) < 1e-9;
+    });
     const chosenOptions = cheapestStores.length ? cheapestStores : [storeIds[0]];
     const packs = Math.ceil((neededQty - 1e-9) / ing.packSize);
     const subtotal = packs * minPrice;
@@ -847,12 +824,14 @@ function runPlanner(prefs) {
   const groupsMap = new Map();
   for (const [id, info] of Object.entries(plan.assignments)) {
     const ing = ingById[id];
-    const priceInfo = getEffectivePriceInfo(ing, info.storeId);
+    const overrideMeta = getPriceOverrideMeta(id, info.storeId);
+    const baseRaw = ing.prices?.[info.storeId];
+    const basePrice = baseRaw != null && Number.isFinite(Number(baseRaw)) ? Number(baseRaw) : info.unitPrice;
+
     if (!groupsMap.has(info.storeId)) {
       groupsMap.set(info.storeId, {
         storeId: info.storeId,
         storeName: storeById[info.storeId]?.name || info.storeId,
-        baseDate: getStoreBaseDate(info.storeId),
         subtotal: 0,
         items: []
       });
@@ -866,11 +845,11 @@ function runPlanner(prefs) {
       neededQty: info.neededQty,
       packSize: ing.packSize,
       packs: info.packs,
-      subtotal: info.subtotal,
       unitPrice: info.unitPrice,
-      basePrice: priceInfo.basePrice,
-      isOverride: priceInfo.isOverride,
-      updatedAt: priceInfo.updatedAt
+      basePrice,
+      subtotal: info.subtotal,
+      isCustomPrice: Boolean(overrideMeta),
+      customUpdatedAt: overrideMeta?.updatedAt || ""
     });
   }
 
@@ -892,7 +871,7 @@ function runPlanner(prefs) {
     daySchedule,
     usageCount: plan.usageCount,
     storeGroups,
-    selectedStoreIds: prefs.storeIds,
+    selectedStoreIds: [...prefs.storeIds],
     totalCost: plan.totalCost,
     budget,
     people,
@@ -923,32 +902,20 @@ function formatCoverageShort(days, extraMeals) {
   return `${days} ${dLabel}`;
 }
 
-function wireResetAllPricesBtn() {
-  document.getElementById("resetAllPricesBtn")?.addEventListener("click", () => {
-    if (!confirm("Resetezi toate prețurile modificate local și revii la prețurile de bază?")) {
-      return;
-    }
-    priceOverrides = {};
-    savePriceOverrides();
-    renderResults(runPlanner(readFormPrefs()));
-  });
-}
-
 function renderResults(result) {
   const container = document.getElementById("results");
+  const overrideStats = getOverrideStats();
 
   if (result.error) {
     container.innerHTML = `<div class="card notice">${escapeHtml(result.error)}</div>`;
     return;
   }
   if (result.emptyReason) {
-    const ovStats = getOverrideStats();
-    const resetHint =
-      ovStats.count > 0
-        ? `<div style="margin-top:10px;"><button type="button" id="resetAllPricesBtn" class="btn-secondary">Resetează prețurile modificate (${ovStats.count})</button></div>`
+    const resetHtml =
+      overrideStats.count > 0
+        ? `<div style="margin-top: 10px;"><button type="button" id="resetAllPricesBtn" class="link-btn">Resetează cele ${overrideStats.count} prețuri modificate manual</button></div>`
         : "";
-    container.innerHTML = `<div class="card notice">${escapeHtml(result.emptyReason)}${resetHint}</div>`;
-    wireResetAllPricesBtn();
+    container.innerHTML = `<div class="card notice">${escapeHtml(result.emptyReason)}${resetHtml}</div>`;
     return;
   }
 
@@ -960,31 +927,27 @@ function renderResults(result) {
   const maxEcoText = result.maxEco.capped
     ? "21+ zile"
     : formatCoverageShort(result.maxEco.days, result.maxEco.extraMeals);
-
-  const baseDateSummary = getBaseDateSummary(result.selectedStoreIds);
-  const overrideStats = getOverrideStats();
+  const basePriceStatus = buildBasePriceStatusText(result.selectedStoreIds);
 
   const linesForCopy = [
     `Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
     `Mod buget: ${meta.label} (${modeOrigin})`,
     `Obiectiv: ${goalLabel}`,
-    `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`,
-    baseDateSummary
+    `Ultimul update prețuri de bază: ${basePriceStatus}`,
+    `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`
   ];
   if (overrideStats.count > 0) {
     linesForCopy.push(
-      `Modificări locale: ${overrideStats.count} ${overrideStats.count === 1 ? "produs" : "produse"}${overrideStats.latestDate ? ` (ultimul: ${formatIsoDateRo(overrideStats.latestDate)})` : ""}`
+      `Prețuri modificate manual: ${overrideStats.count}${overrideStats.latestDate ? ` (ultima modificare: ${formatDateRo(overrideStats.latestDate)})` : ""}`
     );
   }
   for (const g of result.storeGroups) {
-    const stDate = g.baseDate ? `bază: ${formatIsoDateRo(g.baseDate)}` : "estimat";
-    linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)} · ${stDate})`);
+    linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
     for (const c of g.categories) {
       linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
       for (const i of c.items) {
-        const modTag = i.isOverride ? " [modificat]" : "";
         linesForCopy.push(
-          `  - ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}${modTag}`
+          `  - ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}${i.isCustomPrice ? " [modificat]" : ""}`
         );
       }
     }
@@ -997,31 +960,36 @@ function renderResults(result) {
   }
   lastShoppingText = linesForCopy.join("\n");
 
-  const groupsHtml = result.storeGroups
-    .map((g) => {
-      const storeDateLabel = g.baseDate
-        ? `Bază: ${formatIsoDateRo(g.baseDate)}`
-        : "Estimare inițială";
+  const priceFlashHtml = lastFeedback
+    ? `<div class="price-flash">${escapeHtml(lastFeedback)}</div>`
+    : "";
 
-      return `
+  const userOverridesLine =
+    overrideStats.count > 0
+      ? `<div class="price-status-actions">
+          <span><strong>Modificate de tine:</strong> ${overrideStats.count} ${overrideStats.count === 1 ? "produs" : "produse"}${overrideStats.latestDate ? ` (ultimul: ${escapeHtml(formatDateRo(overrideStats.latestDate))})` : ""}</span>
+          <button type="button" id="resetAllPricesBtn" class="link-btn">Resetează modificările</button>
+        </div>`
+      : "";
+
+  const groupsHtml = result.storeGroups
+    .map(
+      (g) => `
       <div class="store-group">
         <div class="store-group-head">
           <div class="store-name-wrap">
             ${getStoreLogo(g.storeId)}
-            <div class="store-title-col">
-              <span>${escapeHtml(g.storeName)}</span>
-              <span class="store-date">${escapeHtml(storeDateLabel)}</span>
-            </div>
+            <span>${escapeHtml(g.storeName)}</span>
           </div>
           <span class="store-subtotal">${formatLei(g.subtotal)}</span>
         </div>
         <div class="shop-cats">
           ${g.categories
             .map((c) => {
-              const catKey = `${g.storeId}:${c.id}`;
-              const isOpen = !collapsedCategories.has(catKey);
+              const catKey = `${g.storeId}::${c.id}`;
+              const openAttr = collapsedCatKeys.has(catKey) ? "" : "open";
               return `
-              <details class="shop-cat" data-cat-key="${escapeHtml(catKey)}"${isOpen ? " open" : ""}>
+              <details class="shop-cat" data-cat-key="${escapeHtml(catKey)}" ${openAttr}>
                 <summary class="shop-cat-head">
                   <span class="shop-cat-title">
                     <span class="shop-cat-chevron" aria-hidden="true"></span>
@@ -1034,20 +1002,32 @@ function renderResults(result) {
                   ${c.items
                     .map(
                       (i) => `
-                      <li class="shop-item">
-                        <div class="shop-item-info">
-                          <strong>${escapeHtml(i.name)}</strong>${i.isOverride ? ` <span class="ov-pill">modificat</span>` : ""}
-                          <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}${i.isOverride && i.updatedAt ? ` · ${escapeHtml(formatIsoDateRo(i.updatedAt))}` : ""}</div>
+                      <li class="shop-item" data-ing-id="${escapeHtml(i.id)}" data-store-id="${escapeHtml(g.storeId)}">
+                        <div class="shop-item-main">
+                          <div class="shop-item-info">
+                            <strong>${escapeHtml(i.name)}</strong>
+                            <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+                            ${
+                              i.isCustomPrice
+                                ? `<span class="custom-price-tag">modificat${i.customUpdatedAt ? ` · ${escapeHtml(formatDateRo(i.customUpdatedAt))}` : ""}</span>`
+                                : ""
+                            }
+                          </div>
+                          <button type="button" class="price-edit-btn" data-action="toggle-price-editor" aria-expanded="false" title="Modifică prețul">
+                            <span class="price">${formatLei(i.subtotal)}</span>
+                            <span class="price-edit-hint">${i.packs > 1 ? `${formatLei(i.unitPrice)}/buc · ` : ""}editează</span>
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          class="price-btn${i.isOverride ? " is-override" : ""}"
-                          data-ing-id="${escapeHtml(i.id)}"
-                          data-store-id="${escapeHtml(g.storeId)}"
-                          aria-label="Modifică prețul pentru ${escapeHtml(i.name)} la ${escapeHtml(g.storeName)}"
-                        >
-                          <span>${formatLei(i.subtotal)}</span>${EDIT_ICON_SVG}
-                        </button>
+                        <div class="price-editor" hidden>
+                          <label class="price-editor-label">Preț pt. ${formatQty(i.packSize, i.unit)} (${escapeHtml(g.storeName)})</label>
+                          <div class="price-editor-row">
+                            <input type="text" inputmode="decimal" class="price-input" value="${i.unitPrice.toFixed(2).replace(".", ",")}" aria-label="Preț în lei pentru ${escapeHtml(i.name)}" />
+                            <button type="button" class="btn-save-price" data-action="save-price">Salvează</button>
+                            ${i.isCustomPrice ? `<button type="button" class="btn-reset-price" data-action="reset-price">Resetează</button>` : ""}
+                          </div>
+                          <div class="price-editor-error" hidden></div>
+                          <div class="muted">Estimat de bază: ${formatLei(i.basePrice)} / ${formatQty(i.packSize, i.unit)} · se salvează local.</div>
+                        </div>
                       </li>`
                     )
                     .join("")}
@@ -1056,17 +1036,9 @@ function renderResults(result) {
             })
             .join("")}
         </div>
-      </div>`;
-    })
+      </div>`
+    )
     .join("");
-
-  const ovStatusHtml =
-    overrideStats.count > 0
-      ? `<div class="price-status-ov">
-          <span><strong>Modificate de tine:</strong> ${overrideStats.count} ${overrideStats.count === 1 ? "produs" : "produse"}${overrideStats.latestDate ? ` · ultimul update: ${escapeHtml(formatIsoDateRo(overrideStats.latestDate))}` : ""}</span>
-          <button type="button" id="resetAllPricesBtn" class="link-btn danger-link">Resetează</button>
-        </div>`
-      : "";
 
   const scheduleHtml = result.daySchedule
     .map(
@@ -1164,10 +1136,11 @@ function renderResults(result) {
         <button type="button" id="copyListBtn" class="btn-secondary">Copiază</button>
       </div>
       <div class="price-status-box">
-        <p class="price-status-text">Prețurile se pot modifica și parțial — apasă pe orice preț din listă ca să treci suma plătită la raft (se salvează local).</p>
-        <div class="price-status-meta">${escapeHtml(baseDateSummary)}</div>
-        ${ovStatusHtml}
+        <div><strong>Ultimul update prețuri:</strong> ${escapeHtml(basePriceStatus)}</div>
+        <div>Poți modifica orice preț (chiar și parțial) apăsând pe suma din dreapta. Modificările se păstrează local pe dispozitiv.</div>
+        ${userOverridesLine}
       </div>
+      ${priceFlashHtml}
       ${groupsHtml}
       <p class="muted footnote">${
         result.multiStoreSelected
@@ -1183,111 +1156,40 @@ function renderResults(result) {
   `;
 
   document.getElementById("copyListBtn")?.addEventListener("click", copyShoppingList);
-  wireResetAllPricesBtn();
-
-  container.querySelectorAll(".price-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      openPriceModal(btn.dataset.ingId, btn.dataset.storeId);
-    });
-  });
-
-  container.querySelectorAll(".shop-cat").forEach((el) => {
-    el.addEventListener("toggle", () => {
-      const key = el.dataset.catKey;
-      if (!key) return;
-      if (el.open) {
-        collapsedCategories.delete(key);
-      } else {
-        collapsedCategories.add(key);
-      }
-    });
-  });
 }
 
-function openPriceModal(ingId, storeId) {
-  const ing = ingById[ingId];
-  const store = storeById[storeId];
-  if (!ing || !store) return;
+function handleSavePrice(li) {
+  if (!li) return;
+  const ingId = li.dataset.ingId;
+  const storeId = li.dataset.storeId;
+  const input = li.querySelector(".price-input");
+  const errEl = li.querySelector(".price-editor-error");
+  const parsed = parsePriceInput(input?.value);
 
-  const modal = document.getElementById("priceModal");
-  const info = getEffectivePriceInfo(ing, storeId);
-  const baseDate = getStoreBaseDate(storeId);
-  const input = document.getElementById("priceInput");
-  const errBox = document.getElementById("priceModalError");
-  const resetBtn = document.getElementById("priceModalReset");
-
-  editingPriceCtx = { ingId, storeId };
-
-  document.getElementById("priceModalSub").textContent = `${ing.name} · ${store.name}`;
-  document.getElementById("priceModalUnit").textContent = `Preț pentru ${formatQty(ing.packSize, ing.unit)} (lei)`;
-  document.getElementById("priceModalBase").textContent =
-    info.basePrice != null
-      ? `Preț de bază: ${formatLei(info.basePrice)}${baseDate ? ` (${formatIsoDateRo(baseDate)})` : " (estimat)"}`
-      : "Fără preț de bază în fișier.";
-
-  input.value =
-    info.price != null ? (Math.round(info.price * 100) / 100).toFixed(2).replace(".", ",") : "";
-  errBox.hidden = true;
-  errBox.textContent = "";
-  resetBtn.hidden = !info.isOverride;
-
-  modal.hidden = false;
-  document.body.classList.add("modal-open");
-
-  setTimeout(() => {
-    input.focus();
-    input.select();
-  }, 30);
-}
-
-function closePriceModal() {
-  const modal = document.getElementById("priceModal");
-  if (!modal) return;
-  modal.hidden = true;
-  document.body.classList.remove("modal-open");
-  editingPriceCtx = null;
-}
-
-function handleSavePrice(e) {
-  e.preventDefault();
-  if (!editingPriceCtx) return;
-
-  const input = document.getElementById("priceInput");
-  const errBox = document.getElementById("priceModalError");
-  const normalized = String(input.value || "")
-    .trim()
-    .replace(/\s+/g, "")
-    .replace(",", ".");
-
-  if (!/^\d+(\.\d+)?$/.test(normalized)) {
-    errBox.textContent = "Introdu un preț valid în lei (ex: 16,75).";
-    errBox.hidden = false;
+  if (parsed === null) {
+    if (errEl) {
+      errEl.textContent = "Introdu un preț valid în lei (ex: 16,75).";
+      errEl.hidden = false;
+    }
+    input?.focus();
     return;
   }
 
-  const val = Number(normalized);
-  if (!Number.isFinite(val) || val <= 0) {
-    errBox.textContent = "Prețul trebuie să fie mai mare decât 0.";
-    errBox.hidden = false;
-    return;
-  }
-
-  const rounded = Math.round(val * 100) / 100;
-  const { ingId, storeId } = editingPriceCtx;
+  if (errEl) errEl.hidden = true;
   if (!priceOverrides[ingId]) priceOverrides[ingId] = {};
-  priceOverrides[ingId][storeId] = {
-    price: rounded,
-    updatedAt: getTodayIso()
-  };
-
+  priceOverrides[ingId][storeId] = { price: parsed, updatedAt: todayIso() };
   savePriceOverrides();
-  closePriceModal();
-  renderResults(runPlanner(readFormPrefs()));
+
+  const ingName = ingById[ingId]?.name || ingId;
+  const storeName = storeById[storeId]?.name || storeId;
+  lastFeedback = `Salvat: ${ingName} (${storeName}) → ${formatLei(parsed)}. Totalul a fost recalculat.`;
+  recalculateAndRender();
 }
 
-function handleResetSinglePrice() {
-  if (!editingPriceCtx) return;
-  const { ingId, storeId } = editingPriceCtx;
+function handleResetPrice(li) {
+  if (!li) return;
+  const ingId = li.dataset.ingId;
+  const storeId = li.dataset.storeId;
   if (priceOverrides[ingId]) {
     delete priceOverrides[ingId][storeId];
     if (!Object.keys(priceOverrides[ingId]).length) {
@@ -1295,27 +1197,17 @@ function handleResetSinglePrice() {
     }
   }
   savePriceOverrides();
-  closePriceModal();
-  renderResults(runPlanner(readFormPrefs()));
+
+  const ingName = ingById[ingId]?.name || ingId;
+  const storeName = storeById[storeId]?.name || storeId;
+  lastFeedback = `Resetat la estimarea de bază: ${ingName} (${storeName}).`;
+  recalculateAndRender();
 }
 
-function wirePriceModal() {
-  const modal = document.getElementById("priceModal");
-  if (!modal) return;
-
-  document.getElementById("priceModalForm")?.addEventListener("submit", handleSavePrice);
-  document.getElementById("priceModalCancel")?.addEventListener("click", closePriceModal);
-  document.getElementById("priceModalReset")?.addEventListener("click", handleResetSinglePrice);
-
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closePriceModal();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.hidden) {
-      closePriceModal();
-    }
-  });
+function recalculateAndRender() {
+  hideError();
+  const prefs = readFormPrefs();
+  renderResults(runPlanner(prefs));
 }
 
 function copyShoppingList() {
@@ -1471,12 +1363,111 @@ function wireControls() {
     row.addEventListener("scroll", () => updateCarouselEdge(row), { passive: true });
   });
   window.addEventListener("resize", updateAllCarouselEdges);
+
+  const resultsEl = document.getElementById("results");
+  if (!resultsEl) return;
+
+  resultsEl.addEventListener(
+    "toggle",
+    (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLDetailsElement)) return;
+      const key = target.dataset.catKey;
+      if (!key) return;
+      if (target.open) collapsedCatKeys.delete(key);
+      else collapsedCatKeys.add(key);
+    },
+    true
+  );
+
+  resultsEl.addEventListener("click", (e) => {
+    const toggleBtn = e.target.closest('[data-action="toggle-price-editor"]');
+    if (toggleBtn) {
+      const li = toggleBtn.closest(".shop-item");
+      const editor = li?.querySelector(".price-editor");
+      if (!editor) return;
+      const willOpen = editor.hidden;
+
+      resultsEl.querySelectorAll(".price-editor").forEach((ed) => {
+        ed.hidden = true;
+      });
+      resultsEl.querySelectorAll('[data-action="toggle-price-editor"]').forEach((btn) => {
+        btn.setAttribute("aria-expanded", "false");
+      });
+
+      editor.hidden = !willOpen;
+      toggleBtn.setAttribute("aria-expanded", String(willOpen));
+      const errEl = editor.querySelector(".price-editor-error");
+      if (errEl) errEl.hidden = true;
+      if (willOpen) {
+        const input = editor.querySelector(".price-input");
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+      return;
+    }
+
+    const saveBtn = e.target.closest('[data-action="save-price"]');
+    if (saveBtn) {
+      handleSavePrice(saveBtn.closest(".shop-item"));
+      return;
+    }
+
+    const resetBtn = e.target.closest('[data-action="reset-price"]');
+    if (resetBtn) {
+      handleResetPrice(resetBtn.closest(".shop-item"));
+      return;
+    }
+
+    const resetAllBtn = e.target.closest("#resetAllPricesBtn");
+    if (resetAllBtn) {
+      if (resetAllBtn.dataset.confirm !== "1") {
+        resetAllBtn.dataset.confirm = "1";
+        resetAllBtn.classList.add("is-confirm");
+        const prevText = resetAllBtn.textContent;
+        resetAllBtn.textContent = "Sigur? Apasă din nou";
+        if (resetAllTimer) clearTimeout(resetAllTimer);
+        resetAllTimer = setTimeout(() => {
+          resetAllBtn.dataset.confirm = "0";
+          resetAllBtn.classList.remove("is-confirm");
+          resetAllBtn.textContent = prevText;
+        }, 4000);
+        return;
+      }
+      if (resetAllTimer) {
+        clearTimeout(resetAllTimer);
+        resetAllTimer = null;
+      }
+      priceOverrides = {};
+      savePriceOverrides();
+      lastFeedback = "Toate prețurile modificate manual au fost resetate la estimările de bază.";
+      recalculateAndRender();
+    }
+  });
+
+  resultsEl.addEventListener("keydown", (e) => {
+    if (!e.target.classList?.contains("price-input")) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSavePrice(e.target.closest(".shop-item"));
+    } else if (e.key === "Escape") {
+      const editor = e.target.closest(".price-editor");
+      const li = e.target.closest(".shop-item");
+      const btn = li?.querySelector('[data-action="toggle-price-editor"]');
+      if (editor) editor.hidden = true;
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+  });
 }
 
 async function init() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+
+  priceOverrides = loadPriceOverrides();
 
   try {
     const res = await fetch("./date.json");
@@ -1492,16 +1483,15 @@ async function init() {
   ingById = Object.fromEntries(appData.ingredients.map((i) => [i.id, i]));
   storeById = Object.fromEntries(appData.stores.map((s) => [s.id, s]));
   cuisineById = Object.fromEntries(appData.cuisines.map((c) => [c.id, c]));
-  priceOverrides = loadPriceOverrides();
 
   const saved = loadPrefs();
   populateForm(saved);
   wireControls();
-  wirePriceModal();
 
   document.getElementById("plannerForm").addEventListener("submit", (e) => {
     e.preventDefault();
     hideError();
+    lastFeedback = "";
     const prefs = readFormPrefs();
     savePrefs(prefs);
     renderResults(runPlanner(prefs));
