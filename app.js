@@ -51,6 +51,136 @@ const TIER_LABELS = {
   complet: "Complet"
 };
 
+const CATEGORY_META = {
+  legume_fructe: { name: "Legume & fructe", order: 1 },
+  lactate: { name: "Lactate & ouă", order: 2 },
+  carne: { name: "Carne", order: 3 },
+  peste: { name: "Pește", order: 4 },
+  vegetal: { name: "Alternative vegetale", order: 5 },
+  panificatie: { name: "Panificație", order: 6 },
+  cereale: { name: "Cereale, paste & leguminoase", order: 7 },
+  conserve: { name: "Conserve & borcane", order: 8 },
+  congelate: { name: "Congelate", order: 9 },
+  ulei_sosuri: { name: "Ulei, sosuri & semințe", order: 10 },
+  condimente: { name: "Condimente", order: 11 },
+  altele: { name: "Altele", order: 99 }
+};
+
+const CATEGORY_BY_ID = {
+  // Carne
+  piept_pui: "carne",
+  pulpe_pui: "carne",
+  muschi_porc: "carne",
+  carne_vita: "carne",
+  // Pește
+  file_peste_alb: "peste",
+  somon: "peste",
+  ton_conserva: "peste",
+  // Lactate & ouă
+  oua: "lactate",
+  iaurt_grecesc: "lactate",
+  telemea: "lactate",
+  mozzarella: "lactate",
+  parmezan: "lactate",
+  smantana_gatit: "lactate",
+  // Alternative vegetale
+  tofu: "vegetal",
+  // Legume & fructe
+  cartofi: "legume_fructe",
+  ciuperci: "legume_fructe",
+  morcov: "legume_fructe",
+  ardei: "legume_fructe",
+  ceapa: "legume_fructe",
+  rosii: "legume_fructe",
+  castravete: "legume_fructe",
+  varza: "legume_fructe",
+  broccoli: "legume_fructe",
+  dovlecel: "legume_fructe",
+  salata_verde: "legume_fructe",
+  usturoi: "legume_fructe",
+  avocado: "legume_fructe",
+  lamaie: "legume_fructe",
+  mere: "legume_fructe",
+  // Congelate
+  mazare: "congelate",
+  fructe_padure: "congelate",
+  // Panificație
+  paine: "panificatie",
+  lipie: "panificatie",
+  // Cereale, paste & leguminoase
+  orez: "cereale",
+  orez_risotto: "cereale",
+  ovaz: "cereale",
+  paste: "cereale",
+  malai: "cereale",
+  linte: "cereale",
+  // Conserve & borcane
+  naut: "conserve",
+  fasole_rosie: "conserve",
+  porumb: "conserve",
+  masline: "conserve",
+  bulion: "conserve",
+  lapte_cocos: "conserve",
+  // Ulei, sosuri & semințe
+  ulei_masline: "ulei_sosuri",
+  ulei_fs: "ulei_sosuri",
+  sos_soia: "ulei_sosuri",
+  mustar: "ulei_sosuri",
+  tahini: "ulei_sosuri",
+  chia: "ulei_sosuri",
+  // Condimente
+  boia_dulce: "condimente",
+  oregano: "condimente",
+  busuioc_uscat: "condimente",
+  curry: "condimente"
+};
+
+function getIngredientCategory(ing) {
+  if (!ing) return "altele";
+  if (ing.category && CATEGORY_META[ing.category]) return ing.category;
+  if (CATEGORY_BY_ID[ing.id]) return CATEGORY_BY_ID[ing.id];
+
+  const tags = (ing.tags || []).map(normalizeText);
+  if (tags.includes("condimente")) return "condimente";
+  if (tags.includes("peste")) return "peste";
+  if (tags.includes("carne")) return "carne";
+  if (tags.includes("lactate") || tags.includes("oua")) return "lactate";
+  if (tags.includes("soia") && !tags.includes("gluten")) return "vegetal";
+  if (tags.includes("conserva")) return "conserve";
+  if (tags.includes("paine")) return "panificatie";
+  if (tags.includes("ulei") || tags.includes("sos") || tags.includes("seminte")) return "ulei_sosuri";
+  if (tags.includes("cereale") || tags.includes("leguminoase")) return "cereale";
+  if (tags.includes("legume") || tags.includes("fructe")) return "legume_fructe";
+  return "altele";
+}
+
+function groupItemsByCategory(items) {
+  const catMap = new Map();
+  for (const item of items) {
+    const catId = getIngredientCategory(ingById[item.id]);
+    if (!catMap.has(catId)) {
+      const meta = CATEGORY_META[catId] || CATEGORY_META.altele;
+      catMap.set(catId, {
+        id: catId,
+        name: meta.name,
+        order: meta.order,
+        subtotal: 0,
+        items: []
+      });
+    }
+    const cat = catMap.get(catId);
+    cat.subtotal += item.subtotal;
+    cat.items.push(item);
+  }
+
+  return [...catMap.values()]
+    .map((c) => ({
+      ...c,
+      items: c.items.sort((a, b) => b.subtotal - a.subtotal)
+    }))
+    .sort((a, b) => a.order - b.order);
+}
+
 function getStoreLogo(storeId) {
   const src = STORE_LOGO_FILES[storeId];
   const fallback = STORE_LOGOS[storeId] || DEFAULT_STORE_LOGO;
@@ -623,7 +753,7 @@ function runPlanner(prefs) {
   const storeGroups = [...groupsMap.values()]
     .map((g) => ({
       ...g,
-      items: g.items.sort((a, b) => b.subtotal - a.subtotal)
+      categories: groupItemsByCategory(g.items)
     }))
     .sort((a, b) => b.subtotal - a.subtotal);
 
@@ -697,10 +827,13 @@ function renderResults(result) {
   ];
   for (const g of result.storeGroups) {
     linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
-    for (const i of g.items) {
-      linesForCopy.push(
-        `- ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}`
-      );
+    for (const c of g.categories) {
+      linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
+      for (const i of c.items) {
+        linesForCopy.push(
+          `  - ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}`
+        );
+      }
     }
   }
   linesForCopy.push("", "Presupune că ai deja în casă: apă, sare, piper și cimbru.");
@@ -722,20 +855,37 @@ function renderResults(result) {
           </div>
           <span class="store-subtotal">${formatLei(g.subtotal)}</span>
         </div>
-        <ul class="shop-list">
-          ${g.items
+        <div class="shop-cats">
+          ${g.categories
             .map(
-              (i) => `
-              <li class="shop-item">
-                <div>
-                  <strong>${escapeHtml(i.name)}</strong>
-                  <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}</div>
-                </div>
-                <span class="price">${formatLei(i.subtotal)}</span>
-              </li>`
+              (c) => `
+              <details class="shop-cat" open>
+                <summary class="shop-cat-head">
+                  <span class="shop-cat-title">
+                    <span class="shop-cat-chevron" aria-hidden="true"></span>
+                    <span>${escapeHtml(c.name)}</span>
+                    <span class="cat-count">${c.items.length}</span>
+                  </span>
+                  <span class="shop-cat-subtotal">${formatLei(c.subtotal)}</span>
+                </summary>
+                <ul class="shop-list">
+                  ${c.items
+                    .map(
+                      (i) => `
+                      <li class="shop-item">
+                        <div>
+                          <strong>${escapeHtml(i.name)}</strong>
+                          <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+                        </div>
+                        <span class="price">${formatLei(i.subtotal)}</span>
+                      </li>`
+                    )
+                    .join("")}
+                </ul>
+              </details>`
             )
             .join("")}
-        </ul>
+        </div>
       </div>`
     )
     .join("");
