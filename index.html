@@ -688,7 +688,17 @@
       font-size: 17px;
     }
 
-    .price-dialog label {
+    .sell-mode {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .sell-mode[hidden] {
+      display: none;
+    }
+
+    .price-dialog label:not(.pill) {
       display: block;
       margin: 12px 0 6px;
     }
@@ -833,7 +843,15 @@
     <form id="priceForm" hidden>
       <h2 id="priceTitle"></h2>
       <p id="priceSubtitle" class="muted"></p>
-      <label for="priceInput">Preț nou pentru un pachet (lei)</label>
+      <div id="sellModeRow" class="sell-mode">
+        <label class="pill"><input type="radio" name="sellMode" value="pack" /><span>La pachet</span></label>
+        <label class="pill"><input type="radio" name="sellMode" value="bulk" /><span>La kg (vrac)</span></label>
+      </div>
+      <div id="sizeRow">
+        <label id="sizeLabel" for="sizeInput">Gramaj pachet (g)</label>
+        <input id="sizeInput" type="text" inputmode="numeric" autocomplete="off" />
+      </div>
+      <label id="priceLabel" for="priceInput">Preț pentru un pachet (lei)</label>
       <input id="priceInput" type="text" inputmode="decimal" autocomplete="off" />
       <p id="priceError" class="dialog-error" hidden></p>
       <div class="dialog-actions">

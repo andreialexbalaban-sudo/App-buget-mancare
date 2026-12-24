@@ -203,8 +203,7 @@ const PRICES_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJ
 const PRICES_CACHE_KEY = "cos_retete_preturi_comune_v1";
 const SESSION_KEY = "cos_retete_editor_v1";
 
-let basePrices = {}; // prețurile originale din date.json
-let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, base, at } }
+let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, size, bulk, base, baseSize, at } }
 let pricesSyncFailed = false;
 let savedCount = 0; // ca un răspuns întârziat să nu suprascrie un preț tocmai salvat
 let lastResult = null;
@@ -233,9 +232,16 @@ function parsePriceDoc(doc) {
   const prices = {};
   for (const [key, value] of Object.entries(doc?.fields || {})) {
     const f = value?.mapValue?.fields;
-    const price = readNumber(f?.price);
+    const price = readNumber(f?.price ?? f?.customPrice);
     if (!(price > 0)) continue;
-    prices[key] = { price, base: readNumber(f.base), at: String(f.at?.timestampValue || "") };
+    prices[key] = {
+      price,
+      size: readNumber(f.size),
+      bulk: f.bulk?.booleanValue === true,
+      base: readNumber(f.base),
+      baseSize: readNumber(f.baseSize),
+      at: String(f.at?.timestampValue || "")
+    };
   }
   return prices;
 }
@@ -258,21 +264,50 @@ function setSharedPrices(next) {
   applySharedPrices();
 }
 
-// Un preț comun e valabil doar cât timp prețul din date.json nu s-a schimbat de la editare
+// Un preț comun e valabil doar cât timp prețul și gramajul din date.json nu s-au schimbat de la editare
 function getOverride(storeId, ingId) {
   const o = sharedPrices[`${storeId}__${ingId}`];
-  return o && o.base === (basePrices[ingId]?.[storeId] ?? null) ? o : null;
+  const ing = ingById[ingId];
+  if (!o || !ing) return null;
+  const samePrice = o.base === (ing.prices?.[storeId] ?? null);
+  const sameSize = o.baseSize == null || o.baseSize === ing.packSize;
+  return samePrice && sameSize ? o : null;
 }
 
+// Ce găsești în fiecare magazin: oferta comună dacă există, altfel cea din date.json
 function applySharedPrices() {
   for (const ing of appData.ingredients) {
-    const prices = { ...basePrices[ing.id] };
+    ing.offers = {};
     for (const store of appData.stores) {
       const o = getOverride(store.id, ing.id);
-      if (o) prices[store.id] = o.price;
+      const price = o ? o.price : ing.prices?.[store.id];
+      if (price == null) continue;
+      const bulk = Boolean(o?.bulk);
+      ing.offers[store.id] = { price, bulk, size: bulk ? 1000 : o?.size || ing.packSize };
     }
-    ing.prices = prices;
   }
+}
+
+// Cât plătești într-un magazin: pachete întregi sau, la kg, exact cantitatea necesară
+function quoteStore(ing, storeId, neededQty) {
+  const offer = ing.offers?.[storeId];
+  if (!offer) return null;
+  const packs = offer.bulk ? 0 : Math.ceil((neededQty - 1e-9) / offer.size);
+  const subtotal = offer.bulk
+    ? Math.round((neededQty / 1000) * offer.price * 100) / 100
+    : packs * offer.price;
+  return { storeId, unitPrice: offer.price, packSize: offer.size, bulk: offer.bulk, packs, subtotal, neededQty };
+}
+
+function emptyQuote(ing, storeId, neededQty) {
+  const packs = Math.ceil((neededQty - 1e-9) / ing.packSize);
+  return { storeId, unitPrice: 0, packSize: ing.packSize, bulk: false, packs, subtotal: 0, neededQty };
+}
+
+function quantityText(i) {
+  if (i.bulk) return `La kg: cumperi ${formatQty(i.neededQty, i.unit)} · ${formatLei(i.unitPrice).replace(" ", "\u00a0")}/kg`;
+  const perPack = i.packs > 1 ? ` (${formatLei(i.unitPrice)}/pachet)` : "";
+  return `${i.packs} × ${formatQty(i.packSize, i.unit)}${perPack} · folosești ${formatQty(i.neededQty, i.unit)}`;
 }
 
 function formatDate(iso) {
@@ -299,7 +334,10 @@ function storeUpdatedHtml(storeId) {
 function updatedPriceHtml(storeId, ingId) {
   const o = getOverride(storeId, ingId);
   if (!o) return "";
-  const initial = o.base === null ? "" : ` (inițial ${formatLei(o.base)})`;
+  const ing = ingById[ingId];
+  const otherSize = o.bulk || (o.size != null && o.size !== ing.packSize);
+  const initialSize = otherSize ? ` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
+  const initial = o.base === null ? "" : ` (inițial ${formatLei(o.base)}${initialSize})`;
   return `<div class="updated-note">Preț actualizat ${formatDate(o.at)}${initial}</div>`;
 }
 
@@ -345,7 +383,8 @@ function refreshDisplayedPrices() {
     for (const c of g.categories) {
       c.subtotal = 0;
       for (const i of c.items) {
-        i.subtotal = i.packs * (ingById[i.id].prices[g.storeId] ?? 0);
+        const ing = ingById[i.id];
+        Object.assign(i, quoteStore(ing, g.storeId, i.neededQty) || emptyQuote(ing, g.storeId, i.neededQty));
         c.subtotal += i.subtotal;
       }
       g.subtotal += c.subtotal;
@@ -437,19 +476,24 @@ async function getIdToken() {
 // entry = null șterge prețul comun (se revine la cel din date.json)
 async function writeSharedPrice(key, entry) {
   const token = await getIdToken();
-  const fields = entry
-    ? {
-        [key]: {
-          mapValue: {
-            fields: {
-              price: { doubleValue: entry.price },
-              base: entry.base === null ? { nullValue: null } : { doubleValue: entry.base },
-              at: { timestampValue: entry.at }
-            }
-          }
+  const fields = {};
+  if (entry) {
+    // Pachetul standard rămâne în "price"; alt gramaj sau la kg merg în "customPrice",
+    // ca un telefon cu versiunea veche a aplicației să nu le citească greșit
+    const standard = !entry.bulk && entry.size === entry.baseSize;
+    fields[key] = {
+      mapValue: {
+        fields: {
+          [standard ? "price" : "customPrice"]: { doubleValue: entry.price },
+          size: { doubleValue: entry.size },
+          bulk: { booleanValue: entry.bulk },
+          base: entry.base === null ? { nullValue: null } : { doubleValue: entry.base },
+          baseSize: { doubleValue: entry.baseSize },
+          at: { timestampValue: entry.at }
         }
       }
-    : {};
+    };
+  }
   const { ok, status, data } = await requestJson(`${PRICES_URL}?updateMask.fieldPaths=${key}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -478,23 +522,70 @@ function showLoginStep(message = "") {
   setDialogError("loginError", message);
 }
 
+const SIZE_LABELS = { g: "Gramaj pachet (g)", ml: "Cantitate pachet (ml)", buc: "Bucăți în pachet" };
+const SIZE_ERRORS = {
+  g: "Scrie gramajul în grame (1 kg = 1000).",
+  ml: "Scrie cantitatea în mililitri (1 l = 1000).",
+  buc: "Scrie numărul de bucăți (între 1 și 100)."
+};
+
+function editedOffer() {
+  const { storeId, ingId } = editTarget;
+  const ing = ingById[ingId];
+  return ing.offers[storeId] || { price: 0, size: ing.packSize, bulk: false };
+}
+
+function isBulkSelected() {
+  return (
+    ingById[editTarget.ingId].unit === "g" &&
+    document.querySelector('input[name="sellMode"]:checked')?.value === "bulk"
+  );
+}
+
+// Preț raportat la unitate (lei/kg, lei/l sau lei/buc), pentru verificarea greșelilor de tastare
+function perUnitText(price, size, unit) {
+  if (unit === "buc") return `${formatLei(price / size)}/buc`;
+  return `${formatLei((price / size) * 1000)}/${unit === "ml" ? "l" : "kg"}`;
+}
+
+// Câmpurile pentru „La pachet” sau „La kg”
+function updateSellMode() {
+  const offer = editedOffer();
+  const bulk = isBulkSelected();
+  document.getElementById("sizeRow").hidden = bulk;
+  document.getElementById("priceLabel").textContent = bulk ? "Preț pe kg (lei)" : "Preț pentru un pachet (lei)";
+  const input = document.getElementById("priceInput");
+  const sameMode = bulk === offer.bulk;
+  input.value = sameMode ? offer.price.toFixed(2).replace(".", ",") : "";
+  input.placeholder = sameMode ? "" : "prețul de la raft";
+  setDialogError("priceError", "");
+}
+
 function showPriceStep() {
   const { storeId, ingId } = editTarget;
   const ing = ingById[ingId];
   const override = getOverride(storeId, ingId);
-  const current = ing.prices[storeId] ?? 0;
+  const offer = editedOffer();
+  const now = offer.bulk
+    ? `${formatLei(offer.price)}/kg`
+    : `${formatLei(offer.price)} pentru ${formatQty(offer.size, ing.unit)}`;
 
   document.getElementById("loginForm").hidden = true;
   document.getElementById("priceForm").hidden = false;
   document.getElementById("priceTitle").textContent = ing.name;
-  document.getElementById("priceSubtitle").textContent =
-    `${storeById[storeId]?.name || storeId} · pachet de ${formatQty(ing.packSize, ing.unit)} · acum ${formatLei(current)}`;
-  document.getElementById("priceInput").value = current.toFixed(2).replace(".", ",");
+  document.getElementById("priceSubtitle").textContent = `${storeById[storeId]?.name || storeId} · acum ${now}`;
+
+  document.getElementById("sellModeRow").hidden = ing.unit !== "g";
+  document.querySelector(`input[name="sellMode"][value="${offer.bulk ? "bulk" : "pack"}"]`).checked = true;
+  document.getElementById("sizeLabel").textContent = SIZE_LABELS[ing.unit] || "Cantitate pachet";
+  document.getElementById("sizeInput").value = offer.bulk ? ing.packSize : offer.size;
+  updateSellMode();
 
   const revert = document.getElementById("revertPriceBtn");
   revert.hidden = !override || override.base === null;
-  revert.textContent = revert.hidden ? "" : `Revino la prețul inițial (${formatLei(override.base)})`;
-  setDialogError("priceError", "");
+  revert.textContent = revert.hidden
+    ? ""
+    : `Revino la inițial (${formatLei(override.base)} pentru ${formatQty(ing.packSize, ing.unit)})`;
 }
 
 function focusDialogField() {
@@ -524,6 +615,12 @@ function loginErrorText(err) {
     return "Email/Password nu e activat în Firebase (pasul B2).";
   }
   return "Nu m-am putut conecta. Verifică internetul și încearcă din nou.";
+}
+
+function parseSize(text, unit) {
+  const value = Math.round(Number(String(text).trim().replace(",", ".")));
+  const [min, max] = unit === "buc" ? [1, 100] : [5, 20000];
+  return value >= min && value <= max ? value : null;
 }
 
 function parsePrice(text) {
@@ -584,18 +681,36 @@ function wirePriceEditing() {
     }
   });
 
+  document.getElementById("sellModeRow").addEventListener("change", () => {
+    updateSellMode();
+    document.getElementById("priceInput").focus();
+  });
+
   document.getElementById("priceForm").addEventListener("submit", (e) => {
     e.preventDefault();
     setDialogError("priceError", "");
     const { storeId, ingId } = editTarget;
+    const ing = ingById[ingId];
+    const bulk = isBulkSelected();
+    const size = bulk ? 1000 : parseSize(document.getElementById("sizeInput").value, ing.unit);
+    if (size === null) return setDialogError("priceError", SIZE_ERRORS[ing.unit]);
     const price = parsePrice(document.getElementById("priceInput").value);
     if (price === null) return setDialogError("priceError", "Scrie un preț valid, de ex. 12,49.");
-    const current = ingById[ingId].prices[storeId];
-    const looksWrong = current > 0 && (price > current * 3 || price < current / 3);
-    if (looksWrong && !window.confirm(`Ai scris ${formatLei(price)}, iar prețul de acum e ${formatLei(current)}. Salvezi?`)) {
-      return;
+
+    const now = editedOffer();
+    const ratio = now.price > 0 ? price / size / (now.price / now.size) : 1;
+    if (ratio > 3 || ratio < 1 / 3) {
+      const question = `Asta înseamnă ${perUnitText(price, size, ing.unit)}, față de ${perUnitText(now.price, now.size, ing.unit)} acum. Salvezi?`;
+      if (!window.confirm(question)) return;
     }
-    submitPrice({ price, base: basePrices[ingId]?.[storeId] ?? null, at: new Date().toISOString() });
+    submitPrice({
+      price,
+      size,
+      bulk,
+      base: ing.prices?.[storeId] ?? null,
+      baseSize: ing.packSize,
+      at: new Date().toISOString()
+    });
   });
 
   document.getElementById("revertPriceBtn").addEventListener("click", () => submitPrice(null));
@@ -750,13 +865,12 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
     protein += (ing.protein || 0) * factor;
     fiber += (ing.fiber || 0) * factor;
 
-    let minPrice = Infinity;
+    let minCost = Infinity;
     for (const sid of storeIds) {
-      const p = ing.prices?.[sid];
-      if (p != null && p < minPrice) minPrice = p;
+      const offer = ing.offers?.[sid];
+      if (offer) minCost = Math.min(minCost, (item.qty / offer.size) * offer.price);
     }
-    if (minPrice === Infinity) minPrice = 0;
-    estCostTotal += (item.qty / ing.packSize) * minPrice;
+    estCostTotal += minCost === Infinity ? 0 : minCost;
   }
 
   const servings = recipe.servings || 1;
@@ -808,39 +922,26 @@ function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
     const ing = ingById[id];
     if (!ing) continue;
 
-    let minPrice = Infinity;
-    for (const sid of storeIds) {
-      const p = ing.prices?.[sid];
-      if (p != null && p < minPrice) minPrice = p;
-    }
-    if (minPrice === Infinity) minPrice = 0;
+    // Costul cantității necesare în fiecare magazin bifat (gramajul poate diferi între magazine)
+    const quotes = storeIds.map((sid) => quoteStore(ing, sid, neededQty)).filter(Boolean);
+    const minCost = Math.min(...quotes.map((q) => q.subtotal));
+    const cheapest = quotes.filter((q) => q.subtotal - minCost < 0.005); // sub un ban = egalitate
+    const options = cheapest.length ? cheapest : [emptyQuote(ing, storeIds[0], neededQty)];
 
-    const cheapestStores = storeIds.filter((sid) => (ing.prices?.[sid] ?? Infinity) === minPrice);
-    const chosenOptions = cheapestStores.length ? cheapestStores : [storeIds[0]];
-    const packs = Math.ceil((neededQty - 1e-9) / ing.packSize);
-    const subtotal = packs * minPrice;
-
-    if (chosenOptions.length === 1) {
-      const sid = chosenOptions[0];
-      lockedStores.add(sid);
-      assignments[id] = { storeId: sid, unitPrice: minPrice, packs, subtotal, neededQty };
-      totalCost += subtotal;
+    if (options.length === 1) {
+      lockedStores.add(options[0].storeId);
+      assignments[id] = options[0];
+      totalCost += options[0].subtotal;
     } else {
-      pendingTies.push({ id, chosenOptions, minPrice, packs, subtotal, neededQty });
+      pendingTies.push({ id, options });
     }
   }
 
   for (const tie of pendingTies) {
-    const sid = tie.chosenOptions.find((s) => lockedStores.has(s)) || tie.chosenOptions[0];
-    lockedStores.add(sid);
-    assignments[tie.id] = {
-      storeId: sid,
-      unitPrice: tie.minPrice,
-      packs: tie.packs,
-      subtotal: tie.subtotal,
-      neededQty: tie.neededQty
-    };
-    totalCost += tie.subtotal;
+    const pick = tie.options.find((q) => lockedStores.has(q.storeId)) || tie.options[0];
+    lockedStores.add(pick.storeId);
+    assignments[tie.id] = pick;
+    totalCost += pick.subtotal;
   }
 
   return { counts, totalCost, assignments, usedStores: lockedStores };
@@ -1156,7 +1257,9 @@ function runPlanner(prefs) {
       name: ing.name,
       unit: ing.unit,
       neededQty: info.neededQty,
-      packSize: ing.packSize,
+      packSize: info.packSize,
+      bulk: info.bulk,
+      unitPrice: info.unitPrice,
       packs: info.packs,
       subtotal: info.subtotal
     });
@@ -1245,9 +1348,10 @@ function renderResults(result) {
     for (const c of g.categories) {
       linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
       for (const i of c.items) {
-        linesForCopy.push(
-          `  - ${i.name}: ${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)}) — ${formatLei(i.subtotal)}`
-        );
+        const qty = i.bulk
+          ? `${formatQty(i.neededQty, i.unit)} la kg (${formatLei(i.unitPrice)}/kg)`
+          : `${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)})`;
+        linesForCopy.push(`  - ${i.name}: ${qty} — ${formatLei(i.subtotal)}`);
       }
     }
   }
@@ -1290,10 +1394,10 @@ function renderResults(result) {
                       <li class="shop-item">
                         <div>
                           <strong>${escapeHtml(i.name)}</strong>
-                          <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)}${i.packs > 1 ? ` (${formatLei(i.subtotal / i.packs)}/pachet)` : ""} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+                          <div class="muted">${quantityText(i)}</div>
                           ${updatedPriceHtml(g.storeId, i.id)}
                         </div>
-                        <button type="button" class="price-btn" data-store="${escapeHtml(g.storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul: ${escapeHtml(i.name)}">
+                        <button type="button" class="price-btn" data-store="${escapeHtml(g.storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul sau gramajul: ${escapeHtml(i.name)}">
                           <span class="price">${formatLei(i.subtotal)}</span>
                           <span class="price-edit-icon" aria-hidden="true">✎</span>
                         </button>
@@ -1417,7 +1521,9 @@ function renderResults(result) {
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să-l actualizezi (cu parolă).${
+      <p class="muted">Apasă pe un preț ca să actualizezi prețul sau gramajul (cu parolă).${
+        result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
+      }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
       }</p>
     </div>
@@ -1606,7 +1712,6 @@ async function init() {
   storeById = Object.fromEntries(appData.stores.map((s) => [s.id, s]));
   cuisineById = Object.fromEntries(appData.cuisines.map((c) => [c.id, c]));
 
-  basePrices = Object.fromEntries(appData.ingredients.map((i) => [i.id, { ...i.prices }]));
   sharedPrices = loadCachedPrices();
   applySharedPrices();
 
