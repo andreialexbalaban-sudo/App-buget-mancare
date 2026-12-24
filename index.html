@@ -642,7 +642,7 @@
       flex-shrink: 0;
       gap: 6px;
       margin: -8px 0;
-      padding: 8px 0 10px 14px;
+      padding: 8px 0 10px 4px;
       font: inherit;
       color: var(--text);
       background: none;
@@ -732,6 +732,88 @@
       gap: 8px;
       margin-top: 14px;
     }
+
+    .cart-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cart-box {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      margin: 0;
+      background: #fff;
+      border: 2px solid #b5c4bd;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .cart-box:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .cart-box:checked::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 7px;
+      width: 4px;
+      height: 10px;
+      border: solid #fff;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+    }
+
+    .shop-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .shop-info .shop-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .shop-label .muted { display: block; }
+
+    .home-btn {
+      display: block;
+      margin-top: 4px;
+    }
+
+    .shop-item.in-cart .shop-label strong,
+    .shop-item.in-cart .shop-label .muted,
+    .shop-item.in-cart .price {
+      text-decoration: line-through;
+    }
+
+    .shop-item.in-cart .shop-label,
+    .shop-item.in-cart .price {
+      opacity: 0.5;
+    }
+
+    .pantry-box {
+      margin-top: 10px;
+      padding: 10px 10px 2px;
+      border: 1px dashed #b5c4bd;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .pantry-box .shop-list { padding: 0; }
   </style>
 </head>
 <body>

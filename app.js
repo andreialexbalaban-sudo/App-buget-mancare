@@ -211,6 +211,14 @@ let editTarget = null;
 let session = null; // { refreshToken }
 let idToken = null; // { value, expiresAt }
 
+// Bife în magazin, „Am deja în casă” și lista păstrată: se salvează doar pe acest telefon
+const CART_KEY = "cos_retete_bife_v1";
+const PANTRY_KEY = "cos_retete_in_casa_v1";
+const PLAN_KEY = "cos_retete_lista_v1";
+let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
+let pantry = new Set(); // produse pe care le ai deja în casă
+let dataStamp = ""; // se schimbă când se schimbă date.json
+
 async function requestJson(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
@@ -305,9 +313,11 @@ function emptyQuote(ing, storeId, neededQty) {
 }
 
 function quantityText(i) {
-  if (i.bulk) return `La kg: cumperi ${formatQty(i.neededQty, i.unit)} · ${formatLei(i.unitPrice).replace(" ", "\u00a0")}/kg`;
-  const perPack = i.packs > 1 ? ` (${formatLei(i.unitPrice)}/pachet)` : "";
-  return `${i.packs} × ${formatQty(i.packSize, i.unit)}${perPack} · folosești ${formatQty(i.neededQty, i.unit)}`;
+  // \u00a0 = spațiu care nu rupe rândul: cantitatea și unitatea rămân împreună
+  const tie = (text) => text.replace(/ /g, "\u00a0");
+  if (i.bulk) return `La kg: cumperi ${tie(formatQty(i.neededQty, i.unit))} ·\u00a0${tie(formatLei(i.unitPrice))}/kg`;
+  const perPack = i.packs > 1 ? ` (${tie(formatLei(i.unitPrice))}/pachet)` : "";
+  return `${i.packs}\u00a0×\u00a0${tie(formatQty(i.packSize, i.unit))}${perPack} ·\u00a0folosești\u00a0${tie(formatQty(i.neededQty, i.unit))}`;
 }
 
 function formatDate(iso) {
@@ -376,17 +386,35 @@ async function syncBeforePlanning(maxWaitMs = 2500) {
 // Actualizează lista afișată: aceleași rețete și același magazin pentru fiecare produs
 function refreshDisplayedPrices() {
   if (!lastResult) return;
-  const result = lastResult;
+  for (const g of lastResult.storeGroups) {
+    for (const c of g.categories) {
+      for (const i of c.items) {
+        const ing = ingById[i.id];
+        Object.assign(i, quoteStore(ing, g.storeId, i.neededQty) || emptyQuote(ing, g.storeId, i.neededQty));
+      }
+    }
+  }
+  redraw();
+}
+
+// Reafișează lista păstrând categoriile închise și rețetele deschise de utilizator
+function redraw() {
+  if (!lastResult) return;
+  const box = document.getElementById("results");
+  const closedCats = new Set([...box.querySelectorAll("details.shop-cat:not([open])")].map((d) => d.dataset.key));
+  const openRecipes = new Set([...box.querySelectorAll("details.recipe-card[open]")].map((d) => d.dataset.key));
+  renderResults(lastResult);
+  box.querySelectorAll("details.shop-cat").forEach((d) => (d.open = !closedCats.has(d.dataset.key)));
+  box.querySelectorAll("details.recipe-card").forEach((d) => (d.open = openRecipes.has(d.dataset.key)));
+}
+
+// Totalurile numără doar ce ai de cumpărat (fără ce ai deja în casă)
+function updateTotals(result) {
   let total = 0;
   for (const g of result.storeGroups) {
     g.subtotal = 0;
     for (const c of g.categories) {
-      c.subtotal = 0;
-      for (const i of c.items) {
-        const ing = ingById[i.id];
-        Object.assign(i, quoteStore(ing, g.storeId, i.neededQty) || emptyQuote(ing, g.storeId, i.neededQty));
-        c.subtotal += i.subtotal;
-      }
+      c.subtotal = c.items.reduce((sum, i) => sum + (pantry.has(i.id) ? 0 : i.subtotal), 0);
       g.subtotal += c.subtotal;
     }
     total += g.subtotal;
@@ -395,14 +423,179 @@ function refreshDisplayedPrices() {
   result.remainingBudget = Math.max(0, result.budget - total);
   result.actualCostPerPersonDay =
     total / (result.people * Math.max(0.01, result.coveredMeals / result.mealsPerDay));
+}
 
-  // Păstrează categoriile închise și rețetele deschise de utilizator
+/* ----- Bife în magazin și „Am deja în casă” ----- */
+
+function readStored(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Fără stocare locală, bifele rămân valabile doar până la închiderea paginii
+  }
+}
+
+function loadMarks() {
+  const savedCart = readStored(CART_KEY);
+  cart = { day: savedCart?.day || "", items: savedCart?.items || {} };
+  const savedPantry = readStored(PANTRY_KEY);
+  pantry = new Set(Array.isArray(savedPantry) ? savedPantry.filter((id) => ingById[id]) : []);
+}
+
+function listItems(result) {
+  return result.storeGroups.flatMap((g) => g.categories.flatMap((c) => c.items));
+}
+
+// Doar ce mai e de cumpărat, pe magazine și categorii
+function groupsToBuy(result) {
+  return result.storeGroups
+    .map((g) => ({
+      ...g,
+      categories: g.categories
+        .map((c) => ({ ...c, items: c.items.filter((i) => !pantry.has(i.id)) }))
+        .filter((c) => c.items.length)
+    }))
+    .filter((g) => g.categories.length);
+}
+
+// Bifa rămâne cât timp ai în coș cel puțin atât cât cere lista
+function isInCart(item) {
+  const qty = cart.items[item.id];
+  return qty !== undefined && item.neededQty <= qty + 1e-9;
+}
+
+function setInCart(item, checked) {
+  if (checked) {
+    cart.items[item.id] = item.bulk ? item.neededQty : item.packs * item.packSize;
+    cart.day = new Date().toDateString();
+  } else {
+    delete cart.items[item.id];
+  }
+  writeStored(CART_KEY, cart);
+}
+
+function clearCart() {
+  cart = { day: "", items: {} };
+  writeStored(CART_KEY, null);
+}
+
+function togglePantry(ingId) {
+  if (pantry.has(ingId)) {
+    pantry.delete(ingId);
+  } else {
+    pantry.add(ingId);
+    delete cart.items[ingId];
+    writeStored(CART_KEY, cart);
+  }
+  writeStored(PANTRY_KEY, [...pantry]);
+}
+
+function shopItemHtml(storeId, i) {
+  const inCart = isInCart(i);
+  const had = cart.items[i.id];
+  const boxId = `cos-${escapeHtml(i.id)}`;
+  const moreNote =
+    !inCart && had !== undefined
+      ? `<div class="updated-note">În coș ai ${formatQty(had, i.unit)}; acum îți trebuie mai mult.</div>`
+      : "";
+  return `
+    <li class="shop-item${inCart ? " in-cart" : ""}">
+      <input type="checkbox" class="cart-box" id="${boxId}" data-ing="${escapeHtml(i.id)}" aria-label="Pus în coș: ${escapeHtml(i.name)}"${inCart ? " checked" : ""} />
+      <div class="shop-info">
+        <label class="shop-label" for="${boxId}">
+          <strong>${escapeHtml(i.name)}</strong>
+          <span class="muted">${quantityText(i)}</span>
+        </label>
+        ${moreNote}
+        ${updatedPriceHtml(storeId, i.id)}
+        ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">Am deja în casă</button>`}
+      </div>
+      <button type="button" class="price-btn" data-store="${escapeHtml(storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul sau gramajul: ${escapeHtml(i.name)}">
+        <span class="price">${formatLei(i.subtotal)}</span>
+        <span class="price-edit-icon" aria-hidden="true">✎</span>
+      </button>
+    </li>`;
+}
+
+function pantryHtml(result) {
+  if (!pantry.size) return "";
+  const needed = new Map(listItems(result).map((i) => [i.id, i]));
+  const rows = [...pantry]
+    .sort((a, b) => needed.has(b) - needed.has(a) || ingById[a].name.localeCompare(ingById[b].name, "ro"))
+    .map((id) => {
+      const ing = ingById[id];
+      const item = needed.get(id);
+      return `
+        <li class="shop-item">
+          <div class="shop-info">
+            <strong>${escapeHtml(ing.name)}</strong>
+            <div class="muted">${item ? `planul cere ${formatQty(item.neededQty, ing.unit)}` : "nu e în lista de acum"}</div>
+          </div>
+          <button type="button" class="link-btn home-btn" data-ing="${escapeHtml(id)}">Nu mai am</button>
+        </li>`;
+    })
+    .join("");
+  return `
+    <div class="pantry-box">
+      <strong>Ai deja în casă</strong> <span class="muted">· nu intră în total</span>
+      <ul class="shop-list">${rows}</ul>
+    </div>`;
+}
+
+function wireShoppingMarks() {
   const box = document.getElementById("results");
-  const closedCats = new Set([...box.querySelectorAll("details.shop-cat:not([open])")].map((d) => d.dataset.key));
-  const openRecipes = new Set([...box.querySelectorAll("details.recipe-card[open]")].map((d) => d.dataset.key));
-  renderResults(result);
-  box.querySelectorAll("details.shop-cat").forEach((d) => (d.open = !closedCats.has(d.dataset.key)));
-  box.querySelectorAll("details.recipe-card").forEach((d) => (d.open = openRecipes.has(d.dataset.key)));
+
+  box.addEventListener("change", (e) => {
+    const input = e.target.closest(".cart-box");
+    if (!input || !lastResult) return;
+    const item = listItems(lastResult).find((i) => i.id === input.dataset.ing);
+    if (!item) return;
+    setInCart(item, input.checked);
+    redraw();
+  });
+
+  box.addEventListener("click", (e) => {
+    if (!lastResult) return;
+    const home = e.target.closest(".home-btn");
+    if (home) {
+      togglePantry(home.dataset.ing);
+      redraw();
+    } else if (e.target.closest("#clearCartBtn") && window.confirm("Ștergi toate bifele?")) {
+      clearCart();
+      redraw();
+    }
+  });
+}
+
+// Amprenta lui date.json: dacă fișierul se schimbă, lista păstrată nu se mai folosește
+function textStamp(text) {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+  return `${text.length}:${hash}`;
+}
+
+// Cât ai ceva bifat sau „în casă”, la redeschidere vezi aceeași listă, nu una recalculată
+function restoreSavedList() {
+  if (!Object.keys(cart.items).length && !pantry.size) return false;
+  const saved = readStored(PLAN_KEY);
+  if (!saved?.result || saved.stamp !== dataStamp) return false;
+  try {
+    lastResult = saved.result;
+    refreshDisplayedPrices();
+    return true;
+  } catch {
+    lastResult = null;
+    return false;
+  }
 }
 
 /* ----- Conectarea editorului ----- */
@@ -870,7 +1063,8 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
       const offer = ing.offers?.[sid];
       if (offer) minCost = Math.min(minCost, (item.qty / offer.size) * offer.price);
     }
-    estCostTotal += minCost === Infinity ? 0 : minCost;
+    // Ce ai deja în casă nu costă nimic
+    estCostTotal += minCost === Infinity || pantry.has(item.id) ? 0 : minCost;
   }
 
   const servings = recipe.servings || 1;
@@ -928,19 +1122,23 @@ function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
     const cheapest = quotes.filter((q) => q.subtotal - minCost < 0.005); // sub un ban = egalitate
     const options = cheapest.length ? cheapest : [emptyQuote(ing, storeIds[0], neededQty)];
 
+    const atHome = pantry.has(id); // ce ai deja în casă nu intră în cost
     if (options.length === 1) {
-      lockedStores.add(options[0].storeId);
       assignments[id] = options[0];
-      totalCost += options[0].subtotal;
+      if (!atHome) {
+        lockedStores.add(options[0].storeId);
+        totalCost += options[0].subtotal;
+      }
     } else {
-      pendingTies.push({ id, options });
+      pendingTies.push({ id, options, atHome });
     }
   }
 
   for (const tie of pendingTies) {
     const pick = tie.options.find((q) => lockedStores.has(q.storeId)) || tie.options[0];
-    lockedStores.add(pick.storeId);
     assignments[tie.id] = pick;
+    if (tie.atHome) continue;
+    lockedStores.add(pick.storeId);
     totalCost += pick.subtotal;
   }
 
@@ -1316,6 +1514,8 @@ function formatCoverageShort(days, extraMeals) {
 function renderResults(result) {
   const container = document.getElementById("results");
   lastResult = result.storeGroups ? result : null;
+  if (lastResult) updateTotals(lastResult);
+  writeStored(PLAN_KEY, lastResult && { stamp: dataStamp, result: lastResult });
 
   if (result.error) {
     container.innerHTML = `<div class="card notice">${escapeHtml(result.error)}</div>`;
@@ -1341,7 +1541,8 @@ function renderResults(result) {
     `Obiectiv: ${goalLabel}`,
     `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`
   ];
-  for (const g of result.storeGroups) {
+  const toBuy = groupsToBuy(result);
+  for (const g of toBuy) {
     linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
     const updatedOn = formatDate(storeLastUpdate(g.storeId));
     if (updatedOn) linesForCopy.push(`  Prețuri actualizate ultima dată: ${updatedOn}`);
@@ -1351,9 +1552,14 @@ function renderResults(result) {
         const qty = i.bulk
           ? `${formatQty(i.neededQty, i.unit)} la kg (${formatLei(i.unitPrice)}/kg)`
           : `${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)})`;
-        linesForCopy.push(`  - ${i.name}: ${qty} — ${formatLei(i.subtotal)}`);
+        linesForCopy.push(`  ${isInCart(i) ? "✓" : "-"} ${i.name}: ${qty} — ${formatLei(i.subtotal)}`);
       }
     }
+  }
+  const atHome = listItems(result).filter((i) => pantry.has(i.id));
+  if (atHome.length) {
+    const names = atHome.map((i) => `${i.name} (${formatQty(i.neededQty, i.unit)})`).join(", ");
+    linesForCopy.push("", `Ai deja în casă (nu intră în total): ${names}`);
   }
   linesForCopy.push("", "Presupune că ai deja în casă: apă, sare, piper și cimbru.");
   linesForCopy.push("", "Plan pe zile:");
@@ -1363,7 +1569,16 @@ function renderResults(result) {
   }
   lastShoppingText = linesForCopy.join("\n");
 
-  const groupsHtml = result.storeGroups
+  const buyItems = toBuy.flatMap((g) => g.categories.flatMap((c) => c.items));
+  const inCartCount = buyItems.filter(isInCart).length;
+  const cartBarHtml = buyItems.length
+    ? `<div class="cart-bar">
+        <span>În coș: ${inCartCount} din ${buyItems.length}</span>
+        ${inCartCount ? `<button type="button" id="clearCartBtn" class="link-btn">Șterge bifele</button>` : ""}
+      </div>`
+    : `<p class="muted">Ai deja în casă tot ce cere planul.</p>`;
+
+  const groupsHtml = toBuy
     .map(
       (g) => `
       <div class="store-group">
@@ -1388,22 +1603,7 @@ function renderResults(result) {
                   <span class="shop-cat-subtotal">${formatLei(c.subtotal)}</span>
                 </summary>
                 <ul class="shop-list">
-                  ${c.items
-                    .map(
-                      (i) => `
-                      <li class="shop-item">
-                        <div>
-                          <strong>${escapeHtml(i.name)}</strong>
-                          <div class="muted">${quantityText(i)}</div>
-                          ${updatedPriceHtml(g.storeId, i.id)}
-                        </div>
-                        <button type="button" class="price-btn" data-store="${escapeHtml(g.storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul sau gramajul: ${escapeHtml(i.name)}">
-                          <span class="price">${formatLei(i.subtotal)}</span>
-                          <span class="price-edit-icon" aria-hidden="true">✎</span>
-                        </button>
-                      </li>`
-                    )
-                    .join("")}
+                  ${c.items.map((i) => shopItemHtml(g.storeId, i)).join("")}
                 </ul>
               </details>`
             )
@@ -1515,13 +1715,15 @@ function renderResults(result) {
         <h2>Listă de cumpărături</h2>
         <button type="button" id="copyListBtn" class="btn-secondary">Copiază</button>
       </div>
+      ${cartBarHtml}
       ${groupsHtml}
+      ${pantryHtml(result)}
       <p class="muted footnote">${
         result.multiStoreSelected
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să actualizezi prețul sau gramajul (cu parolă).${
+      <p class="muted">Apasă pe un preț ca să actualizezi prețul sau gramajul (cu parolă). Bifele și „Am deja în casă” rămân doar pe telefonul tău.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
@@ -1700,7 +1902,9 @@ async function init() {
   try {
     const res = await fetch("./date.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    appData = await res.json();
+    const text = await res.text();
+    appData = JSON.parse(text);
+    dataStamp = textStamp(text);
   } catch (err) {
     showError(
       `Nu am putut încărca date.json (${err.message}). Verifică dacă fișierul există lângă index.html și are JSON valid.`
@@ -1714,11 +1918,13 @@ async function init() {
 
   sharedPrices = loadCachedPrices();
   applySharedPrices();
+  loadMarks();
 
   const saved = loadPrefs();
   populateForm(saved);
   wireControls();
   wirePriceEditing();
+  wireShoppingMarks();
 
   document.getElementById("plannerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1726,11 +1932,13 @@ async function init() {
     const prefs = readFormPrefs();
     savePrefs(prefs);
     await syncBeforePlanning();
+    // Plan nou în altă zi înseamnă alte cumpărături: bifele vechi se șterg
+    if (cart.day && cart.day !== new Date().toDateString()) clearCart();
     renderResults(runPlanner(prefs));
   });
 
   await syncBeforePlanning();
-  renderResults(runPlanner(readFormPrefs()));
+  if (!restoreSavedList()) renderResults(runPlanner(readFormPrefs()));
 
   // Când revii în aplicație, preia prețurile schimbate între timp
   document.addEventListener("visibilitychange", async () => {

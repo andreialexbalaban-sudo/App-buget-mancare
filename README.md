@@ -9,6 +9,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Propune rețete care se potrivesc filtrelor și încap în buget, încercând să refolosească ingredientele comune.
 - Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu buton de copiere, și costul total estimat în lei.
 - Permite, cu parolă, actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin.
+- Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total și nu se numără în buget la planurile următoare).
 
 ## Arhitectura (cum circulă informația)
 
@@ -26,7 +27,8 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        date.json (magazine, ingrediente, prețuri de bază, rețete)
        + Firebase (prețurile și gramajele actualizate, comune)
        + localStorage pe telefon (preferințele, o copie a
-         prețurilor comune și sesiunea de editare)
+         prețurilor comune, sesiunea de editare, bifele,
+         produsele din casă și lista curentă)
                   │
                   ▼ (trimite rezultatul)
     4. RECEPTOR (Zona de rezultate din index.html)
@@ -51,7 +53,6 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - `icon-192.png` / `icon-512.png` — iconițele aplicației (se adaugă la final).
 
 ## Ce păstrăm pentru versiuni viitoare (în creion)
-- Bifarea produselor deja cumpărate sau existente în frigider.
 - Comparație de preț între două magazine.
 - Import/export pentru lista de cumpărături (ex. trimitere prin mesaj).
 
