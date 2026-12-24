@@ -1,4 +1,4 @@
-const CACHE_NAME = "buget-mancare-v15";
+const CACHE_NAME = "buget-mancare-v16";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
