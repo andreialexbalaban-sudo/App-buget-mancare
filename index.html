@@ -146,10 +146,6 @@
       white-space: nowrap;
     }
 
-    .link-btn.is-confirm {
-      color: var(--danger-text);
-    }
-
     input[type="number"],
     input[type="text"],
     select {
@@ -399,38 +395,6 @@
 
     .big-val.accent { color: var(--accent); }
 
-    .price-status-box {
-      background: var(--info-bg);
-      border: 1px solid var(--info-border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      margin-bottom: 10px;
-      font-size: 12.5px;
-      color: var(--info-text);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .price-status-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .price-flash {
-      background: var(--accent-soft);
-      border: 1px solid #b7decb;
-      color: var(--accent);
-      border-radius: 10px;
-      padding: 7px 10px;
-      margin-bottom: 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-
     .store-group {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -548,8 +512,9 @@
 
     .shop-item {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
       padding: 9px 0;
       border-bottom: 1px solid var(--border);
       font-size: 14px;
@@ -557,125 +522,9 @@
 
     .shop-item:last-child { border-bottom: none; }
 
-    .shop-item-main {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .shop-item-info {
-      min-width: 0;
-    }
-
-    .custom-price-tag {
-      display: inline-block;
-      margin-top: 3px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .price-edit-btn {
-      background: #f6f9f7;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 5px 8px;
-      text-align: right;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 1px;
-      flex-shrink: 0;
-      color: var(--text);
-    }
-
-    .price-edit-btn[aria-expanded="true"] {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-
     .price {
       font-weight: 700;
-      font-size: 13.5px;
       white-space: nowrap;
-    }
-
-    .price-edit-hint {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--accent);
-      white-space: nowrap;
-    }
-
-    .price-editor {
-      background: #f4f7f5;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .price-editor[hidden] {
-      display: none;
-    }
-
-    .price-editor-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .price-editor-row {
-      display: flex;
-      gap: 6px;
-      align-items: stretch;
-    }
-
-    .price-input {
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 8px 10px !important;
-      font-size: 16px !important;
-      border-radius: 10px !important;
-    }
-
-    .btn-save-price,
-    .btn-reset-price {
-      border: none;
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-save-price {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .btn-reset-price {
-      background: #fff;
-      color: var(--danger-text);
-      border: 1px solid #f2c8c6;
-    }
-
-    .price-editor-error {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--danger-text);
-    }
-
-    .price-editor-error[hidden] {
-      display: none;
     }
 
     .muted {
