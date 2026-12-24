@@ -148,6 +148,7 @@
 
     input[type="number"],
     input[type="text"],
+    input[type="password"],
     select {
       width: 100%;
       padding: 11px 10px;
@@ -634,6 +635,93 @@
       flex-direction: column;
       gap: 14px;
     }
+
+    .price-btn {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 6px;
+      margin: -8px 0;
+      padding: 8px 0 10px 14px;
+      font: inherit;
+      color: var(--text);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .price-edit-icon {
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .updated-note {
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .store-updated {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .price-dialog {
+      width: min(92vw, 380px);
+      margin: 10vh auto auto;
+      padding: 18px 16px;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .price-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    .price-dialog h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+    }
+
+    .price-dialog label {
+      display: block;
+      margin: 12px 0 6px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .dialog-actions > button {
+      flex: 1;
+      padding: 12px;
+      font-size: 15px;
+    }
+
+    .dialog-actions > .btn-primary {
+      flex: 1.7;
+    }
+
+    .dialog-error {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--danger-text);
+    }
+
+    .dialog-extra {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 14px;
+    }
   </style>
 </head>
 <body>
@@ -728,6 +816,36 @@
 
     <section id="results" aria-live="polite"></section>
   </main>
+
+  <dialog id="priceDialog" class="price-dialog">
+    <form id="loginForm">
+      <h2>Editare prețuri</h2>
+      <p class="muted">Parola se cere o singură dată pe acest telefon.</p>
+      <label for="editorPassword">Parola</label>
+      <input id="editorPassword" type="password" autocomplete="current-password" />
+      <p id="loginError" class="dialog-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" data-close>Anulează</button>
+        <button type="submit" class="btn-primary">Conectează</button>
+      </div>
+    </form>
+
+    <form id="priceForm" hidden>
+      <h2 id="priceTitle"></h2>
+      <p id="priceSubtitle" class="muted"></p>
+      <label for="priceInput">Preț nou pentru un pachet (lei)</label>
+      <input id="priceInput" type="text" inputmode="decimal" autocomplete="off" />
+      <p id="priceError" class="dialog-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" data-close>Anulează</button>
+        <button type="submit" class="btn-primary">Salvează pentru toți</button>
+      </div>
+      <div class="dialog-extra">
+        <button type="button" id="revertPriceBtn" class="link-btn" hidden></button>
+        <button type="button" id="logoutBtn" class="link-btn">Ieși din editare pe acest telefon</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="./app.js" defer></script>
 </body>

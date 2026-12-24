@@ -194,6 +194,418 @@ let storeById = {};
 let cuisineById = {};
 let lastShoppingText = "";
 
+/* ===== Prețuri comune (Firebase prin REST, fără biblioteci externe) ===== */
+
+const FIREBASE_API_KEY = "AIzaSyAjUFwQPGNsBh1ByziAzEQue7RfmqlqWms";
+const FIREBASE_PROJECT_ID = "cos-retete";
+const EDITOR_EMAIL = "editor@example.com";
+const PRICES_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/preturi/comune`;
+const PRICES_CACHE_KEY = "cos_retete_preturi_comune_v1";
+const SESSION_KEY = "cos_retete_editor_v1";
+
+let basePrices = {}; // prețurile originale din date.json
+let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, base, at } }
+let pricesSyncFailed = false;
+let savedCount = 0; // ca un răspuns întârziat să nu suprascrie un preț tocmai salvat
+let lastResult = null;
+let editTarget = null;
+let session = null; // { refreshToken }
+let idToken = null; // { value, expiresAt }
+
+async function requestJson(url, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function readNumber(value) {
+  const n = value?.doubleValue ?? value?.integerValue;
+  return n === undefined ? null : Number(n);
+}
+
+function parsePriceDoc(doc) {
+  const prices = {};
+  for (const [key, value] of Object.entries(doc?.fields || {})) {
+    const f = value?.mapValue?.fields;
+    const price = readNumber(f?.price);
+    if (!(price > 0)) continue;
+    prices[key] = { price, base: readNumber(f.base), at: String(f.at?.timestampValue || "") };
+  }
+  return prices;
+}
+
+function loadCachedPrices() {
+  try {
+    return JSON.parse(localStorage.getItem(PRICES_CACHE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function setSharedPrices(next) {
+  sharedPrices = next;
+  try {
+    localStorage.setItem(PRICES_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // Fără stocare locală, prețurile rămân valabile până la închiderea paginii
+  }
+  applySharedPrices();
+}
+
+// Un preț comun e valabil doar cât timp prețul din date.json nu s-a schimbat de la editare
+function getOverride(storeId, ingId) {
+  const o = sharedPrices[`${storeId}__${ingId}`];
+  return o && o.base === (basePrices[ingId]?.[storeId] ?? null) ? o : null;
+}
+
+function applySharedPrices() {
+  for (const ing of appData.ingredients) {
+    const prices = { ...basePrices[ing.id] };
+    for (const store of appData.stores) {
+      const o = getOverride(store.id, ing.id);
+      if (o) prices[store.id] = o.price;
+    }
+    ing.prices = prices;
+  }
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+function storeLastUpdate(storeId) {
+  let latest = "";
+  for (const ing of appData.ingredients) {
+    const at = getOverride(storeId, ing.id)?.at || "";
+    if (at > latest) latest = at;
+  }
+  return latest;
+}
+
+function storeUpdatedHtml(storeId) {
+  const date = formatDate(storeLastUpdate(storeId));
+  return date ? `<span class="store-updated">Prețuri actualizate ultima dată: ${date}</span>` : "";
+}
+
+function updatedPriceHtml(storeId, ingId) {
+  const o = getOverride(storeId, ingId);
+  if (!o) return "";
+  const initial = o.base === null ? "" : ` (inițial ${formatLei(o.base)})`;
+  return `<div class="updated-note">Preț actualizat ${formatDate(o.at)}${initial}</div>`;
+}
+
+// Întoarce true dacă trebuie reafișată lista
+async function syncSharedPrices() {
+  const wasFailed = pricesSyncFailed;
+  const savedAtStart = savedCount;
+  try {
+    const { ok, status, data } = await requestJson(`${PRICES_URL}?key=${FIREBASE_API_KEY}`, {
+      cache: "no-store"
+    });
+    const noDocumentYet = status === 404 && data.error?.status === "NOT_FOUND";
+    if (!noDocumentYet && !(ok && data.name)) throw new Error(`HTTP ${status}`);
+    if (savedAtStart !== savedCount) return false;
+    const next = parsePriceDoc(data);
+    const changed = JSON.stringify(next) !== JSON.stringify(sharedPrices);
+    if (changed) setSharedPrices(next);
+    pricesSyncFailed = false;
+    return changed || wasFailed;
+  } catch {
+    pricesSyncFailed = true;
+    return !wasFailed;
+  }
+}
+
+// Pe net slab nu ținem omul pe loc: după câteva secunde mergem mai departe cu prețurile salvate
+async function syncBeforePlanning(maxWaitMs = 2500) {
+  let tooLate = false;
+  const sync = syncSharedPrices().then((changed) => {
+    if (changed && tooLate) refreshDisplayedPrices();
+  });
+  await Promise.race([sync, new Promise((resolve) => setTimeout(resolve, maxWaitMs))]);
+  tooLate = true;
+}
+
+// Actualizează lista afișată: aceleași rețete și același magazin pentru fiecare produs
+function refreshDisplayedPrices() {
+  if (!lastResult) return;
+  const result = lastResult;
+  let total = 0;
+  for (const g of result.storeGroups) {
+    g.subtotal = 0;
+    for (const c of g.categories) {
+      c.subtotal = 0;
+      for (const i of c.items) {
+        i.subtotal = i.packs * (ingById[i.id].prices[g.storeId] ?? 0);
+        c.subtotal += i.subtotal;
+      }
+      g.subtotal += c.subtotal;
+    }
+    total += g.subtotal;
+  }
+  result.totalCost = total;
+  result.remainingBudget = Math.max(0, result.budget - total);
+  result.actualCostPerPersonDay =
+    total / (result.people * Math.max(0.01, result.coveredMeals / result.mealsPerDay));
+
+  // Păstrează categoriile închise și rețetele deschise de utilizator
+  const box = document.getElementById("results");
+  const closedCats = new Set([...box.querySelectorAll("details.shop-cat:not([open])")].map((d) => d.dataset.key));
+  const openRecipes = new Set([...box.querySelectorAll("details.recipe-card[open]")].map((d) => d.dataset.key));
+  renderResults(result);
+  box.querySelectorAll("details.shop-cat").forEach((d) => (d.open = !closedCats.has(d.dataset.key)));
+  box.querySelectorAll("details.recipe-card").forEach((d) => (d.open = openRecipes.has(d.dataset.key)));
+}
+
+/* ----- Conectarea editorului ----- */
+
+function getSession() {
+  if (session) return session;
+  try {
+    session = JSON.parse(localStorage.getItem(SESSION_KEY));
+  } catch {
+    session = null;
+  }
+  return session;
+}
+
+function rememberTokens(token, refreshToken, expiresIn) {
+  idToken = { value: token, expiresAt: Date.now() + (Number(expiresIn) - 60) * 1000 };
+  session = { refreshToken };
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // Parola va fi cerută din nou la următoarea deschidere
+  }
+}
+
+function clearSession() {
+  session = null;
+  idToken = null;
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // nimic de șters
+  }
+}
+
+async function signIn(password) {
+  const { ok, data } = await requestJson(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: EDITOR_EMAIL, password, returnSecureToken: true })
+    }
+  );
+  if (!ok || !data.idToken) throw new Error(data.error?.message || "LOGIN_FAILED");
+  rememberTokens(data.idToken, data.refreshToken, data.expiresIn);
+}
+
+async function getIdToken() {
+  if (idToken && Date.now() < idToken.expiresAt) return idToken.value;
+  const refreshToken = getSession()?.refreshToken;
+  if (!refreshToken) throw new Error("NO_SESSION");
+  const { ok, status, data } = await requestJson(
+    `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`
+    }
+  );
+  if (!ok || !data.id_token) {
+    if (status === 400) {
+      clearSession(); // parola s-a schimbat sau contul nu mai există
+      throw new Error("NO_SESSION");
+    }
+    throw new Error(`HTTP ${status}`);
+  }
+  rememberTokens(data.id_token, data.refresh_token, data.expires_in);
+  return idToken.value;
+}
+
+// entry = null șterge prețul comun (se revine la cel din date.json)
+async function writeSharedPrice(key, entry) {
+  const token = await getIdToken();
+  const fields = entry
+    ? {
+        [key]: {
+          mapValue: {
+            fields: {
+              price: { doubleValue: entry.price },
+              base: entry.base === null ? { nullValue: null } : { doubleValue: entry.base },
+              at: { timestampValue: entry.at }
+            }
+          }
+        }
+      }
+    : {};
+  const { ok, status, data } = await requestJson(`${PRICES_URL}?updateMask.fieldPaths=${key}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ fields })
+  });
+  if (!ok || !data.name) {
+    if (status === 401) idToken = null;
+    throw new Error(`HTTP ${status}`);
+  }
+  savedCount++;
+  setSharedPrices(parsePriceDoc(data));
+}
+
+/* ----- Fereastra de editare ----- */
+
+function setDialogError(id, message) {
+  const el = document.getElementById(id);
+  el.textContent = message;
+  el.hidden = !message;
+}
+
+function showLoginStep(message = "") {
+  document.getElementById("priceForm").hidden = true;
+  document.getElementById("loginForm").hidden = false;
+  document.getElementById("editorPassword").value = "";
+  setDialogError("loginError", message);
+}
+
+function showPriceStep() {
+  const { storeId, ingId } = editTarget;
+  const ing = ingById[ingId];
+  const override = getOverride(storeId, ingId);
+  const current = ing.prices[storeId] ?? 0;
+
+  document.getElementById("loginForm").hidden = true;
+  document.getElementById("priceForm").hidden = false;
+  document.getElementById("priceTitle").textContent = ing.name;
+  document.getElementById("priceSubtitle").textContent =
+    `${storeById[storeId]?.name || storeId} · pachet de ${formatQty(ing.packSize, ing.unit)} · acum ${formatLei(current)}`;
+  document.getElementById("priceInput").value = current.toFixed(2).replace(".", ",");
+
+  const revert = document.getElementById("revertPriceBtn");
+  revert.hidden = !override || override.base === null;
+  revert.textContent = revert.hidden ? "" : `Revino la prețul inițial (${formatLei(override.base)})`;
+  setDialogError("priceError", "");
+}
+
+function focusDialogField() {
+  const id = document.getElementById("priceForm").hidden ? "editorPassword" : "priceInput";
+  const field = document.getElementById(id);
+  field.focus();
+  field.select();
+}
+
+function openPriceDialog(storeId, ingId) {
+  const dialog = document.getElementById("priceDialog");
+  if (!dialog || !ingById[ingId]) return;
+  editTarget = { storeId, ingId };
+  if (getSession()) showPriceStep();
+  else showLoginStep();
+  dialog.showModal();
+  focusDialogField();
+}
+
+function loginErrorText(err) {
+  const code = String(err.message);
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code)) {
+    return `Parolă greșită. (Utilizatorul din Firebase trebuie să fie ${EDITOR_EMAIL}.)`;
+  }
+  if (/TOO_MANY_ATTEMPTS/.test(code)) return "Prea multe încercări. Așteaptă câteva minute.";
+  if (/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED|CONFIGURATION_NOT_FOUND/.test(code)) {
+    return "Email/Password nu e activat în Firebase (pasul B2).";
+  }
+  return "Nu m-am putut conecta. Verifică internetul și încearcă din nou.";
+}
+
+function parsePrice(text) {
+  const value = Math.round(Number(String(text).trim().replace(",", ".")) * 100) / 100;
+  return value > 0 && value < 10000 ? value : null;
+}
+
+async function submitPrice(entry) {
+  const { storeId, ingId } = editTarget;
+  const buttons = [...document.querySelectorAll("#priceForm button")];
+  buttons.forEach((b) => (b.disabled = true));
+  setDialogError("priceError", "");
+  try {
+    await writeSharedPrice(`${storeId}__${ingId}`, entry);
+    document.getElementById("priceDialog").close();
+    refreshDisplayedPrices();
+  } catch (err) {
+    if (err.message === "NO_SESSION") {
+      showLoginStep("Introdu din nou parola.");
+    } else if (err.message === "HTTP 403") {
+      setDialogError("priceError", "Baza de date a refuzat salvarea. Verifică regulile din Firestore.");
+    } else if (err.message === "HTTP 404") {
+      setDialogError("priceError", "Nu găsesc baza de date în Firebase (pasul C).");
+    } else {
+      setDialogError("priceError", "Nu am putut salva. Verifică internetul și încearcă din nou.");
+    }
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+function wirePriceEditing() {
+  const dialog = document.getElementById("priceDialog");
+  if (!dialog) return;
+
+  document.getElementById("results").addEventListener("click", (e) => {
+    const btn = e.target.closest(".price-btn");
+    if (btn) openPriceDialog(btn.dataset.store, btn.dataset.ing);
+  });
+
+  dialog.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dialog.close()));
+
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = document.getElementById("editorPassword").value;
+    if (!password) return setDialogError("loginError", "Scrie parola.");
+    const button = e.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    setDialogError("loginError", "");
+    try {
+      await signIn(password);
+      showPriceStep();
+      focusDialogField();
+    } catch (err) {
+      setDialogError("loginError", loginErrorText(err));
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("priceForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    setDialogError("priceError", "");
+    const { storeId, ingId } = editTarget;
+    const price = parsePrice(document.getElementById("priceInput").value);
+    if (price === null) return setDialogError("priceError", "Scrie un preț valid, de ex. 12,49.");
+    const current = ingById[ingId].prices[storeId];
+    const looksWrong = current > 0 && (price > current * 3 || price < current / 3);
+    if (looksWrong && !window.confirm(`Ai scris ${formatLei(price)}, iar prețul de acum e ${formatLei(current)}. Salvezi?`)) {
+      return;
+    }
+    submitPrice({ price, base: basePrices[ingId]?.[storeId] ?? null, at: new Date().toISOString() });
+  });
+
+  document.getElementById("revertPriceBtn").addEventListener("click", () => submitPrice(null));
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    clearSession();
+    dialog.close();
+  });
+}
+
 function normalizeText(str) {
   return String(str || "")
     .normalize("NFD")
@@ -800,6 +1212,7 @@ function formatCoverageShort(days, extraMeals) {
 
 function renderResults(result) {
   const container = document.getElementById("results");
+  lastResult = result.storeGroups ? result : null;
 
   if (result.error) {
     container.innerHTML = `<div class="card notice">${escapeHtml(result.error)}</div>`;
@@ -827,6 +1240,8 @@ function renderResults(result) {
   ];
   for (const g of result.storeGroups) {
     linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
+    const updatedOn = formatDate(storeLastUpdate(g.storeId));
+    if (updatedOn) linesForCopy.push(`  Prețuri actualizate ultima dată: ${updatedOn}`);
     for (const c of g.categories) {
       linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
       for (const i of c.items) {
@@ -851,7 +1266,7 @@ function renderResults(result) {
         <div class="store-group-head">
           <div class="store-name-wrap">
             ${getStoreLogo(g.storeId)}
-            <span>${escapeHtml(g.storeName)}</span>
+            <span>${escapeHtml(g.storeName)}${storeUpdatedHtml(g.storeId)}</span>
           </div>
           <span class="store-subtotal">${formatLei(g.subtotal)}</span>
         </div>
@@ -859,7 +1274,7 @@ function renderResults(result) {
           ${g.categories
             .map(
               (c) => `
-              <details class="shop-cat" open>
+              <details class="shop-cat" data-key="${g.storeId}|${c.id}" open>
                 <summary class="shop-cat-head">
                   <span class="shop-cat-title">
                     <span class="shop-cat-chevron" aria-hidden="true"></span>
@@ -875,9 +1290,13 @@ function renderResults(result) {
                       <li class="shop-item">
                         <div>
                           <strong>${escapeHtml(i.name)}</strong>
-                          <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+                          <div class="muted">${i.packs} × ${formatQty(i.packSize, i.unit)}${i.packs > 1 ? ` (${formatLei(i.subtotal / i.packs)}/pachet)` : ""} · folosești ${formatQty(i.neededQty, i.unit)}</div>
+                          ${updatedPriceHtml(g.storeId, i.id)}
                         </div>
-                        <span class="price">${formatLei(i.subtotal)}</span>
+                        <button type="button" class="price-btn" data-store="${escapeHtml(g.storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul: ${escapeHtml(i.name)}">
+                          <span class="price">${formatLei(i.subtotal)}</span>
+                          <span class="price-edit-icon" aria-hidden="true">✎</span>
+                        </button>
                       </li>`
                     )
                     .join("")}
@@ -897,7 +1316,7 @@ function renderResults(result) {
         <div class="day-head">Ziua ${d.day}</div>
         <div class="recipes-wrap">
           ${d.slots
-            .map((slot) => {
+            .map((slot, slotIndex) => {
               const r = slot.recipe;
               const cuisineLabel = cuisineById[r.cuisine]?.name || r.cuisine;
               const tierLabel = TIER_LABELS[r.resolvedTier] || "";
@@ -913,7 +1332,7 @@ function renderResults(result) {
               const stepsHtml = r.steps.map((st) => `<li>${escapeHtml(st)}</li>`).join("");
 
               return `
-              <details class="recipe-card">
+              <details class="recipe-card" data-key="${d.day}-${slotIndex}">
                 <summary>
                   <div class="slot-label">${escapeHtml(slot.slotLabel)}${repeats > 1 ? ` · <span class="repeat-pill">gătești pt. ${repeats} mese</span>` : ""}</div>
                   <div class="recipe-head">
@@ -940,6 +1359,12 @@ function renderResults(result) {
     ? `<div class="shortfall-note">Atenție: cu bugetul și filtrele curente acoperi <strong>${escapeHtml(formatCoverageShort(result.coveredDays, result.coveredExtraMeals))}</strong> (${result.coveredMeals}/${result.targetMeals} mese) din cele ${result.days} zile cerute.</div>`
     : "";
 
+  const overBudget = result.totalCost - result.budget;
+  const overBudgetHtml =
+    overBudget > 0.005
+      ? `<div class="shortfall-note">Cu prețurile actualizate, lista depășește bugetul cu <strong>${formatLei(overBudget)}</strong>. Apasă „Calculează planul” pentru rețete care încap.</div>`
+      : "";
+
   const nutriHint =
     result.mealsPerDay >= 2 && (result.avgProteinPerDay < 45 || result.avgFiberPerDay < 18)
       ? "Aport estimat sub pragul optim — tipic pentru bugetele foarte strânse."
@@ -953,6 +1378,7 @@ function renderResults(result) {
       </div>
       <p class="mode-desc">${escapeHtml(meta.desc)}</p>
       ${shortfallHtml}
+      ${overBudgetHtml}
       <div class="mode-meta-row">
         <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
         <span><strong>Nutrienți estimați/pers./zi:</strong> ~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
@@ -991,6 +1417,9 @@ function renderResults(result) {
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
+      <p class="muted">Apasă pe un preț ca să-l actualizezi (cu parolă).${
+        pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
+      }</p>
     </div>
 
     <div class="card">
@@ -1177,19 +1606,31 @@ async function init() {
   storeById = Object.fromEntries(appData.stores.map((s) => [s.id, s]));
   cuisineById = Object.fromEntries(appData.cuisines.map((c) => [c.id, c]));
 
+  basePrices = Object.fromEntries(appData.ingredients.map((i) => [i.id, { ...i.prices }]));
+  sharedPrices = loadCachedPrices();
+  applySharedPrices();
+
   const saved = loadPrefs();
   populateForm(saved);
   wireControls();
+  wirePriceEditing();
 
-  document.getElementById("plannerForm").addEventListener("submit", (e) => {
+  document.getElementById("plannerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideError();
     const prefs = readFormPrefs();
     savePrefs(prefs);
+    await syncBeforePlanning();
     renderResults(runPlanner(prefs));
   });
 
+  await syncBeforePlanning();
   renderResults(runPlanner(readFormPrefs()));
+
+  // Când revii în aplicație, preia prețurile schimbate între timp
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && (await syncSharedPrices())) refreshDisplayedPrices();
+  });
 }
 
 init();
