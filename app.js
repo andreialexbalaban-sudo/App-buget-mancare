@@ -1099,6 +1099,29 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
   };
 }
 
+// Kcal pe porție (o persoană). null dacă lipsește kcal la vreun ingredient, ca să nu arătăm un total parțial
+function recipeKcal(recipe) {
+  let total = 0;
+  for (const item of recipe.ingredients) {
+    const ing = ingById[item.id];
+    if (typeof ing?.kcal !== "number") return null;
+    total += ing.kcal * (ing.unit === "buc" ? item.qty : item.qty / 100);
+  }
+  return total / (recipe.servings || 1);
+}
+
+// Aceeași medie pe zi ca la proteine și fibre
+function dailyKcal(slots, mealsPerDay) {
+  const values = slots.map((s) => recipeKcal(s.recipe));
+  if (!values.length || values.includes(null)) return null;
+  return values.reduce((a, b) => a + b, 0) / Math.max(0.01, slots.length / mealsPerDay);
+}
+
+// Rotunjit la 10, ca să se vadă că e o estimare
+function kcalText(value) {
+  return value === null ? "" : `~${Math.round(value / 10) * 10}\u00a0kcal · `;
+}
+
 function inferTier(recipe) {
   if (recipe.tier) return recipe.tier;
   if (recipe.stats.estCostPerServing < 5.5) return "economic";
@@ -1810,7 +1833,7 @@ function renderResults(result) {
                     <span class="badge">${escapeHtml(cuisineLabel)}</span>
                   </div>
                   <div class="muted">
-                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ~${Math.round(r.stats.proteinPerServing)}g prot / ~${Math.round(r.stats.fiberPerServing)}g fibre per pers.
+                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}~${Math.round(r.stats.proteinPerServing)}g&nbsp;prot / ~${Math.round(r.stats.fiberPerServing)}g&nbsp;fibre per pers.
                   </div>
                 </summary>
                 <div class="recipe-body">
@@ -1857,7 +1880,7 @@ function renderResults(result) {
       ${overBudgetHtml}
       <div class="mode-meta-row">
         <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
-        <span><strong>Nutrienți estimați/pers./zi:</strong> ~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
+        <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
         <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
       </div>
       <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>

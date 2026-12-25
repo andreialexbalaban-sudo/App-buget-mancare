@@ -11,6 +11,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Permite, cu parolă, actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total și nu se numără în buget la planurile următoare).
 - Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării și excluderi, care încape în buget; lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
+- Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
 
 ## Arhitectura (cum circulă informația)
 
@@ -47,7 +48,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - `app.js` — logica aplicației: conectează formularul, Motorul de calcul, datele, prețurile comune și afișarea.
 - `date.json` — baza de date editabilă manual:
   - **magazine:** identificator și nume
-  - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, proteine, fibre, etichete de excludere (alergeni/tip produs)
+  - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, kcal, proteine, fibre, etichete de excludere (alergeni/tip produs). `kcal`, `protein` și `fiber` sunt per 100 g sau 100 ml (la `buc`, per bucată); `kcal` e aproximativ, pentru produsul crud sau uscat (carnea cu os include osul, la conserve se numără doar partea scursă). Dacă lipsește `kcal` la un ingredient, rețeta nu afișează kcal.
   - **rețete:** nume, tip de bucătărie, timp de gătire, ingrediente cu gramaje, pași scurți
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
 - `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline (Service Worker).
