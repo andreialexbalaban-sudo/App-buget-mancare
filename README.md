@@ -8,7 +8,8 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Primește bugetul în lei, numărul de persoane, zile și mese pe zi, magazinele alese, tipurile de bucătărie preferate (ex. mediteranean, asiatic, românesc), alimentele de evitat și prioritatea nutrițională (mai multe proteine, mai multe fibre sau echilibrat).
 - Propune rețete care se potrivesc filtrelor și încap în buget, încercând să refolosească ingredientele comune.
 - Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu buton de copiere, și costul total estimat în lei.
-- Permite, cu parolă, actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin.
+- Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.
+- Modul „Admin” (linkul de jos): adminul vede propunerile și le aprobă sau le respinge.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total și nu se numără în buget la planurile următoare).
 - Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării și excluderi, care încape în buget; lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
 - Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
@@ -30,22 +31,24 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        date.json (magazine, ingrediente, prețuri de bază, rețete)
        + Firebase (prețurile și gramajele actualizate, comune)
        + localStorage pe telefon (preferințele, o copie a
-         prețurilor comune, sesiunea de editare, bifele,
-         produsele din casă și lista curentă)
+         prețurilor comune, sesiunea de editare sau de admin,
+         propunerile în așteptare, bifele, produsele din casă
+         și lista curentă)
                   │
                   ▼ (trimite rezultatul)
     4. RECEPTOR (Zona de rezultate din index.html)
        Afișează rețetele alese, lista de cumpărături
        grupată și suma totală estimată în lei.
                   │
-                  ▼ (apăsare pe un preț + parolă)
+                  ▼ (apăsare pe un preț)
     5. EDITARE PREȚ (fereastra din index.html + app.js)
-       Firebase Authentication verifică parola, iar prețul
-       nou se salvează în Firebase și îl văd toți.
+       Cu parolă: prețul se salvează în Firebase și îl văd toți.
+       Fără parolă: se trimite o propunere, iar adminul o
+       aprobă (devine preț comun) sau o respinge.
 
 ## Fișierele proiectului
 - `README.md` — această schiță și regulile aplicației.
-- `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul, fereastra de editare a prețurilor și ecranul de deschidere.
+- `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul, fereastra de editare a prețurilor, lista de propuneri (admin) și ecranul de deschidere.
 - `app.js` — logica aplicației: conectează formularul, Motorul de calcul, datele, prețurile comune și afișarea.
 - `date.json` — baza de date editabilă manual:
   - **magazine:** identificator și nume
@@ -60,11 +63,14 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Import/export pentru lista de cumpărături (ex. trimitere prin mesaj).
 
 ## Prețurile comune (Firebase)
-- Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`.
-- Editează doar contul `editor@example.com`.
+- Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`; propunerile care așteaptă aprobare, în colecția `propuneri`.
+- Două conturi, cu parole diferite:
+  - `editor@example.com` — salvează direct (parola o poți da unor persoane de încredere);
+  - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu).
+- Fără parolă, oricine poate trimite propuneri; ele nu schimbă prețurile celorlalți până nu le aprobi. Nu primești notificări: le vezi când deschizi aplicația conectat ca admin.
 - `date.json` are prioritate: dacă schimbi acolo prețul unui produs într-un magazin sau gramajul lui, editarea veche din aplicație nu se mai aplică.
-- `apiKey` din `app.js` e publică prin design; protecția vine din parolă (folosește una lungă) și din regulile de mai jos.
-- Dacă serverul nu răspunde sau se atinge limita zilnică gratuită (50.000 de citiri), aplicația folosește ultimele prețuri salvate pe telefon.
+- `apiKey` din `app.js` e publică prin design; protecția vine din parole (folosește parole lungi) și din regulile de mai jos.
+- Dacă serverul nu răspunde sau se atinge limita zilnică gratuită, aplicația folosește ultimele prețuri salvate pe telefon. Limitele sunt de 50.000 de citiri și 20.000 de scrieri pe zi; cineva rău intenționat le-ar putea consuma trimițând foarte multe propuneri. În cel mai rău caz salvarea se oprește până a doua zi, fără costuri.
 
 Regulile bazei de date (Firestore → Rules → Publish):
 
@@ -72,18 +78,43 @@ Regulile bazei de date (Firestore → Rules → Publish):
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'UID_CONT_ADMIN';
+    }
+    function isEditor() {
+      return request.auth != null
+        && request.auth.uid == 'UID_CONT_EDITOR';
+    }
+    function validProposal(p) {
+      return p.keys().hasOnly(['ing', 'store', 'price', 'size', 'bulk', 'base', 'baseSize', 'at'])
+        && p.keys().hasAll(['ing', 'store', 'price', 'size', 'bulk', 'base', 'baseSize', 'at'])
+        && p.ing is string && p.ing.size() <= 60
+        && p.store in ['lidl', 'kaufland', 'carrefour', 'penny', 'mega']
+        && p.price is number && p.price > 0 && p.price < 10000
+        && p.size is number && p.size > 0 && p.size <= 20000
+        && p.bulk is bool
+        && (p.base == null || p.base is number)
+        && p.baseSize is number
+        && p.at is timestamp;
+    }
     match /preturi/comune {
       allow read: if true;
-      allow write: if request.auth != null
-        && request.auth.uid == 'UID_CONT_EDITOR';
+      allow write: if isAdmin() || isEditor();
+    }
+    match /propuneri/{id} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create, update: if id.size() <= 120
+        && validProposal(request.resource.data);
     }
   }
 }
 ```
 
-`UID_CONT_EDITOR` se înlocuiește cu UID-ul din Authentication → Users.
+`UID_CONT_ADMIN` și `UID_CONT_EDITOR` se înlocuiesc cu UID-urile celor două conturi din Authentication → Users. Dacă adaugi un magazin în `date.json`, adaugă-l și în lista din reguli (`p.store in [...]`), altfel propunerile pentru el sunt refuzate.
 
-**Parolă uitată:** e-mailul de resetare nu poate ajunge la `editor@example.com`. În Authentication → Users șterge contul, adaugă-l din nou cu aceeași adresă și altă parolă, apoi pune noul UID în reguli și apasă Publish.
+**Parolă uitată:** e-mailul de resetare nu poate ajunge la adresele `@example.com`. În Authentication → Users șterge contul, adaugă-l din nou cu aceeași adresă și altă parolă, apoi pune noul UID în reguli și apasă Publish.
 
 ## Reguli pentru orice modificare făcută cu AI
 1. Păstrează separarea clară: datele de bază stau în `date.json`, prețurile actualizate din aplicație în Firebase, logica în `app.js`, interfața în `index.html`.
@@ -94,4 +125,4 @@ service cloud.firestore {
 6. Lucrează doar pe conținutul real (Raw) al fișierelor; nu presupune și nu completa cod din memorie.
 7. Nu reformata și nu comprima `date.json` fără acord.
 8. Nu scoate și nu modifica funcționalități existente fără acord (categorii pliabile, carusele, ingredientele de bază presupuse în casă).
-9. Parola de editare nu se scrie niciodată în cod sau pe GitHub.
+9. Parolele (de editare și de admin) nu se scriu niciodată în cod sau pe GitHub.

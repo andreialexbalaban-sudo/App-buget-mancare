@@ -801,6 +801,82 @@
       margin-top: 14px;
     }
 
+    .dialog-extra[hidden] {
+      display: none;
+    }
+
+    .price-dialog .hint-text {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+    }
+
+    .direct-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      font-size: 14px;
+    }
+
+    .updated-note.pending {
+      color: var(--warn-text);
+    }
+
+    .admin-box {
+      margin-bottom: 12px;
+    }
+
+    .admin-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .admin-head h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .admin-box > p {
+      margin: 8px 0 0;
+    }
+
+    .admin-list {
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .proposal {
+      padding: 10px 0 4px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .proposal > span {
+      display: block;
+      margin-top: 3px;
+    }
+
+    .proposal .dialog-actions {
+      margin-top: 8px;
+    }
+
+    .proposal .dialog-actions > button {
+      padding: 9px;
+      font-size: 14px;
+    }
+
+    .admin-link {
+      display: block;
+      margin: 14px auto 0;
+      color: var(--muted);
+    }
+
+    .admin-link[hidden] {
+      display: none;
+    }
+
     .cart-bar {
       display: flex;
       justify-content: space-between;
@@ -966,6 +1042,15 @@
 
     <div id="errorBox" class="error-box" hidden></div>
 
+    <section id="adminBox" class="card admin-box" hidden>
+      <div class="admin-head">
+        <h2 id="adminTitle">Propuneri</h2>
+        <button type="button" id="adminLogoutBtn" class="link-btn">Ieși din admin</button>
+      </div>
+      <p id="adminMsg" class="muted" hidden></p>
+      <ul id="adminList" class="admin-list"></ul>
+    </section>
+
     <form id="plannerForm" class="card">
       <div class="grid-3">
         <div class="field">
@@ -1048,11 +1133,13 @@
     </form>
 
     <section id="results" aria-live="polite"></section>
+
+    <button type="button" id="adminLink" class="link-btn admin-link">Admin</button>
   </main>
 
   <dialog id="priceDialog" class="price-dialog">
     <form id="loginForm">
-      <h2>Editare prețuri</h2>
+      <h2 id="loginTitle">Editare prețuri</h2>
       <p class="muted">Parola se cere o singură dată pe acest telefon.</p>
       <label for="editorPassword">Parola</label>
       <input id="editorPassword" type="password" autocomplete="current-password" />
@@ -1076,12 +1163,15 @@
       </div>
       <label id="priceLabel" for="priceInput">Preț pentru un pachet (lei)</label>
       <input id="priceInput" type="text" inputmode="decimal" autocomplete="off" />
+      <p id="proposeHint" class="muted hint-text" hidden>Fără parolă, prețul se trimite ca propunere: îl vezi imediat doar tu, ceilalți după aprobare.</p>
+      <p id="pendingNote" class="muted hint-text" hidden>Ai deja o propunere în așteptare pentru acest produs. Una nouă o înlocuiește.</p>
       <p id="priceError" class="dialog-error" hidden></p>
       <div class="dialog-actions">
         <button type="button" class="btn-secondary" data-close>Anulează</button>
         <button type="submit" class="btn-primary">Salvează pentru toți</button>
       </div>
-      <div class="dialog-extra">
+      <button type="button" id="directBtn" class="btn-secondary direct-btn" hidden>Salvează direct (cu parolă)</button>
+      <div id="dialogExtra" class="dialog-extra">
         <button type="button" id="revertPriceBtn" class="link-btn" hidden></button>
         <button type="button" id="logoutBtn" class="link-btn">Ieși din editare pe acest telefon</button>
       </div>

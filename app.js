@@ -218,17 +218,32 @@ let lastShoppingText = "";
 const FIREBASE_API_KEY = "AIzaSyAjUFwQPGNsBh1ByziAzEQue7RfmqlqWms";
 const FIREBASE_PROJECT_ID = "cos-retete";
 const EDITOR_EMAIL = "editor@example.com";
-const PRICES_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/preturi/comune`;
+const ADMIN_EMAIL = "admin@example.com";
+const DOCS_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+const PRICES_URL = `${DOCS_URL}/preturi/comune`;
+const PROPOSALS_URL = `${DOCS_URL}/propuneri`;
 const PRICES_CACHE_KEY = "cos_retete_preturi_comune_v1";
-const SESSION_KEY = "cos_retete_editor_v1";
+// Două conturi: editorul salvează direct; adminul salvează și aprobă propunerile
+const ACCOUNTS = {
+  editor: { email: EDITOR_EMAIL, sessionKey: "cos_retete_editor_v1" },
+  admin: { email: ADMIN_EMAIL, sessionKey: "cos_retete_admin_v1" }
+};
+// Propunerile trimise de pe acest telefon, cât timp așteaptă aprobarea
+const MINE_KEY = "cos_retete_propuneri_v1";
+const DEVICE_KEY = "cos_retete_telefon_v1";
 
 let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, size, bulk, base, baseSize, at } }
 let pricesSyncFailed = false;
 let savedCount = 0; // ca un răspuns întârziat să nu suprascrie un preț tocmai salvat
 let lastResult = null;
 let editTarget = null;
-let session = null; // { refreshToken }
-let idToken = null; // { value, expiresAt }
+const sessions = {}; // ex: { editor: { refreshToken } }
+const idTokens = {}; // ex: { editor: { value, expiresAt } }
+let myProposals = {}; // ex: { "lidl__piept_pui": { id, price, size, bulk, base, baseSize, at } }
+let proposals = []; // lista văzută de admin
+let loginRole = "editor"; // cu ce cont ne conectăm acum
+let pendingEntry = null; // preț de salvat imediat după parolă
+let formStart = ""; // ce era scris în fereastră la deschidere
 
 // Bife în magazin, „Am deja în casă” și lista păstrată: se salvează doar pe acest telefon
 const CART_KEY = "cos_retete_bife_v1";
@@ -296,8 +311,7 @@ function setSharedPrices(next) {
 }
 
 // Un preț comun e valabil doar cât timp prețul și gramajul din date.json nu s-au schimbat de la editare
-function getOverride(storeId, ingId) {
-  const o = sharedPrices[`${storeId}__${ingId}`];
+function validFor(o, storeId, ingId) {
   const ing = ingById[ingId];
   if (!o || !ing) return null;
   const samePrice = o.base === (ing.prices?.[storeId] ?? null);
@@ -305,12 +319,21 @@ function getOverride(storeId, ingId) {
   return samePrice && sameSize ? o : null;
 }
 
-// Ce găsești în fiecare magazin: oferta comună dacă există, altfel cea din date.json
+function getOverride(storeId, ingId) {
+  return validFor(sharedPrices[`${storeId}__${ingId}`], storeId, ingId);
+}
+
+// Propunerea ta se vede doar pe telefonul tău, până e aprobată sau respinsă
+function getProposal(storeId, ingId) {
+  return validFor(myProposals[`${storeId}__${ingId}`], storeId, ingId);
+}
+
+// Ce găsești în fiecare magazin: propunerea ta, apoi oferta comună, apoi cea din date.json
 function applySharedPrices() {
   for (const ing of appData.ingredients) {
     ing.offers = {};
     for (const store of appData.stores) {
-      const o = getOverride(store.id, ing.id);
+      const o = getProposal(store.id, ing.id) || getOverride(store.id, ing.id);
       const price = o ? o.price : ing.prices?.[store.id];
       if (price == null) continue;
       const bulk = Boolean(o?.bulk);
@@ -365,18 +388,22 @@ function storeUpdatedHtml(storeId) {
 }
 
 function updatedPriceHtml(storeId, ingId) {
-  const o = getOverride(storeId, ingId);
+  const mine = getProposal(storeId, ingId);
+  const o = mine || getOverride(storeId, ingId);
   if (!o) return "";
   const ing = ingById[ingId];
   const otherSize = o.bulk || (o.size != null && o.size !== ing.packSize);
   const initialSize = otherSize ? ` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
   const initial = o.base === null ? "" : ` (inițial ${formatLei(o.base)}${initialSize})`;
-  return `<div class="updated-note">Preț actualizat ${formatDate(o.at)}${initial}</div>`;
+  const label = mine ? "Propunerea ta · așteaptă aprobare" : `Preț actualizat ${formatDate(o.at)}`;
+  return `<div class="updated-note${mine ? " pending" : ""}">${label}${initial}</div>`;
 }
 
 // Întoarce true dacă trebuie reafișată lista
 async function syncSharedPrices() {
   const wasFailed = pricesSyncFailed;
+  // Întâi propunerile decise, apoi prețurile: la aprobare prețul se scrie înainte de ștergere
+  const decided = await findDecidedProposals();
   const savedAtStart = savedCount;
   try {
     const { ok, status, data } = await requestJson(`${PRICES_URL}?key=${FIREBASE_API_KEY}`, {
@@ -387,9 +414,10 @@ async function syncSharedPrices() {
     if (savedAtStart !== savedCount) return false;
     const next = parsePriceDoc(data);
     const changed = JSON.stringify(next) !== JSON.stringify(sharedPrices);
+    const dropped = dropProposals(decided);
     if (changed) setSharedPrices(next);
     pricesSyncFailed = false;
-    return changed || wasFailed;
+    return changed || dropped || wasFailed;
   } catch {
     pricesSyncFailed = true;
     return !wasFailed;
@@ -627,54 +655,46 @@ function restoreSavedList() {
   }
 }
 
-/* ----- Conectarea editorului ----- */
+/* ----- Conectarea (editor sau admin) ----- */
 
-function getSession() {
-  if (session) return session;
-  try {
-    session = JSON.parse(localStorage.getItem(SESSION_KEY));
-  } catch {
-    session = null;
-  }
-  return session;
+function getSession(role) {
+  if (!sessions[role]) sessions[role] = readStored(ACCOUNTS[role].sessionKey);
+  return sessions[role];
 }
 
-function rememberTokens(token, refreshToken, expiresIn) {
-  idToken = { value: token, expiresAt: Date.now() + (Number(expiresIn) - 60) * 1000 };
-  session = { refreshToken };
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // Parola va fi cerută din nou la următoarea deschidere
-  }
+// Cu ce cont se salvează direct: adminul dacă e conectat, altfel editorul
+function writeRole() {
+  return ["admin", "editor"].find((role) => getSession(role)) || null;
 }
 
-function clearSession() {
-  session = null;
-  idToken = null;
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // nimic de șters
-  }
+function rememberTokens(role, token, refreshToken, expiresIn) {
+  idTokens[role] = { value: token, expiresAt: Date.now() + (Number(expiresIn) - 60) * 1000 };
+  sessions[role] = { refreshToken };
+  writeStored(ACCOUNTS[role].sessionKey, sessions[role]);
 }
 
-async function signIn(password) {
+function clearSession(role) {
+  delete sessions[role];
+  delete idTokens[role];
+  writeStored(ACCOUNTS[role].sessionKey, null);
+}
+
+async function signIn(role, password) {
   const { ok, data } = await requestJson(
     `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: EDITOR_EMAIL, password, returnSecureToken: true })
+      body: JSON.stringify({ email: ACCOUNTS[role].email, password, returnSecureToken: true })
     }
   );
   if (!ok || !data.idToken) throw new Error(data.error?.message || "LOGIN_FAILED");
-  rememberTokens(data.idToken, data.refreshToken, data.expiresIn);
+  rememberTokens(role, data.idToken, data.refreshToken, data.expiresIn);
 }
 
-async function getIdToken() {
-  if (idToken && Date.now() < idToken.expiresAt) return idToken.value;
-  const refreshToken = getSession()?.refreshToken;
+async function getIdToken(role) {
+  if (idTokens[role] && Date.now() < idTokens[role].expiresAt) return idTokens[role].value;
+  const refreshToken = getSession(role)?.refreshToken;
   if (!refreshToken) throw new Error("NO_SESSION");
   const { ok, status, data } = await requestJson(
     `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`,
@@ -686,18 +706,18 @@ async function getIdToken() {
   );
   if (!ok || !data.id_token) {
     if (status === 400) {
-      clearSession(); // parola s-a schimbat sau contul nu mai există
+      clearSession(role); // parola s-a schimbat sau contul nu mai există
       throw new Error("NO_SESSION");
     }
     throw new Error(`HTTP ${status}`);
   }
-  rememberTokens(data.id_token, data.refresh_token, data.expires_in);
-  return idToken.value;
+  rememberTokens(role, data.id_token, data.refresh_token, data.expires_in);
+  return idTokens[role].value;
 }
 
 // entry = null șterge prețul comun (se revine la cel din date.json)
-async function writeSharedPrice(key, entry) {
-  const token = await getIdToken();
+async function writeSharedPrice(key, entry, role) {
+  const token = await getIdToken(role);
   const fields = {};
   if (entry) {
     // Pachetul standard rămâne în "price"; alt gramaj sau la kg merg în "customPrice",
@@ -722,11 +742,83 @@ async function writeSharedPrice(key, entry) {
     body: JSON.stringify({ fields })
   });
   if (!ok || !data.name) {
-    if (status === 401) idToken = null;
+    if (status === 401) delete idTokens[role];
     throw new Error(`HTTP ${status}`);
   }
   savedCount++;
   setSharedPrices(parsePriceDoc(data));
+}
+
+/* ----- Propuneri de preț (fără parolă) ----- */
+
+function proposalUrl(id) {
+  return `${PROPOSALS_URL}/${encodeURIComponent(id)}?key=${FIREBASE_API_KEY}`;
+}
+
+// Un cod aleator pentru acest telefon, ca o propunere nouă s-o înlocuiască pe cea veche
+function deviceToken() {
+  let token = readStored(DEVICE_KEY);
+  if (!token) {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    writeStored(DEVICE_KEY, token);
+  }
+  return token;
+}
+
+function setMyProposals(next) {
+  myProposals = next;
+  writeStored(MINE_KEY, Object.keys(next).length ? next : null);
+  applySharedPrices();
+}
+
+function forgetProposal(key) {
+  if (!myProposals[key]) return;
+  const next = { ...myProposals };
+  delete next[key];
+  setMyProposals(next);
+}
+
+async function sendProposal(storeId, ingId, entry) {
+  const key = `${storeId}__${ingId}`;
+  const id = `${deviceToken()}__${key}`;
+  const { ok, status, data } = await requestJson(proposalUrl(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      fields: {
+        ing: { stringValue: ingId },
+        store: { stringValue: storeId },
+        price: { doubleValue: entry.price },
+        size: { doubleValue: entry.size },
+        bulk: { booleanValue: entry.bulk },
+        base: entry.base === null ? { nullValue: null } : { doubleValue: entry.base },
+        baseSize: { doubleValue: entry.baseSize },
+        at: { timestampValue: entry.at }
+      }
+    })
+  });
+  if (!ok || !data.name) throw new Error(`HTTP ${status}`);
+  setMyProposals({ ...myProposals, [key]: { id, ...entry } });
+}
+
+// Propunerile care nu mai sunt în baza de date au fost aprobate sau respinse
+async function findDecidedProposals() {
+  const checks = Object.entries(myProposals).map(async ([key, mine]) => {
+    try {
+      const { status, data } = await requestJson(proposalUrl(mine.id), { cache: "no-store" });
+      return status === 404 && data.error?.status === "NOT_FOUND" ? [key, mine] : null;
+    } catch {
+      return null; // fără internet: rămâne în așteptare
+    }
+  });
+  return (await Promise.all(checks)).filter(Boolean);
+}
+
+function dropProposals(decided) {
+  // doar dacă între timp n-ai trimis alta pentru același produs
+  const gone = decided.filter(([key, mine]) => myProposals[key] === mine);
+  for (const [key] of gone) forgetProposal(key);
+  return gone.length > 0;
 }
 
 /* ----- Fereastra de editare ----- */
@@ -737,11 +829,30 @@ function setDialogError(id, message) {
   el.hidden = !message;
 }
 
-function showLoginStep(message = "") {
+function showLoginStep(role, message = "") {
+  loginRole = role;
   document.getElementById("priceForm").hidden = true;
   document.getElementById("loginForm").hidden = false;
   document.getElementById("editorPassword").value = "";
+  const title = document.getElementById("loginTitle");
+  if (title) title.textContent = role === "admin" ? "Conectare admin" : "Editare prețuri";
   setDialogError("loginError", message);
+}
+
+// Conectat salvezi pentru toți; altfel trimiți o propunere (sau dai parola)
+function updatePriceActions() {
+  const connected = Boolean(writeRole());
+  const show = (id, visible) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !visible;
+  };
+  document.querySelector('#priceForm button[type="submit"]').textContent = connected
+    ? "Salvează pentru toți"
+    : "Trimite propunere";
+  show("directBtn", !connected);
+  show("proposeHint", !connected);
+  show("pendingNote", !connected && Boolean(getProposal(editTarget.storeId, editTarget.ingId)));
+  show("dialogExtra", connected);
 }
 
 const SIZE_LABELS = { g: "Gramaj pachet (g)", ml: "Cantitate pachet (ml)", buc: "Bucăți în pachet" };
@@ -795,7 +906,8 @@ function showPriceStep() {
   document.getElementById("loginForm").hidden = true;
   document.getElementById("priceForm").hidden = false;
   document.getElementById("priceTitle").textContent = ing.name;
-  document.getElementById("priceSubtitle").textContent = `${storeById[storeId]?.name || storeId} · acum ${now}`;
+  const nowLabel = getProposal(storeId, ingId) ? "propunerea ta:" : "acum";
+  document.getElementById("priceSubtitle").textContent = `${storeById[storeId]?.name || storeId} · ${nowLabel} ${now}`;
 
   document.getElementById("sellModeRow").hidden = ing.unit !== "g";
   document.querySelector(`input[name="sellMode"][value="${offer.bulk ? "bulk" : "pack"}"]`).checked = true;
@@ -808,6 +920,12 @@ function showPriceStep() {
   revert.textContent = revert.hidden
     ? ""
     : `Revino la inițial (${formatLei(override.base)} pentru ${formatQty(ing.packSize, ing.unit)})`;
+  updatePriceActions();
+  formStart = formValues();
+}
+
+function formValues() {
+  return [isBulkSelected(), document.getElementById("sizeInput").value, document.getElementById("priceInput").value].join("|");
 }
 
 function focusDialogField() {
@@ -821,8 +939,10 @@ function openPriceDialog(storeId, ingId) {
   const dialog = document.getElementById("priceDialog");
   if (!dialog || !ingById[ingId]) return;
   editTarget = { storeId, ingId };
-  if (getSession()) showPriceStep();
-  else showLoginStep();
+  pendingEntry = null;
+  // index.html mai vechi (din cache), fără butonul de propunere: întâi parola, ca înainte
+  if (!writeRole() && !document.getElementById("directBtn")) showLoginStep("editor");
+  else showPriceStep();
   dialog.showModal();
   focusDialogField();
 }
@@ -830,7 +950,7 @@ function openPriceDialog(storeId, ingId) {
 function loginErrorText(err) {
   const code = String(err.message);
   if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code)) {
-    return `Parolă greșită. (Utilizatorul din Firebase trebuie să fie ${EDITOR_EMAIL}.)`;
+    return `Parolă greșită. (Utilizatorul din Firebase trebuie să fie ${ACCOUNTS[loginRole].email}.)`;
   }
   if (/TOO_MANY_ATTEMPTS/.test(code)) return "Prea multe încercări. Așteaptă câteva minute.";
   if (/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED|CONFIGURATION_NOT_FOUND/.test(code)) {
@@ -850,18 +970,79 @@ function parsePrice(text) {
   return value > 0 && value < 10000 ? value : null;
 }
 
+// Citește și verifică fereastra; întoarce null dacă lipsește ceva sau renunți
+function readPriceForm(confirmQuestion) {
+  setDialogError("priceError", "");
+  const { storeId, ingId } = editTarget;
+  const ing = ingById[ingId];
+  const bulk = isBulkSelected();
+  const size = bulk ? 1000 : parseSize(document.getElementById("sizeInput").value, ing.unit);
+  if (size === null) return setDialogError("priceError", SIZE_ERRORS[ing.unit]) || null;
+  const price = parsePrice(document.getElementById("priceInput").value);
+  if (price === null) return setDialogError("priceError", "Scrie un preț valid, de ex. 12,49.") || null;
+
+  const now = editedOffer();
+  const ratio = now.price > 0 ? price / size / (now.price / now.size) : 1;
+  if (ratio > 3 || ratio < 1 / 3) {
+    const question = `Asta înseamnă ${perUnitText(price, size, ing.unit)}, față de ${perUnitText(now.price, now.size, ing.unit)} acum. ${confirmQuestion}`;
+    if (!window.confirm(question)) return null;
+  }
+  return {
+    price,
+    size,
+    bulk,
+    base: ing.prices?.[storeId] ?? null,
+    baseSize: ing.packSize,
+    at: new Date().toISOString()
+  };
+}
+
+function setPriceFormBusy(busy) {
+  document.querySelectorAll("#priceForm button").forEach((b) => (b.disabled = busy));
+}
+
+async function submitProposal(entry) {
+  const { storeId, ingId } = editTarget;
+  setPriceFormBusy(true);
+  try {
+    await sendProposal(storeId, ingId, entry);
+    document.getElementById("priceDialog").close();
+    refreshDisplayedPrices();
+  } catch (err) {
+    setDialogError(
+      "priceError",
+      err.message === "HTTP 403"
+        ? "Baza de date nu a primit propunerea (regulile din Firebase)."
+        : "Nu am putut trimite propunerea. Verifică internetul și încearcă din nou."
+    );
+  } finally {
+    setPriceFormBusy(false);
+  }
+}
+
+// Salvare directă, cu contul conectat
 async function submitPrice(entry) {
   const { storeId, ingId } = editTarget;
-  const buttons = [...document.querySelectorAll("#priceForm button")];
-  buttons.forEach((b) => (b.disabled = true));
+  const key = `${storeId}__${ingId}`;
+  const role = writeRole();
+  if (!role) {
+    pendingEntry = entry;
+    showLoginStep("editor");
+    return;
+  }
+  setPriceFormBusy(true);
   setDialogError("priceError", "");
   try {
-    await writeSharedPrice(`${storeId}__${ingId}`, entry);
+    await writeSharedPrice(key, entry, role);
+    forgetProposal(key); // prețul salvat direct înlocuiește propunerea ta
     document.getElementById("priceDialog").close();
     refreshDisplayedPrices();
   } catch (err) {
     if (err.message === "NO_SESSION") {
-      showLoginStep("Introdu din nou parola.");
+      refreshAdmin(); // dacă a expirat contul de admin, ascunde lista
+      if (writeRole()) return await submitPrice(entry);
+      pendingEntry = entry;
+      showLoginStep("editor", "Introdu din nou parola.");
     } else if (err.message === "HTTP 403") {
       setDialogError("priceError", "Baza de date a refuzat salvarea. Verifică regulile din Firestore.");
     } else if (err.message === "HTTP 404") {
@@ -870,7 +1051,7 @@ async function submitPrice(entry) {
       setDialogError("priceError", "Nu am putut salva. Verifică internetul și încearcă din nou.");
     }
   } finally {
-    buttons.forEach((b) => (b.disabled = false));
+    setPriceFormBusy(false);
   }
 }
 
@@ -893,9 +1074,23 @@ function wirePriceEditing() {
     button.disabled = true;
     setDialogError("loginError", "");
     try {
-      await signIn(password);
-      showPriceStep();
-      focusDialogField();
+      await signIn(loginRole, password);
+      if (loginRole === "admin") {
+        dialog.close();
+        refreshAdmin();
+      } else if (pendingEntry) {
+        // ai apăsat „Salvează direct”: salvăm ce ai scris, dacă n-ai închis fereastra
+        const entry = pendingEntry;
+        pendingEntry = null;
+        if (!dialog.open) return;
+        document.getElementById("loginForm").hidden = true;
+        document.getElementById("priceForm").hidden = false;
+        updatePriceActions();
+        await submitPrice(entry);
+      } else {
+        showPriceStep();
+        focusDialogField();
+      }
     } catch (err) {
       setDialogError("loginError", loginErrorText(err));
     } finally {
@@ -910,36 +1105,182 @@ function wirePriceEditing() {
 
   document.getElementById("priceForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    setDialogError("priceError", "");
-    const { storeId, ingId } = editTarget;
-    const ing = ingById[ingId];
-    const bulk = isBulkSelected();
-    const size = bulk ? 1000 : parseSize(document.getElementById("sizeInput").value, ing.unit);
-    if (size === null) return setDialogError("priceError", SIZE_ERRORS[ing.unit]);
-    const price = parsePrice(document.getElementById("priceInput").value);
-    if (price === null) return setDialogError("priceError", "Scrie un preț valid, de ex. 12,49.");
+    const connected = Boolean(writeRole());
+    const entry = readPriceForm(connected ? "Salvezi?" : "Trimiți?");
+    if (!entry) return;
+    if (connected) submitPrice(entry);
+    else submitProposal(entry);
+  });
 
-    const now = editedOffer();
-    const ratio = now.price > 0 ? price / size / (now.price / now.size) : 1;
-    if (ratio > 3 || ratio < 1 / 3) {
-      const question = `Asta înseamnă ${perUnitText(price, size, ing.unit)}, față de ${perUnitText(now.price, now.size, ing.unit)} acum. Salvezi?`;
-      if (!window.confirm(question)) return;
+  // „Salvează direct”: parola acum, apoi salvează ce ai scris (dacă ai schimbat ceva)
+  document.getElementById("directBtn")?.addEventListener("click", () => {
+    let entry = null;
+    if (formValues() !== formStart) {
+      entry = readPriceForm("Salvezi?");
+      if (!entry) return;
     }
-    submitPrice({
-      price,
-      size,
-      bulk,
-      base: ing.prices?.[storeId] ?? null,
-      baseSize: ing.packSize,
-      at: new Date().toISOString()
-    });
+    pendingEntry = entry;
+    showLoginStep("editor");
+    focusDialogField();
   });
 
   document.getElementById("revertPriceBtn").addEventListener("click", () => submitPrice(null));
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    clearSession();
+    clearSession("editor");
+    clearSession("admin");
     dialog.close();
+    refreshAdmin();
+  });
+}
+
+/* ----- Modul admin ----- */
+
+function parseProposal(doc) {
+  const f = doc.fields || {};
+  return {
+    id: String(doc.name).split("/").pop(),
+    updateTime: doc.updateTime || "",
+    ing: f.ing?.stringValue || "",
+    store: f.store?.stringValue || "",
+    price: readNumber(f.price),
+    size: readNumber(f.size),
+    bulk: f.bulk?.booleanValue === true,
+    at: f.at?.timestampValue || ""
+  };
+}
+
+function offerText(price, size, bulk, unit) {
+  return bulk ? `${formatLei(price)}/kg` : `${formatLei(price)} pentru ${formatQty(size, unit)}`;
+}
+
+function proposalHtml(p, index) {
+  const ing = appData.ingredients.find((i) => i.id === p.ing);
+  const store = appData.stores.find((s) => s.id === p.store);
+  const known = Boolean(ing && store && p.price > 0 && p.size > 0);
+  let details = `<span class="muted">Produs necunoscut în această versiune.</span>`;
+  if (known) {
+    const current = getOverride(p.store, p.ing);
+    const base = ing.prices?.[p.store] ?? null;
+    let now = "fără preț";
+    if (current) now = offerText(current.price, current.size || ing.packSize, current.bulk, ing.unit);
+    else if (base !== null) now = offerText(base, ing.packSize, false, ing.unit);
+    details = `<span class="muted">Acum: ${escapeHtml(now)}</span>
+      <span class="proposed">Propus: <strong>${escapeHtml(offerText(p.price, p.size, p.bulk, ing.unit))}</strong> · ${formatDate(p.at)}</span>`;
+  }
+  return `
+    <li class="proposal">
+      <div><strong>${escapeHtml(ing?.name || p.ing)}</strong> · ${escapeHtml(store?.name || p.store)}</div>
+      ${details}
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" data-action="reject" data-index="${index}">Respinge</button>
+        ${known ? `<button type="button" class="btn-primary" data-action="approve" data-index="${index}">Aprobă</button>` : ""}
+      </div>
+    </li>`;
+}
+
+function renderAdmin(error = "") {
+  const list = document.getElementById("adminList");
+  if (!list) return;
+  const message = document.getElementById("adminMsg");
+  document.getElementById("adminTitle").textContent =
+    error && !proposals.length ? "Propuneri" : `Propuneri (${proposals.length})`;
+  message.textContent = error || (proposals.length ? "" : "Nicio propunere de aprobat.");
+  message.hidden = !message.textContent;
+  list.innerHTML = proposals.map(proposalHtml).join("");
+}
+
+// Lista apare doar pe telefonul conectat ca admin
+async function refreshAdmin() {
+  const box = document.getElementById("adminBox");
+  const link = document.getElementById("adminLink");
+  if (!box || !link) return;
+  const connected = Boolean(getSession("admin"));
+  box.hidden = !connected;
+  link.hidden = connected;
+  if (!connected) {
+    proposals = [];
+    return;
+  }
+  try {
+    const token = await getIdToken("admin");
+    const { ok, status, data } = await requestJson(`${PROPOSALS_URL}?pageSize=100`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store"
+    });
+    if (!ok) throw new Error(`HTTP ${status}`);
+    proposals = (data.documents || []).map(parseProposal).sort((a, b) => a.at.localeCompare(b.at));
+    renderAdmin();
+  } catch (err) {
+    if (err.message === "NO_SESSION") return refreshAdmin();
+    renderAdmin(
+      err.message === "HTTP 403"
+        ? "Baza de date refuză: verifică UID-ul de admin din regulile Firebase."
+        : "Nu am putut încărca propunerile. Verifică internetul."
+    );
+  }
+}
+
+// Aprobarea salvează prețul comun, apoi șterge propunerea
+async function decideProposal(p, approve) {
+  if (approve) {
+    const ing = ingById[p.ing];
+    await writeSharedPrice(
+      `${p.store}__${p.ing}`,
+      {
+        price: p.price,
+        size: p.bulk ? 1000 : p.size,
+        bulk: p.bulk,
+        base: ing.prices?.[p.store] ?? null,
+        baseSize: ing.packSize,
+        at: p.at || new Date().toISOString()
+      },
+      "admin"
+    );
+    refreshDisplayedPrices();
+  }
+  const token = await getIdToken("admin");
+  // Dacă propunerea s-a schimbat între timp, nu o ștergem, ci reîncărcăm lista
+  const check = p.updateTime ? `?currentDocument.updateTime=${encodeURIComponent(p.updateTime)}` : "";
+  const { ok } = await requestJson(`${PROPOSALS_URL}/${encodeURIComponent(p.id)}${check}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!ok) return refreshAdmin();
+  proposals = proposals.filter((other) => other.id !== p.id);
+  renderAdmin();
+}
+
+function wireAdmin() {
+  document.getElementById("adminLink")?.addEventListener("click", () => {
+    const dialog = document.getElementById("priceDialog");
+    pendingEntry = null;
+    showLoginStep("admin");
+    dialog.showModal();
+    focusDialogField();
+  });
+
+  document.getElementById("adminLogoutBtn")?.addEventListener("click", () => {
+    clearSession("admin");
+    refreshAdmin();
+  });
+
+  document.getElementById("adminList")?.addEventListener("click", async (e) => {
+    const button = e.target.closest("button[data-action]");
+    const p = button && proposals[Number(button.dataset.index)];
+    if (!p) return;
+    const buttons = button.closest("li").querySelectorAll("button");
+    buttons.forEach((b) => (b.disabled = true));
+    try {
+      await decideProposal(p, button.dataset.action === "approve");
+    } catch (err) {
+      if (err.message === "NO_SESSION") return refreshAdmin();
+      renderAdmin(
+        err.message === "HTTP 403"
+          ? "Baza de date refuză: verifică UID-ul de admin din regulile Firebase."
+          : "Nu am reușit. Verifică internetul și încearcă din nou."
+      );
+    }
   });
 }
 
@@ -1961,7 +2302,7 @@ function renderResults(result) {
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să actualizezi prețul sau gramajul (cu parolă). Bifele, „Am deja în casă” și rețetele schimbate rămân doar pe telefonul tău.${
+      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. Bifele, „Am deja în casă” și rețetele schimbate rămân doar pe telefonul tău.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
@@ -2155,6 +2496,7 @@ async function init() {
   cuisineById = Object.fromEntries(appData.cuisines.map((c) => [c.id, c]));
 
   sharedPrices = loadCachedPrices();
+  myProposals = readStored(MINE_KEY) || {};
   applySharedPrices();
   loadMarks();
 
@@ -2162,6 +2504,7 @@ async function init() {
   populateForm(saved);
   wireControls();
   wirePriceEditing();
+  wireAdmin();
   wireShoppingMarks();
   wireRecipeSwap();
   wireBudgetInfo();
@@ -2177,14 +2520,18 @@ async function init() {
     lastSwapKey = noAltKey = "";
     budgetInfoOpen = false;
     renderResults(runPlanner(prefs));
+    refreshAdmin();
   });
 
   await syncBeforePlanning();
   if (!restoreSavedList()) renderResults(runPlanner(readFormPrefs()));
+  refreshAdmin();
 
   // Când revii în aplicație, preia prețurile schimbate între timp
   document.addEventListener("visibilitychange", async () => {
-    if (document.visibilityState === "visible" && (await syncSharedPrices())) refreshDisplayedPrices();
+    if (document.visibilityState !== "visible") return;
+    if (await syncSharedPrices()) refreshDisplayedPrices();
+    refreshAdmin();
   });
 }
 
