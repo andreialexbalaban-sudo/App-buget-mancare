@@ -396,6 +396,43 @@
 
     .big-val.accent { color: var(--accent); }
 
+    .info-btn {
+      position: relative;
+      width: 17px;
+      height: 17px;
+      margin: -4px 0 -4px 5px; /* nu împinge în jos suma de dedesubt */
+      padding: 0;
+      border: 1.5px solid var(--accent);
+      border-radius: 50%;
+      background: none;
+      color: var(--accent);
+      font: italic 700 11px/1 Georgia, serif;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+
+    /* Zonă de apăsare mai mare decât cerculețul */
+    .info-btn::after {
+      content: "";
+      position: absolute;
+      inset: -12px;
+    }
+
+    .info-btn[aria-expanded="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .budget-info {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      font-size: 12.5px;
+      text-align: left;
+    }
+
     .store-group {
       border: 1px solid var(--border);
       border-radius: 12px;

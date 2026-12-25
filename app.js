@@ -220,6 +220,8 @@ let pantry = new Set(); // produse pe care le ai deja în casă
 let dataStamp = ""; // se schimbă când se schimbă date.json
 let lastSwapKey = ""; // ultima masă schimbată: acolo arătăm totalul nou
 let noAltKey = ""; // masa pentru care nu există altă rețetă
+let budgetInfoOpen = false; // textul de la butonul „i”
+const FREE_BUDGET_MIN = 20; // de la câți lei rămași vorbim de „buget liber”
 
 async function requestJson(url, options = {}) {
   const controller = new AbortController();
@@ -1681,6 +1683,27 @@ function wireRecipeSwap() {
   });
 }
 
+// Textul de la butonul „i” de lângă „Rămas din buget”
+function budgetInfoHtml(result) {
+  // Comparăm în bani (19,999999 înseamnă 20,00). La plan incomplet, banii rămași nu sunt un buget liber:
+  // pur și simplu nu ajung pentru încă o masă
+  const free =
+    Math.round(result.remainingBudget * 100) >= FREE_BUDGET_MIN * 100 && result.coveredMeals >= result.targetMeals;
+  return free
+    ? "<strong>Buget liber:</strong> sumă rămasă intenționat pentru gustări, pofte sau mici diferențe de preț la raft."
+    : "Pot exista diferențe de preț la raft.";
+}
+
+function wireBudgetInfo() {
+  document.getElementById("results").addEventListener("click", (e) => {
+    const btn = e.target.closest(".info-btn");
+    if (!btn) return;
+    budgetInfoOpen = !budgetInfoOpen;
+    btn.setAttribute("aria-expanded", String(budgetInfoOpen));
+    document.getElementById("budgetInfo").hidden = !budgetInfoOpen;
+  });
+}
+
 function formatCoverageShort(days, extraMeals) {
   const dLabel = days === 1 ? "zi" : "zile";
   if (extraMeals > 0) {
@@ -1892,9 +1915,10 @@ function renderResults(result) {
         <div class="big-val">${formatLei(result.totalCost)}</div>
       </div>
       <div>
-        <div class="label">Rămas din buget</div>
+        <div class="label">Rămas din buget<button type="button" class="info-btn" aria-label="Informații despre suma rămasă" aria-controls="budgetInfo" aria-expanded="${budgetInfoOpen}">i</button></div>
         <div class="big-val accent">${formatLei(result.remainingBudget)}</div>
       </div>
+      <p id="budgetInfo" class="budget-info"${budgetInfoOpen ? "" : " hidden"}>${budgetInfoHtml(result)}</p>
       <div>
         <div class="label">Cost real / pers. / zi</div>
         <div class="big-val">${formatLei(result.actualCostPerPersonDay)}</div>
@@ -2121,6 +2145,7 @@ async function init() {
   wirePriceEditing();
   wireShoppingMarks();
   wireRecipeSwap();
+  wireBudgetInfo();
 
   document.getElementById("plannerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2131,6 +2156,7 @@ async function init() {
     // Plan nou în altă zi înseamnă alte cumpărături: bifele vechi se șterg
     if (cart.day && cart.day !== new Date().toDateString()) clearCart();
     lastSwapKey = noAltKey = "";
+    budgetInfoOpen = false;
     renderResults(runPlanner(prefs));
   });
 
