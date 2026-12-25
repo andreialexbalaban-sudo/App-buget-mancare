@@ -18,9 +18,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Coș & Rețete" />
+  <meta name="apple-mobile-web-app-title" content="Chibzuit" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Coș & Rețete</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>Chibzuit</title>
   <style>
     :root {
       --bg: #f4f6f5;
@@ -880,12 +882,85 @@
     }
 
     .pantry-box .shop-list { padding: 0; }
+
+    /* Ecranul de deschidere (logo animat, 1,5 s). Doar CSS: dispare și dacă app.js nu merge. */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      background: #17603f;
+      color: #fff;
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+      animation: splash-out 0.3s ease 1.2s forwards;
+    }
+
+    #splash svg {
+      width: min(260px, 66vw, 44vh);
+      height: min(260px, 66vw, 44vh);
+      overflow: visible;
+    }
+
+    .splash-name {
+      font-size: 56px;
+      font-weight: 800;
+      animation: splash-name 0.4s ease-out 0.5s both;
+    }
+
+    .splash-basket {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: splash-basket 0.3s ease-out 0.48s;
+    }
+
+    .splash-coin {
+      animation: splash-coin 0.75s ease-in 0.05s both;
+    }
+
+    @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+    @keyframes splash-name { from { opacity: 0; transform: translateY(16px); } }
+    @keyframes splash-basket { 40% { transform: scale(1.07, 0.91); } }
+    @keyframes splash-coin {
+      0% { opacity: 0; transform: translateY(-120px); }
+      15% { opacity: 1; }
+      60% { transform: translateY(0); animation-timing-function: ease-out; }
+      78% { transform: translateY(-18px); }
+      100% { transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-name, .splash-basket, .splash-coin { animation: none; }
+      #splash { animation-delay: 0.6s; }
+    }
   </style>
 </head>
 <body>
+  <!-- Ecranul de deschidere: apare la pornire și dispare singur -->
+  <div id="splash" aria-hidden="true">
+    <svg viewBox="66 66 380 380">
+      <g class="splash-basket">
+        <path d="M140 250 L190 142 M372 250 L322 142" stroke="#fff" stroke-width="30" stroke-linecap="round" fill="none" />
+        <path d="M104 262 H408 L378 396 Q372 420 348 420 H164 Q140 420 134 396 Z" fill="#fff" />
+        <rect x="86" y="236" width="340" height="46" rx="23" fill="#fff" />
+        <rect x="180" y="310" width="24" height="76" rx="12" fill="#17603f" />
+        <rect x="244" y="310" width="24" height="76" rx="12" fill="#17603f" />
+        <rect x="308" y="310" width="24" height="76" rx="12" fill="#17603f" />
+      </g>
+      <g class="splash-coin">
+        <circle cx="256" cy="156" r="58" fill="#f7c53d" />
+        <circle cx="256" cy="156" r="38" fill="none" stroke="#b98a0b" stroke-width="12" />
+      </g>
+    </svg>
+    <div class="splash-name">Chibzuit</div>
+  </div>
+
   <main class="app">
     <header>
-      <h1>Coș & Rețete</h1>
+      <h1>Chibzuit</h1>
       <p>Planificator local de cumpărături și mese în buget</p>
     </header>
 

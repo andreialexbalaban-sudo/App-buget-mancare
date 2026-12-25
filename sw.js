@@ -1,4 +1,4 @@
-const CACHE_NAME = "buget-mancare-v20";
+const CACHE_NAME = "buget-mancare-v21";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
@@ -6,7 +6,10 @@ const FILES_TO_CACHE = [
   "./date.json",
   "./manifest.json"
 ];
+// Logouri și iconițe: dacă lipsește vreuna, actualizarea tot se instalează
 const OPTIONAL_LOGOS = [
+  "./icon-192.png",
+  "./icon-512.png",
   "./logo-lidl.png.png",
   "./logo-kaufland.png.png",
   "./logo-carrefour.png.png",

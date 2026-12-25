@@ -1,6 +1,6 @@
 # App-buget-mancare
 
-# Aplicație locală de cumpărături și rețete (PWA)
+# Chibzuit — aplicație locală de cumpărături și rețete (PWA)
 
 Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gratuit pe GitHub Pages. Prețurile actualizate din aplicație sunt comune tuturor, printr-o bază de date Firebase.
 
@@ -45,7 +45,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 
 ## Fișierele proiectului
 - `README.md` — această schiță și regulile aplicației.
-- `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul și fereastra de editare a prețurilor.
+- `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul, fereastra de editare a prețurilor și ecranul de deschidere.
 - `app.js` — logica aplicației: conectează formularul, Motorul de calcul, datele, prețurile comune și afișarea.
 - `date.json` — baza de date editabilă manual:
   - **magazine:** identificator și nume
@@ -53,7 +53,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
   - **rețete:** nume, tip de bucătărie, timp de gătire, ingrediente cu gramaje, pași scurți
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
 - `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline (Service Worker).
-- `icon-192.png` / `icon-512.png` — iconițele aplicației (se adaugă la final).
+- `icon-192.png` / `icon-512.png` — iconițele aplicației (ecranul principal și fila din browser).
 
 ## Ce păstrăm pentru versiuni viitoare (în creion)
 - Comparație de preț între două magazine.
