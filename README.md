@@ -10,6 +10,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu buton de copiere, și costul total estimat în lei.
 - Permite, cu parolă, actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total și nu se numără în buget la planurile următoare).
+- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării și excluderi, care încape în buget; lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
 
 ## Arhitectura (cum circulă informația)
 

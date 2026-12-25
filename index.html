@@ -559,11 +559,29 @@
       gap: 8px;
     }
 
-    .recipe-card {
+    .recipe-slot {
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 12px;
+      padding: 11px 12px 2px;
       background: #fafcfb;
+    }
+
+    .swap-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: 12px;
+      margin-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .swap-row .link-btn {
+      padding: 9px 0;
+    }
+
+    .swap-note {
+      flex-basis: 100%;
+      margin: 0 0 9px;
     }
 
     .recipe-card summary {
