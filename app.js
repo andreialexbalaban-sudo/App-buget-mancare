@@ -185,8 +185,27 @@ function getStoreLogo(storeId) {
   const src = STORE_LOGO_FILES[storeId];
   const fallback = STORE_LOGOS[storeId] || DEFAULT_STORE_LOGO;
   if (!src) return fallback;
-  return `<span class="store-logo-wrap">${fallback}<img class="store-logo-img" src="${escapeHtml(src)}" alt="" loading="eager" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) this.previousElementSibling.style.display='none';" onerror="this.remove()" /></span>`;
+  return `<span class="store-logo-wrap">${fallback}<img class="store-logo-img" src="${escapeHtml(src)}" alt="" loading="eager" /></span>`;
 }
+
+// Logourile se tratează aici, nu cu cod scris în HTML (pe care protecția CSP îl blochează)
+document.addEventListener(
+  "load",
+  (e) => {
+    const img = e.target;
+    if (!img.classList?.contains("store-logo-img")) return;
+    img.classList.add("is-loaded");
+    if (img.previousElementSibling) img.previousElementSibling.style.display = "none";
+  },
+  true
+);
+document.addEventListener(
+  "error",
+  (e) => {
+    if (e.target.classList?.contains("store-logo-img")) e.target.remove();
+  },
+  true
+);
 
 let appData = null;
 let ingById = {};
