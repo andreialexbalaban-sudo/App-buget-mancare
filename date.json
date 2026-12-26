@@ -86,7 +86,13 @@
     { "id": "bors", "name": "Borș", "unit": "ml", "packSize": 1000, "prices": { "lidl": 3.99, "kaufland": 4.49, "carrefour": 4.49, "penny": 3.99, "mega": 3.79 }, "kcal": 3, "protein": 0.3, "fiber": 0, "tags": ["sos", "gluten"] },
     { "id": "leustean", "name": "Leuștean verde", "unit": "buc", "packSize": 1, "prices": { "lidl": 1.49, "kaufland": 1.49, "carrefour": 1.49, "penny": 1.49, "mega": 1.49 }, "kcal": 11, "protein": 1, "fiber": 1, "tags": ["legume", "verdeturi"] },
     { "id": "smantana_20", "name": "Smântână 20%", "unit": "g", "packSize": 375, "prices": { "lidl": 7.49, "kaufland": 8.49, "carrefour": 9.99, "penny": 8.49, "mega": 10.49 }, "kcal": 200, "protein": 2.8, "fiber": 0, "tags": ["lactate"] },
-    { "id": "otet", "name": "Oțet", "unit": "ml", "packSize": 1000, "prices": { "lidl": 4.99, "kaufland": 5.29, "carrefour": 5.29, "penny": 4.99, "mega": 6.99 }, "kcal": 18, "protein": 0, "fiber": 0, "tags": ["sos"] }
+    { "id": "otet", "name": "Oțet", "unit": "ml", "packSize": 1000, "prices": { "lidl": 4.99, "kaufland": 5.29, "carrefour": 5.29, "penny": 4.99, "mega": 6.99 }, "kcal": 18, "protein": 0, "fiber": 0, "tags": ["sos"] },
+    { "id": "chorizo", "name": "Chorizo (salam spaniol)", "unit": "g", "packSize": 100, "prices": { "lidl": 12.29, "kaufland": 12.49, "carrefour": 12.29, "penny": 12.49, "mega": 13.99 }, "kcal": 450, "protein": 22, "fiber": 0, "tags": ["carne", "porc"] },
+    { "id": "fasole_alba", "name": "Fasole albă (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 3.45, "kaufland": 5, "carrefour": 4.5, "penny": 4, "mega": 4.99 }, "kcal": 90, "protein": 6, "fiber": 6, "tags": ["leguminoase", "conserva"] },
+    { "id": "lapte", "name": "Lapte 3,5%", "unit": "ml", "packSize": 1000, "prices": { "lidl": 5.29, "kaufland": 5.99, "carrefour": 5.99, "penny": 5.49, "mega": 7.49 }, "kcal": 64, "protein": 3.3, "fiber": 0, "tags": ["lactate"] },
+    { "id": "zahar", "name": "Zahăr", "unit": "g", "packSize": 1000, "prices": { "lidl": 3.79, "kaufland": 4.49, "carrefour": 4.69, "penny": 4.29, "mega": 5.49 }, "kcal": 400, "protein": 0, "fiber": 0, "tags": ["indulcitor"] },
+    { "id": "scortisoara", "name": "Scorțișoară măcinată", "unit": "g", "packSize": 15, "prices": { "lidl": 2.99, "kaufland": 2.99, "carrefour": 3.29, "penny": 2.99, "mega": 3.99 }, "kcal": 247, "protein": 0, "fiber": 0, "tags": ["condimente", "scortisoara"] },
+    { "id": "chimion", "name": "Chimion măcinat", "unit": "g", "packSize": 20, "prices": { "lidl": 3.49, "kaufland": 3.99, "carrefour": 4.49, "penny": 3.99, "mega": 4.99 }, "kcal": 375, "protein": 0, "fiber": 0, "tags": ["condimente", "chimion"] }
   ],
   "recipes": [
     {
@@ -5172,6 +5178,317 @@
         "Fierbe amestecul de legume, cartofii tăiați cuburi și uleiul în 1 litru de apă cu sare, 15 minute.",
         "Adaugă roșiile cuburi și fierbe încă 10 minute, până cartofii se înmoaie.",
         "Fierbe separat borșul 2 minute, toarnă-l în ciorbă după gust și adaugă leușteanul tocat."
+      ]
+    },
+    {
+      "id": "patatas_riojana",
+      "name": "Patatas a la riojana: cartofi cu chorizo",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "cartofi", "qty": 500 },
+        { "id": "chorizo", "qty": 100 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ardei", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "ulei_masline", "qty": 10 }
+      ],
+      "steps": [
+        "Într-o oală, călește ceapa, ardeiul și usturoiul tocate în ulei de măsline, 5 minute.",
+        "Adaugă chorizo tăiat rondele, lasă-l 3 minute să-și lase grăsimea, apoi amestecă și boiaua.",
+        "Rupe cartofii în bucăți (crestezi cu cuțitul și desprinzi, ca să îngroașe sosul), pune-i în oală și toarnă apă cât să-i acopere, cu puțină sare.",
+        "Fierbe la foc mic 25 de minute, până cartofii sunt moi și zeama s-a legat; potrivește de piper."
+      ]
+    },
+    {
+      "id": "pisto_manchego_ou",
+      "name": "Pisto manchego cu ou",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ardei", "qty": 200 },
+        { "id": "dovlecel", "qty": 250 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "oua", "qty": 4 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Într-o tigaie largă, călește ceapa și usturoiul tocate în ulei de măsline, 5 minute.",
+        "Adaugă ardeiul și dovlecelul tăiate cuburi mici și gătește-le 10 minute, amestecând.",
+        "Pune roșiile din conservă, sare și piper și lasă să scadă la foc mic 15 minute.",
+        "Fă patru adâncituri, sparge ouăle, acoperă tigaia și lasă 5 minute, până albușurile se încheagă. Servește cu pâine."
+      ]
+    },
+    {
+      "id": "albondigas_sos_rosii",
+      "name": "Albóndigas: chiftele în sos de roșii",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 300 },
+        { "id": "paine", "qty": 150 },
+        { "id": "oua", "qty": 1 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Înmoaie o felie de pâine în puțină apă, stoarce-o și amestec-o cu carnea tocată, oul, usturoiul zdrobit, pătrunjelul tocat, sare și piper.",
+        "Formează chiftele mici și rumenește-le în ulei de măsline 5 minute, întorcându-le; scoate-le pe o farfurie.",
+        "În aceeași tigaie călește ceapa tocată 5 minute, apoi adaugă roșiile din conservă și un pahar de apă.",
+        "Pune chiftelele în sos, acoperă și fierbe 15 minute, până sunt gătite complet (71°C în mijloc). Servește cu restul de pâine."
+      ]
+    },
+    {
+      "id": "gambas_al_ajillo",
+      "name": "Gambas al ajillo: creveți cu usturoi",
+      "cuisine": "spaniol",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "creveti", "qty": 300 },
+        { "id": "paine", "qty": 150 },
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_masline", "qty": 40 },
+        { "id": "patrunjel", "qty": 0.5 }
+      ],
+      "steps": [
+        "Dezgheață creveții, scurge-i și tamponează-i bine cu un șervețel, ca să nu stropească.",
+        "Încălzește usturoiul tăiat felii în ulei de măsline, la foc mic, 3 minute, fără să se ardă.",
+        "Mărește focul, pune creveții cu puțină sare și gătește-i 3 minute, până devin roz și opaci.",
+        "Presară pătrunjel tocat și servește imediat, cu pâine pentru înmuiat în ulei."
+      ]
+    },
+    {
+      "id": "espinacas_garbanzos",
+      "name": "Espinacas con garbanzos: spanac cu năut",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "naut", "qty": 400 },
+        { "id": "spanac_congelat", "qty": 300 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "paine", "qty": 100 },
+        { "id": "chimion", "qty": 3 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "otet", "qty": 10 },
+        { "id": "bulion", "qty": 100 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Prăjește în ulei de măsline usturoiul feliat și o felie de pâine, 3 minute; scoate-le și zdrobește-le cu chimionul și oțetul.",
+        "În aceeași tigaie pune boiaua și imediat roșiile din conservă; gătește 3 minute.",
+        "Adaugă spanacul congelat și lasă-l 8 minute, până se dezgheață și scade apa.",
+        "Pune năutul scurs, pasta de pâine cu usturoi și jumătate de pahar de apă și fierbe încet 10 minute. Potrivește de sare și servește cu restul de pâine."
+      ]
+    },
+    {
+      "id": "pollo_al_ajillo",
+      "name": "Pollo al ajillo: pui cu usturoi și cartofi",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "usturoi", "qty": 30 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "patrunjel", "qty": 0.5 }
+      ],
+      "steps": [
+        "Sărează și piperează pulpele de pui. Prăjește cățeii de usturoi, striviți în coajă, în ulei de măsline 3 minute, apoi scoate-i.",
+        "Rumenește puiul în același ulei, 10 minute, pe toate părțile.",
+        "Pune usturoiul la loc, adaugă cartofii tăiați felii subțiri, 150 ml apă, sare și cimbru, acoperă și gătește 25 de minute, până puiul ajunge la 74°C lângă os și cartofii sunt moi.",
+        "Descoperă, mai lasă 5 minute să scadă sosul și presară pătrunjel tocat."
+      ]
+    },
+    {
+      "id": "fabada_chorizo",
+      "name": "Fabada simplificată: fasole albă cu chorizo",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "fasole_alba", "qty": 800 },
+        { "id": "chorizo", "qty": 100 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_masline", "qty": 10 },
+        { "id": "paine", "qty": 80 }
+      ],
+      "steps": [
+        "Într-o oală, călește ceapa și usturoiul tocate în ulei de măsline, 5 minute.",
+        "Adaugă chorizo tăiat rondele și boiaua și amestecă 2 minute.",
+        "Pune fasolea albă scursă și 250 ml apă și fierbe foarte încet 20 de minute; strivește câteva boabe, ca să se îngroașe.",
+        "Potrivește de sare și piper, lasă 10 minute să se odihnească și servește cu pâine."
+      ]
+    },
+    {
+      "id": "huevos_flamenca",
+      "name": "Huevos a la flamenca: ouă cu chorizo și mazăre",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "cartofi", "qty": 300 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ardei", "qty": 100 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "bulion", "qty": 300 },
+        { "id": "mazare", "qty": 100 },
+        { "id": "chorizo", "qty": 60 },
+        { "id": "oua", "qty": 4 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Taie cartofii cuburi mici și prăjește-i în ulei de măsline 12 minute, până se rumenesc; scoate-i.",
+        "În aceeași tigaie călește ceapa, ardeiul și usturoiul tocate 5 minute, apoi adaugă roșiile din conservă și mazărea și lasă 8 minute.",
+        "Amestecă în sos cartofii, fă patru adâncituri, sparge ouăle și așază pe deasupra felii de chorizo.",
+        "Acoperă și gătește 6 minute, până albușurile se încheagă."
+      ]
+    },
+    {
+      "id": "arroz_cubana",
+      "name": "Arroz a la cubana: orez cu sos de roșii și ou",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "orez_risotto", "qty": 160 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "zahar", "qty": 5 },
+        { "id": "oua", "qty": 4 }
+      ],
+      "steps": [
+        "Călește ceapa și usturoiul tocate în jumătate din uleiul de măsline, 5 minute.",
+        "Adaugă roșiile din conservă, sare și zahărul și lasă sosul să scadă 15 minute.",
+        "Fierbe orezul în apă cu puțină sare, 15–18 minute, și scurge-l.",
+        "Prăjește ouăle ochiuri în restul de ulei. Pune orezul în farfurie, sosul deasupra și ouăle alături."
+      ]
+    },
+    {
+      "id": "carne_con_tomate",
+      "name": "Carne con tomate: porc în sos de roșii",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "muschi_porc", "qty": 300 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ardei", "qty": 100 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "oregano", "qty": 1 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Taie mușchiulețul de porc cuburi, sărează și piperează, apoi rumenește-l în ulei de măsline 5 minute și scoate-l.",
+        "În același ulei călește ceapa, ardeiul și usturoiul tocate, 6 minute.",
+        "Adaugă roșiile din conservă și oregano și lasă sosul să scadă 10 minute.",
+        "Pune carnea la loc, acoperă și gătește la foc mic 20 de minute, până e fragedă și pătrunsă (cel puțin 63°C în mijloc). Servește cu pâine."
+      ]
+    },
+    {
+      "id": "torrijas",
+      "name": "Torrijas: pâine cu lapte și scorțișoară",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "lapte", "qty": 200 },
+        { "id": "zahar", "qty": 30 },
+        { "id": "scortisoara", "qty": 2 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ulei_fs", "qty": 30 }
+      ],
+      "steps": [
+        "Încălzește laptele cu jumătate din zahăr și jumătate din scorțișoară 3 minute, fără să fiarbă, apoi lasă-l să se răcorească.",
+        "Înmoaie feliile de pâine în lapte și lasă-le 5 minute.",
+        "Bate ouăle, trece feliile prin ou și prăjește-le în ulei încins, 2 minute pe fiecare parte.",
+        "Scurge-le pe un șervețel și presară restul de zahăr amestecat cu restul de scorțișoară."
+      ]
+    },
+    {
+      "id": "arroz_con_leche",
+      "name": "Arroz con leche: orez cu lapte",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 55,
+      "ingredients": [
+        { "id": "orez_risotto", "qty": 80 },
+        { "id": "lapte", "qty": 700 },
+        { "id": "zahar", "qty": 30 },
+        { "id": "scortisoara", "qty": 2 },
+        { "id": "lamaie", "qty": 0.5 }
+      ],
+      "steps": [
+        "Fierbe orezul cu un pahar de apă, un praf de sare și coaja de lămâie, la foc mic, 10 minute, până se absoarbe apa.",
+        "Adaugă laptele treptat și fierbe încet 35 de minute, amestecând des, până devine cremos.",
+        "Pune zahărul, mai lasă 5 minute și scoate coaja de lămâie.",
+        "Toarnă în boluri și presară scorțișoară. Se mănâncă cald sau rece, deci îl poți face de cu seară."
+      ]
+    },
+    {
+      "id": "revuelto_ciuperci",
+      "name": "Revuelto de champiñones: ouă cu ciuperci",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "ciuperci", "qty": 250 },
+        { "id": "oua", "qty": 4 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "ulei_masline", "qty": 10 },
+        { "id": "paine", "qty": 80 }
+      ],
+      "steps": [
+        "Taie ciupercile felii și usturoiul mărunt și călește-le în ulei de măsline 6 minute, până scade zeama.",
+        "Bate ouăle cu sare și piper și toarnă-le peste ciuperci.",
+        "Amestecă la foc mic 2 minute, până ouăle se încheagă, dar rămân moi.",
+        "Presară pătrunjel tocat și servește cu pâine prăjită."
       ]
     }
   ]
