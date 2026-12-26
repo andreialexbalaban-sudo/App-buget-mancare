@@ -81,7 +81,12 @@
     { "id": "patrunjel", "name": "Pătrunjel verde", "unit": "buc", "packSize": 1, "prices": { "lidl": 1.49, "kaufland": 1.49, "carrefour": 1.49, "penny": 1.49, "mega": 1.49 }, "kcal": 11, "protein": 1, "fiber": 1, "tags": ["legume", "verdeturi"] },
     { "id": "spanac_congelat", "name": "Spanac congelat", "unit": "g", "packSize": 450, "prices": { "lidl": 10.29, "kaufland": 10.29, "carrefour": 10.29, "penny": 10.29, "mega": 10.29 }, "kcal": 28, "protein": 3, "fiber": 2, "tags": ["legume", "congelate"] },
     { "id": "legume_congelate", "name": "Amestec de legume congelate", "unit": "g", "packSize": 450, "prices": { "lidl": 12.59, "kaufland": 12.59, "carrefour": 12.59, "penny": 12.59, "mega": 12.59 }, "kcal": 35, "protein": 2, "fiber": 3, "tags": ["legume", "congelate"] },
-    { "id": "creveti", "name": "Creveți congelați", "unit": "g", "packSize": 200, "prices": { "lidl": 17.79, "kaufland": 17.79, "carrefour": 17.79, "penny": 17.79, "mega": 17.79 }, "kcal": 85, "protein": 18, "fiber": 0, "tags": ["peste", "congelate", "fructe de mare", "crustacee", "crevete"] }
+    { "id": "creveti", "name": "Creveți congelați", "unit": "g", "packSize": 200, "prices": { "lidl": 17.79, "kaufland": 17.79, "carrefour": 17.79, "penny": 17.79, "mega": 17.79 }, "kcal": 85, "protein": 18, "fiber": 0, "tags": ["peste", "congelate", "fructe de mare", "crustacee", "crevete"] },
+    { "id": "legume_ciorba", "name": "Amestec de legume pentru ciorbă (congelat)", "unit": "g", "packSize": 450, "prices": { "lidl": 4.49, "kaufland": 4.49, "carrefour": 3.55, "penny": 3.55, "mega": 5.29 }, "kcal": 35, "protein": 1.5, "fiber": 3, "tags": ["legume", "congelate", "morcov", "ceapa", "pastarnac", "patrunjel", "telina", "ardei"], "category": "congelate" },
+    { "id": "bors", "name": "Borș", "unit": "ml", "packSize": 1000, "prices": { "lidl": 3.99, "kaufland": 4.49, "carrefour": 4.49, "penny": 3.99, "mega": 3.79 }, "kcal": 3, "protein": 0.3, "fiber": 0, "tags": ["sos", "gluten"] },
+    { "id": "leustean", "name": "Leuștean verde", "unit": "buc", "packSize": 1, "prices": { "lidl": 1.49, "kaufland": 1.49, "carrefour": 1.49, "penny": 1.49, "mega": 1.49 }, "kcal": 11, "protein": 1, "fiber": 1, "tags": ["legume", "verdeturi"] },
+    { "id": "smantana_20", "name": "Smântână 20%", "unit": "g", "packSize": 375, "prices": { "lidl": 7.49, "kaufland": 8.49, "carrefour": 9.99, "penny": 8.49, "mega": 10.49 }, "kcal": 200, "protein": 2.8, "fiber": 0, "tags": ["lactate"] },
+    { "id": "otet", "name": "Oțet", "unit": "ml", "packSize": 1000, "prices": { "lidl": 4.99, "kaufland": 5.29, "carrefour": 5.29, "penny": 4.99, "mega": 6.99 }, "kcal": 18, "protein": 0, "fiber": 0, "tags": ["sos"] }
   ],
   "recipes": [
     {
@@ -5072,6 +5077,101 @@
         "Taie merele în felii groase și pune-le într-o tavă cu untul.",
         "Coace merele la 180°C, 15 minute, până se înmoaie.",
         "Servește cu iaurtul și ovăzul pus deasupra."
+      ]
+    },
+    {
+      "id": "ciorba_perisoare",
+      "name": "Ciorbă de perișoare",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 250 },
+        { "id": "orez", "qty": 25 },
+        { "id": "oua", "qty": 1 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "legume_ciorba", "qty": 250 },
+        { "id": "bulion", "qty": 150 },
+        { "id": "bors", "qty": 300 },
+        { "id": "leustean", "qty": 0.5 }
+      ],
+      "steps": [
+        "Amestecă carnea tocată cu orezul spălat, oul, ceapa tocată mărunt, sare și piper și formează perișoare cât o nucă.",
+        "Fierbe amestecul de legume și roșiile cuburi în 1 litru de apă cu sare, 15 minute.",
+        "Pune perișoarele în zeama care clocotește ușor și fierbe-le 25 de minute, la foc mic, până nu mai sunt roz la mijloc (71°C).",
+        "Fierbe separat borșul 2 minute, toarnă-l în ciorbă după gust și adaugă leușteanul tocat."
+      ]
+    },
+    {
+      "id": "ciorba_pui_grec",
+      "name": "Ciorbă de pui a la grec",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 350 },
+        { "id": "legume_ciorba", "qty": 250 },
+        { "id": "orez", "qty": 40 },
+        { "id": "oua", "qty": 1 },
+        { "id": "smantana_20", "qty": 100 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "patrunjel", "qty": 0.5 }
+      ],
+      "steps": [
+        "Pune pulpele în 1,2 litri de apă rece cu sare, adu la fiert, ia spuma și fierbe 20 de minute.",
+        "Adaugă amestecul de legume și orezul spălat și fierbe încă 20 de minute, până carnea nu mai e deloc roz lângă os (74°C).",
+        "Scoate pulpele, desfă carnea de pe os, fără piele, și pune-o înapoi în oală.",
+        "Bate gălbenușul cu smântâna și zeama de lămâie, adaugă treptat 2 polonice de zeamă fierbinte și toarnă totul în oală.",
+        "Mai ține 5 minute la foc mic, fără să clocotească, apoi presară pătrunjelul."
+      ]
+    },
+    {
+      "id": "ciorba_radauteana",
+      "name": "Ciorbă rădăuțeană",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 300 },
+        { "id": "legume_ciorba", "qty": 250 },
+        { "id": "oua", "qty": 1 },
+        { "id": "smantana_20", "qty": 100 },
+        { "id": "usturoi", "qty": 15 },
+        { "id": "otet", "qty": 20 }
+      ],
+      "steps": [
+        "Pune pieptul de pui și amestecul de legume în 1,2 litri de apă rece cu sare, adu la fiert, ia spuma și fierbe 30 de minute, până carnea nu mai e deloc roz în mijloc (74°C).",
+        "Scoate carnea, taie-o fâșii subțiri și pune-o înapoi în oală.",
+        "Bate gălbenușul cu smântâna, adaugă treptat 2 polonice de zeamă fierbinte, toarnă totul în oală și mai ține 5 minute la foc mic, fără să clocotească.",
+        "La final adaugă usturoiul pisat și oțetul, după gust."
+      ]
+    },
+    {
+      "id": "ciorba_legume",
+      "name": "Ciorbă de legume",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "legume_ciorba", "qty": 350 },
+        { "id": "cartofi", "qty": 200 },
+        { "id": "bulion", "qty": 150 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "bors", "qty": 300 },
+        { "id": "leustean", "qty": 0.5 }
+      ],
+      "steps": [
+        "Fierbe amestecul de legume, cartofii tăiați cuburi și uleiul în 1 litru de apă cu sare, 15 minute.",
+        "Adaugă roșiile cuburi și fierbe încă 10 minute, până cartofii se înmoaie.",
+        "Fierbe separat borșul 2 minute, toarnă-l în ciorbă după gust și adaugă leușteanul tocat."
       ]
     }
   ]
