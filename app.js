@@ -1644,6 +1644,14 @@ function chooseSlotCandidate(pool, ctx) {
   return bestCand ? { cand: bestCand, step: bestStep } : null;
 }
 
+// La prânz și cină nu intră rețete de mic dejun, nici când banii sunt puțini
+// (doar dacă filtrele nu lasă niciun fel principal)
+function allowedFor(mealType, candidates) {
+  if (mealType !== "principal") return candidates;
+  const mains = candidates.filter((c) => (c.mealType || "principal") === "principal");
+  return mains.length ? mains : candidates;
+}
+
 function buildPlanSlots({
   budget,
   people,
@@ -1694,14 +1702,15 @@ function buildPlanSlots({
     const typedUnderCap = candidates.filter(
       (c) => (c.mealType || "principal") === def.mealType && (usageCount[c.id] || 0) < maxRepeats
     );
-    const anyUnderCap = candidates.filter((c) => (usageCount[c.id] || 0) < maxRepeats);
+    const allowed = allowedFor(def.mealType, candidates);
+    const anyUnderCap = allowed.filter((c) => (usageCount[c.id] || 0) < maxRepeats);
     const typedAny = candidates.filter((c) => (c.mealType || "principal") === def.mealType);
 
     const pick =
       (typedUnderCap.length && chooseSlotCandidate(typedUnderCap, ctx)) ||
       (anyUnderCap.length && chooseSlotCandidate(anyUnderCap, ctx)) ||
       (typedAny.length && chooseSlotCandidate(typedAny, ctx)) ||
-      chooseSlotCandidate(candidates, ctx);
+      chooseSlotCandidate(allowed, ctx);
 
     if (!pick) break;
 
@@ -1880,11 +1889,17 @@ function runPlanner(prefs) {
   });
 
   if (!plan.selectedSlots.length) {
+    // Doar rețetele care pot fi prima masă, ca suma anunțată să nu contrazică mesajul
+    const eligible = allowedFor(getSlotDefinitions(mealsPerDay)[0].mealType, candidates);
     const minCost = Math.min(
-      ...candidates.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost)
+      ...eligible.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost)
     );
+    const hint = ["romanesc", "rapid", "mediteranean"].every((id) => prefs.cuisines.includes(id))
+      ? "Mărește bugetul."
+      : "Mărește bugetul sau încearcă să bifezi și bucătăriile Românesc / Rapid / Mediteranean.";
     return {
-      emptyReason: `Bugetul de ${formatLei(budget)} nu acoperă nici măcar o masă completă pentru ${people} ${people === 1 ? "persoană" : "persoane"} (pachete întregi). Cea mai ieftină opțiune din bucătăriile bifate costă estimativ ${formatLei(minCost)}. Încearcă să bifezi și bucătăriile Românesc / Rapid / Mediteranean.`
+      tooSmall: true,
+      emptyReason: `${formatLei(budget)} nu ajung nici pentru o masă completă (${countWord(people, "persoană", "persoane")}, pachete întregi). Cea mai ieftină opțiune din bucătăriile bifate costă estimativ ${formatLei(minCost)}. ${hint}`
     };
   }
 
@@ -2084,12 +2099,33 @@ function wireBudgetInfo() {
   });
 }
 
+// „3 zile”, dar „30 de zile”: de la 20 în sus se pune „de”
+function countWord(n, one, many) {
+  if (n === 1) return `1 ${one}`;
+  return `${n}${n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? " de" : ""} ${many}`;
+}
+
+function tooSmallHtml(text) {
+  return `<div class="card notice too-small"><strong>Buget prea mic</strong><p>${escapeHtml(text)}</p></div>`;
+}
+
+// Sub jumătate din mese nu mai e o mică lipsă: spunem sus că bugetul e prea mic (lista rămâne dedesubt)
+function tooSmallText(result) {
+  if (result.coveredMeals * 2 >= result.targetMeals) return "";
+  const coverage = formatCoverageShort(result.coveredDays, result.coveredExtraMeals);
+  const people = countWord(result.people, "persoană", "persoane");
+  const advice = result.days === 1 ? "Mărește bugetul." : "Mărește bugetul sau micșorează numărul de zile.";
+  return `${formatLei(result.budget)} ajung doar pentru ${coverage} ${askedText(result.days)} (${people}). ${advice}`;
+}
+
+function askedText(days) {
+  return days === 1 ? "din ziua cerută" : `din cele ${countWord(days, "zi", "zile")} cerute`;
+}
+
 function formatCoverageShort(days, extraMeals) {
-  const dLabel = days === 1 ? "zi" : "zile";
-  if (extraMeals > 0) {
-    return `${days} ${dLabel} + ${extraMeals} ${extraMeals === 1 ? "masă" : "mese"}`;
-  }
-  return `${days} ${dLabel}`;
+  const meals = extraMeals > 0 ? countWord(extraMeals, "masă", "mese") : "";
+  if (!days && meals) return meals; // fără „0 zile + 1 masă”
+  return [countWord(days, "zi", "zile"), meals].filter(Boolean).join(" + ");
 }
 
 function renderResults(result) {
@@ -2103,7 +2139,9 @@ function renderResults(result) {
     return;
   }
   if (result.emptyReason) {
-    container.innerHTML = `<div class="card notice">${escapeHtml(result.emptyReason)}</div>`;
+    container.innerHTML = result.tooSmall
+      ? tooSmallHtml(result.emptyReason)
+      : `<div class="card notice">${escapeHtml(result.emptyReason)}</div>`;
     return;
   }
 
@@ -2257,8 +2295,9 @@ function renderResults(result) {
     )
     .join("");
 
-  const shortfallHtml = isShort
-    ? `<div class="shortfall-note">Atenție: cu bugetul și filtrele curente acoperi <strong>${escapeHtml(formatCoverageShort(result.coveredDays, result.coveredExtraMeals))}</strong> (${result.coveredMeals}/${result.targetMeals} mese) din cele ${result.days} zile cerute.</div>`
+  const tooSmall = tooSmallText(result);
+  const shortfallHtml = isShort && !tooSmall
+    ? `<div class="shortfall-note">Atenție: cu bugetul și filtrele curente acoperi <strong>${escapeHtml(formatCoverageShort(result.coveredDays, result.coveredExtraMeals))}</strong> (${result.coveredMeals}/${result.targetMeals} mese) ${askedText(result.days)}.</div>`
     : "";
 
   const overBudget = result.totalCost - result.budget;
@@ -2273,6 +2312,7 @@ function renderResults(result) {
       : "Aport estimat pe mesele planificate.";
 
   container.innerHTML = `
+    ${tooSmall ? tooSmallHtml(tooSmall) : ""}
     <div class="card mode-card ${meta.cls}">
       <div class="mode-head">
         <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
