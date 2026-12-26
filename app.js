@@ -104,6 +104,8 @@ const CATEGORY_BY_ID = {
   // Congelate
   mazare: "congelate",
   fructe_padure: "congelate",
+  spanac_congelat: "congelate",
+  legume_congelate: "congelate",
   // Panificație
   paine: "panificatie",
   lipie: "panificatie",
@@ -1602,7 +1604,7 @@ function chooseSlotCandidate(pool, ctx) {
       } else if (mode === "mediu") {
         repeatFactor = timesUsed === 1 ? 0.65 : 0.42;
       } else {
-        repeatFactor = timesUsed === 1 ? 0.25 : 0.05;
+        repeatFactor = 0.25;
       }
     }
 
@@ -1672,7 +1674,7 @@ function buildPlanSlots({
       ? Math.max(3, Math.ceil(targetMeals / 3))
       : mode === "mediu"
       ? Math.max(2, Math.ceil(targetMeals / 4))
-      : 2);
+      : 1);
 
   let currentCounts = {};
   let currentCost = 0;
@@ -1706,7 +1708,16 @@ function buildPlanSlots({
     const anyUnderCap = allowed.filter((c) => (usageCount[c.id] || 0) < maxRepeats);
     const typedAny = candidates.filter((c) => (c.mealType || "principal") === def.mealType);
 
+    // Confort: o rețetă nu se repetă până nu s-au folosit toate celelalte de același fel
+    let leastUsed = [];
+    if (mode === "complet") {
+      const base = typedAny.length ? typedAny : allowed;
+      const minUse = Math.min(...base.map((c) => usageCount[c.id] || 0));
+      leastUsed = base.filter((c) => (usageCount[c.id] || 0) === minUse);
+    }
+
     const pick =
+      (leastUsed.length && chooseSlotCandidate(leastUsed, ctx)) ||
       (typedUnderCap.length && chooseSlotCandidate(typedUnderCap, ctx)) ||
       (anyUnderCap.length && chooseSlotCandidate(anyUnderCap, ctx)) ||
       (typedAny.length && chooseSlotCandidate(typedAny, ctx)) ||

@@ -81,7 +81,7 @@
     { "id": "patrunjel", "name": "Pătrunjel verde", "unit": "buc", "packSize": 1, "prices": { "lidl": 1.49, "kaufland": 1.49, "carrefour": 1.49, "penny": 1.49, "mega": 1.49 }, "kcal": 11, "protein": 1, "fiber": 1, "tags": ["legume", "verdeturi"] },
     { "id": "spanac_congelat", "name": "Spanac congelat", "unit": "g", "packSize": 450, "prices": { "lidl": 10.29, "kaufland": 10.29, "carrefour": 10.29, "penny": 10.29, "mega": 10.29 }, "kcal": 28, "protein": 3, "fiber": 2, "tags": ["legume", "congelate"] },
     { "id": "legume_congelate", "name": "Amestec de legume congelate", "unit": "g", "packSize": 450, "prices": { "lidl": 12.59, "kaufland": 12.59, "carrefour": 12.59, "penny": 12.59, "mega": 12.59 }, "kcal": 35, "protein": 2, "fiber": 3, "tags": ["legume", "congelate"] },
-    { "id": "creveti", "name": "Creveți congelați", "unit": "g", "packSize": 200, "prices": { "lidl": 17.79, "kaufland": 17.79, "carrefour": 17.79, "penny": 17.79, "mega": 17.79 }, "kcal": 85, "protein": 18, "fiber": 0, "tags": ["peste", "congelate"] }
+    { "id": "creveti", "name": "Creveți congelați", "unit": "g", "packSize": 200, "prices": { "lidl": 17.79, "kaufland": 17.79, "carrefour": 17.79, "penny": 17.79, "mega": 17.79 }, "kcal": 85, "protein": 18, "fiber": 0, "tags": ["peste", "congelate", "fructe de mare", "crustacee", "crevete"] }
   ],
   "recipes": [
     {
@@ -395,7 +395,7 @@
       ],
       "steps": [
         "Fierbe cartofii cuburi 15 minute în apă cu sare.",
-        "Trage la tigaie în ulei de floarea-soarelui feliile de mușchiuleț cu ceapa, ciupercile, usturoiul, sare, piper și cimbru până se rumenesc."
+        "Trage la tigaie în ulei de floarea-soarelui feliile de mușchiuleț cu ceapa, ciupercile, usturoiul, sare, piper și cimbru, 8–10 minute, până se rumenesc și carnea e pătrunsă."
       ]
     },
     {
@@ -458,7 +458,7 @@
         { "id": "busuioc_uscat", "qty": 3 }
       ],
       "steps": [
-        "Rumenește pieptul de pui în ulei de măsline cu usturoi, sare, piper și busuioc uscat.",
+        "Rumenește pieptul de pui în ulei de măsline cu usturoi, sare, piper și busuioc uscat, 6–7 minute pe fiecare parte, la foc mediu, până nu mai e deloc roz în mijloc (74°C).",
         "Pune deasupra felii de roșii și mozzarella și acoperă 3–4 minute până se topește brânza."
       ]
     },
@@ -569,7 +569,7 @@
       ],
       "steps": [
         "Amestecă iaurtul cu castravetele ras și stors, jumătate din usturoi, sare și zeamă de lămâie (tzatziki).",
-        "Rumenește cuburile de pui în ulei de floarea-soarelui cu restul de usturoi, oregano uscat, sare și piper, apoi servește-le cu lipie caldă și sos tzatziki."
+        "Rumenește cuburile de pui în ulei de floarea-soarelui cu restul de usturoi, oregano uscat, sare și piper, 8–10 minute, până nu mai sunt deloc roz în mijloc (74°C), apoi servește-le cu lipie caldă și sos tzatziki."
       ]
     },
     {
@@ -593,7 +593,7 @@
         { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Fierbe orezul în apă cu sare și rumenește puiul în ulei de floarea-soarelui cu boia dulce, sare, piper și usturoi.",
+        "Fierbe orezul în apă cu sare și rumenește puiul tăiat cuburi în ulei de floarea-soarelui cu boia dulce, sare, piper și usturoi, 8–10 minute, până nu mai e deloc roz în mijloc (74°C).",
         "Asamblează bolurile cu orez, pui, năut scurs, roșii, castravete și un sos rapid de iaurt cu zeamă de lămâie și sare."
       ]
     },
@@ -660,7 +660,7 @@
         { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Rumenește pulpele dezosate și tăiate fâșii în ulei de floarea-soarelui cu boia dulce, sare, piper și usturoi.",
+        "Rumenește pulpele dezosate și tăiate fâșii în ulei de floarea-soarelui cu boia dulce, sare, piper și usturoi, 10–12 minute, până nu mai sunt deloc roz în mijloc (74°C).",
         "Umple lipiile cu pui, ceapă subțire, roșii, castravete și sos de iaurt."
       ]
     },
@@ -817,7 +817,7 @@
         { "id": "boia_dulce", "qty": 5 }
       ],
       "steps": [
-        "Gătește fâșiile de pui în ulei de floarea-soarelui cu boia dulce, sare și piper, apoi amestecă fasolea și porumbul scurse 3 minute în tigaie.",
+        "Gătește fâșiile de pui în ulei de floarea-soarelui cu boia dulce, sare și piper, 6–8 minute, până nu mai sunt deloc roz în mijloc (74°C), apoi amestecă fasolea și porumbul scurse 3 minute în tigaie.",
         "Pasează avocado cu zeamă de lămâie și sare și asamblează lipiile calde cu roșii cuburi."
       ]
     },
@@ -841,7 +841,7 @@
       ],
       "steps": [
         "Amestecă cartofii tăiați bastonașe cu ulei de floarea-soarelui, sare și piper și coace-i la 200°C timp de 25 de minute.",
-        "Rumenește carnea de vită cu sare și piper în tigaia încălzită (își lasă grăsime proprie) și servește totul în bol peste salată, roșii, castravete, ceapă și muștar."
+        "Rumenește carnea de vită cu sare și piper în tigaia încălzită (își lasă grăsime proprie), 8–10 minute, sfărâmând-o, până nu mai e deloc roz (71°C), și servește totul în bol peste salată, roșii, castravete, ceapă și muștar."
       ]
     },
     {
@@ -863,7 +863,7 @@
       ],
       "steps": [
         "Toacă fin varza și rade morcovul; amestecă-le cu iaurtul grecesc, muștarul, sare și piper.",
-        "Rumenește pieptul de pui fâșii în ulei de floarea-soarelui cu sare și piper și rulează-l în lipii alături de salata coleslaw."
+        "Rumenește pieptul de pui fâșii în ulei de floarea-soarelui cu sare și piper, 6–8 minute, până nu mai e deloc roz în mijloc (74°C), apoi rulează-l în lipii alături de salata coleslaw."
       ]
     },
     {
@@ -4960,7 +4960,7 @@
       "steps": [
         "Amestecă iaurtul cu usturoiul tocat, oregano, sucul de lămâie, sare și piper.",
         "Unge carnea cu amestecul și las-o la rece 20 de minute.",
-        "Pune carnea într-o tavă și coace-o la cuptor 25 de minute, până se rumenește. Stropește cu ulei înainte de servire."
+        "Pune carnea într-o tavă și coace-o la 200°C, 25 de minute, până se rumenește și nu mai e deloc roz în mijloc (74°C). Stropește cu ulei înainte de servire."
       ]
     },
     {
@@ -5049,7 +5049,7 @@
         { "id": "usturoi", "qty": 5 }
       ],
       "steps": [
-        "Taie cartofii cubuleț, amestecă-i cu ulei, usturoi, sare și piper și coace-i 15 minute.",
+        "Taie cartofii cubuleț, amestecă-i cu ulei, usturoi, sare și piper și coace-i 15 minute la 200°C.",
         "Așază somonul peste cartofi, stropește cu sucul de lămâie și oregano.",
         "Coace totul încă 20 de minute, până somonul se desface ușor cu furculița."
       ]
@@ -5070,7 +5070,7 @@
       ],
       "steps": [
         "Taie merele în felii groase și pune-le într-o tavă cu untul.",
-        "Coace merele 15 minute, până se înmoaie.",
+        "Coace merele la 180°C, 15 minute, până se înmoaie.",
         "Servește cu iaurtul și ovăzul pus deasupra."
       ]
     }
