@@ -76,7 +76,12 @@
     { "id": "boia_dulce", "name": "Boia dulce", "unit": "g", "packSize": 50, "prices": { "lidl": 1.3, "kaufland": 3.8, "carrefour": 4.2, "penny": 3.5, "mega": 5 }, "kcal": 282, "protein": 0, "fiber": 0, "tags": ["condimente", "boia"] },
     { "id": "oregano", "name": "Oregano uscat", "unit": "g", "packSize": 20, "prices": { "lidl": 3, "kaufland": 2.9, "carrefour": 3.5, "penny": 3, "mega": 4.5 }, "kcal": 265, "protein": 0, "fiber": 0, "tags": ["condimente", "oregano"] },
     { "id": "busuioc_uscat", "name": "Busuioc uscat", "unit": "g", "packSize": 20, "prices": { "lidl": 1.1, "kaufland": 3.2, "carrefour": 3.5, "penny": 3, "mega": 4.5 }, "kcal": 233, "protein": 0, "fiber": 0, "tags": ["condimente", "busuioc"] },
-    { "id": "curry", "name": "Pudră de curry", "unit": "g", "packSize": 30, "prices": { "lidl": 1.49, "kaufland": 4.2, "carrefour": 4.9, "penny": 4.5, "mega": 6 }, "kcal": 325, "protein": 0, "fiber": 0, "tags": ["condimente", "curry"] }
+    { "id": "curry", "name": "Pudră de curry", "unit": "g", "packSize": 30, "prices": { "lidl": 1.49, "kaufland": 4.2, "carrefour": 4.9, "penny": 4.5, "mega": 6 }, "kcal": 325, "protein": 0, "fiber": 0, "tags": ["condimente", "curry"] },
+    { "id": "unt", "name": "Unt de masă 65%", "unit": "g", "packSize": 200, "prices": { "lidl": 5.49, "kaufland": 5.49, "carrefour": 5.49, "penny": 5.49, "mega": 5.49 }, "kcal": 740, "protein": 1, "fiber": 0, "tags": ["lactate", "unt"] },
+    { "id": "patrunjel", "name": "Pătrunjel verde", "unit": "buc", "packSize": 1, "prices": { "lidl": 1.49, "kaufland": 1.49, "carrefour": 1.49, "penny": 1.49, "mega": 1.49 }, "kcal": 11, "protein": 1, "fiber": 1, "tags": ["legume", "verdeturi"] },
+    { "id": "spanac_congelat", "name": "Spanac congelat", "unit": "g", "packSize": 450, "prices": { "lidl": 10.29, "kaufland": 10.29, "carrefour": 10.29, "penny": 10.29, "mega": 10.29 }, "kcal": 28, "protein": 3, "fiber": 2, "tags": ["legume", "congelate"] },
+    { "id": "legume_congelate", "name": "Amestec de legume congelate", "unit": "g", "packSize": 450, "prices": { "lidl": 12.59, "kaufland": 12.59, "carrefour": 12.59, "penny": 12.59, "mega": 12.59 }, "kcal": 35, "protein": 2, "fiber": 3, "tags": ["legume", "congelate"] },
+    { "id": "creveti", "name": "Creveți congelați", "unit": "g", "packSize": 200, "prices": { "lidl": 17.79, "kaufland": 17.79, "carrefour": 17.79, "penny": 17.79, "mega": 17.79 }, "kcal": 85, "protein": 18, "fiber": 0, "tags": ["peste", "congelate"] }
   ],
   "recipes": [
     {
@@ -2531,6 +2536,2409 @@
         "Scurge fasolea și porumbul și pune-le într-un bol.",
         "Taie roșiile, avocado și ceapa și adaugă-le, cu zeama de lămâie, uleiul de măsline, sare și piper.",
         "Servește cu pâine."
+      ]
+    },
+    {
+      "id": "fasole_orez_morcov",
+      "name": "Fasole cu orez și morcov",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "orez", "qty": 150 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "steps": [
+        "Fierbe orezul cu sare, 15 minute.",
+        "Călește ceapa și morcovul rondele în ulei de floarea-soarelui, 5 minute, apoi adaugă fasolea scursă.",
+        "Amestecă cu orezul, pune sare și piper și fierbe încă 5 minute."
+      ]
+    },
+    {
+      "id": "varza_cartofi_tigaie",
+      "name": "Varză cu cartofi la tigaie",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "varza", "qty": 500 },
+        { "id": "cartofi", "qty": 500 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "boia_dulce", "qty": 3 }
+      ],
+      "steps": [
+        "Taie varza fâșii și cartofii cuburi.",
+        "Călește ceapa în ulei de floarea-soarelui, adaugă cartofii și varza și gătește acoperit 25 de minute.",
+        "Condimentează cu boia, sare și piper."
+      ]
+    },
+    {
+      "id": "paste_morcov_ceapa",
+      "name": "Paste cu morcov și ceapă",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "paste", "qty": 200 },
+        { "id": "morcov", "qty": 200 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și scurge-le.",
+        "Călește morcovul ras și ceapa în ulei de floarea-soarelui, 8 minute.",
+        "Amestecă cu pastele, sare și piper și servește."
+      ]
+    },
+    {
+      "id": "malai_fasole_ceapa",
+      "name": "Mămăligă cu fasole și ceapă",
+      "cuisine": "mexican",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "malai", "qty": 150 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "steps": [
+        "Fierbe mămăliga din mălai și 600 ml apă, cu sare, amestecând 10 minute.",
+        "Călește ceapa în ulei de floarea-soarelui și adaugă fasolea scursă, 5 minute.",
+        "Pune fasolea peste mămăligă și servește."
+      ]
+    },
+    {
+      "id": "cartofi_ou_ceapa",
+      "name": "Cartofi fierți cu ou și ceapă",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "cartofi", "qty": 600 },
+        { "id": "oua", "qty": 3 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "boia_dulce", "qty": 3 }
+      ],
+      "steps": [
+        "Fierbe cartofii cu coaja 25 de minute și curăță-i.",
+        "Călește ceapa în ulei de floarea-soarelui până se rumenește, apoi stropește cu boia.",
+        "Fierbe ouăle 9 minute, taie-le în sferturi și servește cu cartofii și ceapa."
+      ]
+    },
+    {
+      "id": "supa_linte_morcov_cartofi",
+      "name": "Supă de linte cu morcov și cartofi",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "linte", "qty": 200 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "cartofi", "qty": 200 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul tăiat cuburi în ulei de floarea-soarelui, 5 minute.",
+        "Adaugă lintea spălată, cartofii cuburi și 1 litru de apă și fierbe 25 de minute.",
+        "Potrivește de sare și piper și servește."
+      ]
+    },
+    {
+      "id": "orez_mazare_morcov",
+      "name": "Orez cu mazăre și morcov",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "orez", "qty": 180 },
+        { "id": "mazare", "qty": 200 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul rondele în ulei de floarea-soarelui, 5 minute.",
+        "Adaugă orezul spălat, mazărea și 400 ml apă și fierbe acoperit 15 minute.",
+        "Adaugă sare și piper și servește."
+      ]
+    },
+    {
+      "id": "ovaz_sarat_ou_ceapa",
+      "name": "Terci sărat de ovăz cu ou și ceapă",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "ovaz", "qty": 100 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe ovăzul în 500 ml apă cu sare, 5 minute, amestecând.",
+        "Călește ceapa în ulei de floarea-soarelui și pune-o peste terci.",
+        "Adaugă ouăle bătute și amestecă 2 minute."
+      ]
+    },
+    {
+      "id": "paste_varza_ceapa",
+      "name": "Paste cu varză și ceapă",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 200 },
+        { "id": "varza", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și scurge-le.",
+        "Călește varza tăiată fâșii și ceapa în ulei de floarea-soarelui, 12 minute, cu usturoiul.",
+        "Amestecă cu pastele și servește cu piper."
+      ]
+    },
+    {
+      "id": "lintea_varza_ceapa",
+      "name": "Lintea cu varză și ceapă",
+      "cuisine": "libanez",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "linte", "qty": 200 },
+        { "id": "varza", "qty": 300 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Fierbe lintea în 700 ml apă, 20 de minute.",
+        "Călește ceapa și varza tăiată fâșii în ulei de floarea-soarelui, 10 minute, cu usturoiul.",
+        "Amestecă cu lintea, pune sare și piper și fierbe 5 minute."
+      ]
+    },
+    {
+      "id": "malai_varza_ceapa",
+      "name": "Mămăligă cu varză călită",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "malai", "qty": 150 },
+        { "id": "varza", "qty": 500 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 25 }
+      ],
+      "steps": [
+        "Fierbe mămăliga din mălai și 600 ml apă cu sare, 10 minute.",
+        "Călește varza fâșii și ceapa în ulei de floarea-soarelui, 15 minute.",
+        "Servește varza peste mămăligă, cu piper."
+      ]
+    },
+    {
+      "id": "oua_mazare_ceapa",
+      "name": "Ouă cu mazăre și ceapă",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "mazare", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Călește ceapa în ulei de floarea-soarelui, adaugă mazărea și gătește 3 minute.",
+        "Sparge ouăle peste mazăre, pune sare și piper și gătește acoperit 5 minute.",
+        "Servește cu pâine."
+      ]
+    },
+    {
+      "id": "orez_varza_morcov",
+      "name": "Orez cu varză și morcov",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "orez", "qty": 180 },
+        { "id": "varza", "qty": 300 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul rondele în ulei de floarea-soarelui, 5 minute.",
+        "Adaugă varza tăiată fâșii și orezul spălat, cu 500 ml apă.",
+        "Fierbe acoperit 20 de minute, la foc mic, și pune sare și piper."
+      ]
+    },
+    {
+      "id": "terci_malai_oua",
+      "name": "Terci de mălai cu ouă",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "malai", "qty": 120 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Fierbe mălaiul în 500 ml apă cu sare, 8 minute, amestecând.",
+        "Bate ouăle și amestecă-le în terci, 2 minute.",
+        "Servește cu un strop de ulei de floarea-soarelui."
+      ]
+    },
+    {
+      "id": "supa_paste_morcov_ou",
+      "name": "Supă de paste cu morcov și ou",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 150 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul tăiate în ulei de floarea-soarelui, 5 minute.",
+        "Adaugă pastele și 1 litru de apă, fierbe 10 minute, apoi pune ouăle bătute și amestecă.",
+        "Potrivește de sare și piper și servește."
+      ]
+    },
+    {
+      "id": "fasole_cartofi_ceapa",
+      "name": "Fasole roșie cu cartofi și ceapă",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "ceapa", "qty": 150 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Scurge fasolea și pune-o la fiert în 800 ml apă, cu cartofii tăiați cuburi, 20 de minute.",
+        "Călește ceapa tocată în ulei de floarea-soarelui, adaugă boiaua și usturoiul zdrobit.",
+        "Adaugă călitura peste fasole și cartofi, pune sare și piper și mai fierbe 5 minute."
+      ]
+    },
+    {
+      "id": "varza_porc_calita",
+      "name": "Varză călită cu carne de porc",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "varza", "qty": 600 },
+        { "id": "muschi_porc", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Taie varza fâșii și fierbe-o 10 minute în apă cu sare.",
+        "Rumenește porcul tăiat cuburi cu ceapa în ulei de floarea-soarelui, apoi adaugă boiaua.",
+        "Pune varza scursă peste carne, adaugă usturoiul zdrobit, piper și călește acoperit 20 de minute."
+      ]
+    },
+    {
+      "id": "tocanita_vita_morcov",
+      "name": "Tocăniță de vită cu morcov și cartofi",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 400 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Rumenește carnea de vită tăiată cuburi în ulei de floarea-soarelui, cu ceapa tocată.",
+        "Adaugă morcovul rondele, roșiile cuburi din conservă și 300 ml apă, sare și piper, apoi fierbe acoperit 40 de minute.",
+        "Pune cartofii cuburi și mai fierbe 20 de minute."
+      ]
+    },
+    {
+      "id": "mamaliga_ciuperci_smantana",
+      "name": "Mămăligă cu ciuperci și smântână",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "malai", "qty": 150 },
+        { "id": "ciuperci", "qty": 400 },
+        { "id": "smantana_gatit", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe mămăliga din mălai și 600 ml apă cu sare, amestecând 10 minute.",
+        "Călește ciupercile felii cu ceapa și usturoiul în ulei de floarea-soarelui, 8 minute.",
+        "Adaugă smântâna, sare și piper și servește peste mămăligă."
+      ]
+    },
+    {
+      "id": "pui_ardei_cuptor",
+      "name": "Pui cu ardei copt și usturoi",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "ardei", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "steps": [
+        "Pune pulpele, ceapa tăiată felii, usturoiul și boiaua în tavă, cu ulei de floarea-soarelui, sare și piper.",
+        "Taie ardeii fâșii și așază-i în jurul cărnii.",
+        "Coace 40 de minute la 200°C, acoperit în primele 25 de minute."
+      ]
+    },
+    {
+      "id": "oua_rosii_ceapa",
+      "name": "Ouă cu roșii și ceapă călită",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Călește ceapa tocată în ulei de floarea-soarelui, cu usturoiul zdrobit.",
+        "Adaugă roșiile tăiate cuburi și fierbe 5 minute.",
+        "Sparge ouăle peste ele, pune sare și piper, gătește acoperit 4 minute și servește cu pâinea."
+      ]
+    },
+    {
+      "id": "terci_malai_iaurt_mere",
+      "name": "Terci de mălai cu iaurt și mere",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "malai", "qty": 120 },
+        { "id": "iaurt_grecesc", "qty": 250 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe mălaiul în 500 ml apă cu sare, amestecând 8 minute.",
+        "Lasă terciul să se răcească puțin și pune-l în boluri.",
+        "Adaugă iaurtul și merele tăiate cubulețe."
+      ]
+    },
+    {
+      "id": "paste_varza_usturoi",
+      "name": "Paste cu varză și usturoi",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "paste", "qty": 200 },
+        { "id": "varza", "qty": 400 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "parmezan", "qty": 30 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare, scurge-le și păstrează puțină apă.",
+        "Taie varza fâșii și călește-o în ulei de măsline cu usturoiul zdrobit, 10 minute.",
+        "Amestecă pastele cu varza, adaugă puțină apă și presară parmezanul cu piper."
+      ]
+    },
+    {
+      "id": "risotto_mazare_parmezan",
+      "name": "Risotto cu mazăre și parmezan",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "orez_risotto", "qty": 200 },
+        { "id": "mazare", "qty": 200 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "parmezan", "qty": 40 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Călește ceapa tocată în ulei de măsline, apoi adaugă orezul și mai călește 2 minute.",
+        "Toarnă treptat 700 ml apă fierbinte, amestecând 18 minute, și pune mazărea în ultimele 5 minute.",
+        "Adaugă parmezanul, sare și piper și servește imediat."
+      ]
+    },
+    {
+      "id": "ragu_vita_paste",
+      "name": "Ragù de vită cu paste",
+      "cuisine": "italian",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 200 },
+        { "id": "paste", "qty": 150 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul tocate în ulei de măsline, 5 minute.",
+        "Adaugă carnea tocată și usturoiul, rumenește-le, apoi pune roșiile cuburi din conservă, sare și piper.",
+        "Toarnă 200 ml apă, fierbe la foc mic 40 de minute, apoi servește peste paste fierte."
+      ]
+    },
+    {
+      "id": "polpette_vita_rosii",
+      "name": "Polpette de vită în sos de roșii",
+      "cuisine": "italian",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 350 },
+        { "id": "paine", "qty": 60 },
+        { "id": "oua", "qty": 1 },
+        { "id": "parmezan", "qty": 30 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Înmoaie pâinea în apă, stoarce-o și amestec-o cu carnea, oul, parmezanul, sare și piper.",
+        "Formează bile și rumenește-le în ulei de măsline, 4 minute, apoi scoate-le.",
+        "Pune roșiile cuburi din conservă cu usturoiul zdrobit și 200 ml apă, bagă polpetele și fierbe 15 minute."
+      ]
+    },
+    {
+      "id": "paste_linte_rosii",
+      "name": "Paste cu linte și roșii",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "paste", "qty": 150 },
+        { "id": "linte", "qty": 150 },
+        { "id": "bulion", "qty": 300 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "parmezan", "qty": 20 }
+      ],
+      "steps": [
+        "Călește ceapa și usturoiul în ulei de măsline, 3 minute.",
+        "Adaugă lintea spălată, roșiile cuburi din conservă și 500 ml apă, fierbe 20 de minute.",
+        "Pune pastele fierte în sos, cu parmezan, sare și piper."
+      ]
+    },
+    {
+      "id": "omleta_mozzarella_rosii",
+      "name": "Omletă cu mozzarella și roșii",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "mozzarella", "qty": 80 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Bate ouăle cu sare și piper.",
+        "Încălzește uleiul de măsline și pune roșiile tăiate felii, 2 minute.",
+        "Toarnă ouăle, pune mozzarella deasupra, pliază și servește cu pâinea."
+      ]
+    },
+    {
+      "id": "budinca_chia_iaurt_mere",
+      "name": "Budincă de chia cu iaurt și mere",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "chia", "qty": 40 },
+        { "id": "iaurt_grecesc", "qty": 300 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Amestecă chia cu iaurtul și 100 ml apă și lasă 30 de minute, până se îngroașă.",
+        "Taie merele cubulețe și pune-le deasupra."
+      ]
+    },
+    {
+      "id": "fasole_rosii_oregano",
+      "name": "Fasole cu roșii și oregano",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "rosii", "qty": 300 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa și usturoiul în ulei de măsline, 4 minute.",
+        "Adaugă roșiile tăiate cuburi, fasolea scursă, 200 ml apă, oregano, sare și piper.",
+        "Fierbe 20 de minute și servește cu pâine."
+      ]
+    },
+    {
+      "id": "cod_cartofi_masline",
+      "name": "Cod la cuptor cu cartofi și măsline",
+      "cuisine": "mediteranean",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "file_peste_alb", "qty": 400 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "masline", "qty": 80 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "oregano", "qty": 1 }
+      ],
+      "steps": [
+        "Taie cartofii rondele și așază-i într-o tavă cu ulei de măsline, sare și piper.",
+        "Pune codul, roșiile tăiate cuburi, măslinele și usturoiul deasupra, cu oregano.",
+        "Coace 30 de minute la 200°C."
+      ]
+    },
+    {
+      "id": "linte_morcov_lamaie",
+      "name": "Linte cu morcov și lămâie",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "linte", "qty": 200 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa, morcovul cuburi și usturoiul în ulei de măsline, 6 minute.",
+        "Adaugă lintea spălată și 800 ml apă, fierbe 25 de minute până se moaie.",
+        "Stoarce zeama de lămâie peste linte, pune sare și piper și servește cu pâine."
+      ]
+    },
+    {
+      "id": "ciuperci_usturoi_lamaie",
+      "name": "Ciuperci la tigaie cu usturoi și lămâie",
+      "cuisine": "mediteranean",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "ciuperci", "qty": 500 },
+        { "id": "usturoi", "qty": 15 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "paine", "qty": 200 }
+      ],
+      "steps": [
+        "Taie ciupercile felii și călește-le în ulei de măsline la foc mare, 8 minute.",
+        "Adaugă usturoiul tocat, oregano, sare și piper, apoi stoarce zeama de lămâie.",
+        "Servește cu pâine prăjită."
+      ]
+    },
+    {
+      "id": "mazare_cartofi_ceapa",
+      "name": "Mazăre cu cartofi și ceapă",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "mazare", "qty": 400 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Taie cartofii cuburi și ceapa felii, apoi călește-le în ulei de măsline, 5 minute.",
+        "Adaugă mazărea, 300 ml apă, oregano, sare și piper și fierbe acoperit 20 de minute.",
+        "Stoarce puțină lămâie și servește cu pâine."
+      ]
+    },
+    {
+      "id": "paine_rosii_oua_oregano",
+      "name": "Pâine cu roșii, ouă și oregano",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "oregano", "qty": 1 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Freacă pâinea prăjită cu usturoiul și pune deasupra roșiile tăiate cuburi cu oregano.",
+        "Fă ouăle ochiuri în ulei de măsline și așază-le peste roșii.",
+        "Adaugă sare și piper și servește."
+      ]
+    },
+    {
+      "id": "oua_fierte_avocado_lamaie",
+      "name": "Ouă fierte cu avocado și lămâie",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "avocado", "qty": 1 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Fierbe ouăle 9 minute, răcește-le în apă rece și curăță-le.",
+        "Taie avocado și ouăle și stropește cu zeama de lămâie.",
+        "Servește cu pâine, cu sare și piper."
+      ]
+    },
+    {
+      "id": "fasolada_grecesca",
+      "name": "Fasolada: supă grecească de fasole",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "cartofi", "qty": 200 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul în ulei de măsline, 5 minute.",
+        "Adaugă cartofii cuburi, roșiile tăiate cuburi, fasolea scursă, 1 litru de apă, oregano, sare și piper.",
+        "Fierbe 30 de minute, până se îngroașă, și servește cu pâine."
+      ]
+    },
+    {
+      "id": "gemista_ardei_orez",
+      "name": "Gemista: ardei umpluți cu orez și roșii",
+      "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "ardei", "qty": 500 },
+        { "id": "orez", "qty": 150 },
+        { "id": "rosii", "qty": 400 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "oregano", "qty": 2 }
+      ],
+      "steps": [
+        "Amestecă orezul spălat cu ceapa tocată mărunt, ulei de măsline, oregano, sare și piper.",
+        "Umple ardeii curățați de semințe și pune-i în tavă cu roșiile tăiate cuburi.",
+        "Adaugă 200 ml apă, acoperă și coace 40 de minute la 190°C."
+      ]
+    },
+    {
+      "id": "chiftele_dovlecel_telemea",
+      "name": "Chiftele de dovlecel cu telemea",
+      "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "dovlecel", "qty": 500 },
+        { "id": "telemea", "qty": 150 },
+        { "id": "oua", "qty": 1 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "iaurt_grecesc", "qty": 150 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "paine", "qty": 60 }
+      ],
+      "steps": [
+        "Rade dovlecelul, stoarce-l bine și amestecă-l cu telemea sfărâmată, oul, ceapa rasă, pâinea mărunțită, oregano, sare și piper.",
+        "Formează chiftele și prăjește-le în ulei de măsline, 3–4 minute pe fiecare parte.",
+        "Servește cu iaurtul amestecat cu usturoi zdrobit."
+      ]
+    },
+    {
+      "id": "pui_cartofi_lamaie",
+      "name": "Pui cu cartofi și lămâie la cuptor",
+      "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "cartofi", "qty": 500 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ardei", "qty": 150 }
+      ],
+      "steps": [
+        "Pune cartofii tăiați cuburi, pulpele și ardeiul tăiat fâșii în tavă cu ulei de măsline, usturoi, oregano, sare și piper.",
+        "Stoarce deasupra sucul de la lămâie, apoi pune și felii de lămâie.",
+        "Coace 45 de minute la 200°C, întorcând o dată."
+      ]
+    },
+    {
+      "id": "salata_varza_fasole_pline",
+      "name": "Salată de varză cu fasole și pâine",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "varza", "qty": 400 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Taie varza fâșii subțiri și scurge fasolea.",
+        "Amestecă cu uleiul de măsline, oregano, zeama de lămâie, sare și piper și lasă 10 minute.",
+        "Servește cu pâine."
+      ]
+    },
+    {
+      "id": "iaurt_fructe_chia_ovaz",
+      "name": "Iaurt grecesc cu fructe de pădure și chia",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "iaurt_grecesc", "qty": 300 },
+        { "id": "fructe_padure", "qty": 150 },
+        { "id": "chia", "qty": 30 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Amestecă chia cu iaurtul și 100 ml apă și lasă 20 de minute, până se îngroașă.",
+        "Taie merele cubulețe și pune-le peste iaurt, cu fructele de pădure.",
+        "Așază fructele de pădure deasupra și servește."
+      ]
+    },
+    {
+      "id": "oua_telemea_rosii_cuptor",
+      "name": "Ouă cu telemea și roșii la cuptor",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "telemea", "qty": 100 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "oregano", "qty": 1 },
+        { "id": "paine", "qty": 120 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Freacă o tavă cu usturoi, unge-o cu ulei de măsline și așază roșiile tăiate cuburi.",
+        "Fă trei adâncituri, sparge ouăle în ele, presară telemeaua și oregano.",
+        "Coace 12 minute la 200°C și servește cu pâine."
+      ]
+    },
+    {
+      "id": "hummus_lipie_castraveti",
+      "name": "Hummus cu lipie și castraveți",
+      "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "naut", "qty": 400 },
+        { "id": "tahini", "qty": 40 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "lipie", "qty": 4 },
+        { "id": "castravete", "qty": 200 }
+      ],
+      "steps": [
+        "Pisează năutul scurs cu tahini, zeama de lămâie, usturoiul, sare și 80 ml apă, până devine cremos.",
+        "Rumenește lipiile în tigaie uscată, apoi unge-le cu ulei de măsline.",
+        "Servește hummusul cu lipie și felii de castravete."
+      ]
+    },
+    {
+      "id": "chiftele_linte_salata",
+      "name": "Chiftele de linte cu salată",
+      "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "linte", "qty": 300 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "paine", "qty": 60 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "salata_verde", "qty": 0.5 },
+        { "id": "rosii", "qty": 200 }
+      ],
+      "steps": [
+        "Fierbe lintea în 700 ml apă 20 de minute și scurge-o; înmoaie pâinea și stoarce-o.",
+        "Pisează lintea cu pâinea, ceapa rasă, usturoiul, sare și piper și formează chiftele.",
+        "Prăjește chiftelele în ulei de măsline și servește cu salată și roșiile tăiate cuburi."
+      ]
+    },
+    {
+      "id": "pui_orez_iaurt",
+      "name": "Pui cu orez și iaurt condimentat",
+      "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 400 },
+        { "id": "orez", "qty": 180 },
+        { "id": "iaurt_grecesc", "qty": 200 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "castravete", "qty": 100 }
+      ],
+      "steps": [
+        "Taie puiul cuburi și lasă-l 10 minute în iaurt, cu usturoi zdrobit, boia, sare și piper.",
+        "Rumenește carnea în ulei de măsline, 8 minute.",
+        "Servește cu orez fiert, castravete tăiat și restul de iaurt."
+      ]
+    },
+    {
+      "id": "dovlecel_tahini_lamaie",
+      "name": "Dovlecel cu tahini, usturoi și lămâie",
+      "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "dovlecel", "qty": 500 },
+        { "id": "tahini", "qty": 50 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "paine", "qty": 200 },
+        { "id": "ardei", "qty": 100 }
+      ],
+      "steps": [
+        "Taie dovlecelul rondele și călește-l în ulei de măsline, 6 minute, cu ardeiul tăiat fâșii.",
+        "Amestecă tahini cu usturoiul zdrobit, zeama de lămâie și 60 ml apă.",
+        "Pune legumele pe farfurie, peste sosul de tahini, și servește cu pâine."
+      ]
+    },
+    {
+      "id": "varza_umpluta_orez",
+      "name": "Varză umplută cu orez și carne",
+      "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "varza", "qty": 600 },
+        { "id": "carne_vita", "qty": 250 },
+        { "id": "orez", "qty": 100 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "bulion", "qty": 300 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Fierbe frunzele de varză 5 minute ca să se înmoaie, apoi scurge-le.",
+        "Amestecă carnea cu orezul spălat, ceapa rasă, usturoiul, sare și piper și înfășoară în frunze.",
+        "Pune rulourile într-o oală cu roșiile cuburi din conservă, ulei de măsline și 300 ml apă, apoi fierbe 40 de minute."
+      ]
+    },
+    {
+      "id": "lipie_oua_rosii",
+      "name": "Lipie cu ouă și roșii",
+      "cuisine": "libanez",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "lipie", "qty": 2 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "oregano", "qty": 1 }
+      ],
+      "steps": [
+        "Rupe lipiile și rumenește-le în tigaie cu ulei de măsline.",
+        "Adaugă roșiile tăiate cuburi și oregano, apoi sparge ouăle peste ele.",
+        "Gătește acoperit 5 minute, până se prind ouăle, cu sare și piper."
+      ]
+    },
+    {
+      "id": "ovaz_tahini_mere",
+      "name": "Ovăz cu mere și tahini",
+      "cuisine": "libanez",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "ovaz", "qty": 100 },
+        { "id": "tahini", "qty": 40 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe ovăzul în 400 ml apă cu puțină sare, 5 minute, amestecând.",
+        "Adaugă tahini și merele tăiate cubulețe și servește cald."
+      ]
+    },
+    {
+      "id": "chiftele_linte_mazare",
+      "name": "Chiftele turcești de linte cu mazăre",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "linte", "qty": 250 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "mazare", "qty": 100 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "oua", "qty": 1 }
+      ],
+      "steps": [
+        "Fierbe lintea 20 de minute, scurge-o și pisează-o cu oul, ceapa rasă, usturoiul, sare și piper.",
+        "Formează chiftele și prăjește-le în ulei de floarea-soarelui, 3 minute pe fiecare parte.",
+        "Fierbe mazărea 5 minute și servește-o lângă chiftele."
+      ]
+    },
+    {
+      "id": "dovlecel_iaurt_usturoi",
+      "name": "Dovlecel cu iaurt și usturoi",
+      "cuisine": "turcesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "dovlecel", "qty": 600 },
+        { "id": "iaurt_grecesc", "qty": 250 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Taie dovlecelul rondele și prăjește-l în ulei de floarea-soarelui până se rumenește, 8 minute.",
+        "Amestecă iaurtul cu usturoiul zdrobit și sare.",
+        "Așază dovlecelul pe iaurt, stropește cu boia și servește cu pâine."
+      ]
+    },
+    {
+      "id": "fasole_yahni_rosii",
+      "name": "Fasole yahni cu roșii și ardei",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "rosii", "qty": 300 },
+        { "id": "ardei", "qty": 150 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa și ardeiul tăiate cuburi în ulei de floarea-soarelui, 6 minute.",
+        "Adaugă usturoiul zdrobit, boiaua, roșiile tăiate cuburi și 200 ml apă, apoi fasolea scursă, sare și piper.",
+        "Fierbe 20 de minute și servește cu pâine."
+      ]
+    },
+    {
+      "id": "pui_cartofi_ardei_cuptor",
+      "name": "Pui cu cartofi și ardei la cuptor",
+      "cuisine": "turcesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 400 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "ardei", "qty": 200 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "boia_dulce", "qty": 3 }
+      ],
+      "steps": [
+        "Taie cartofii și ardeiul bucăți mari și amestecă-le cu ceapa, ulei de floarea-soarelui, boia, sare și piper.",
+        "Pune puiul tăiat bucăți peste legume, într-o tavă.",
+        "Coace 40 de minute la 200°C."
+      ]
+    },
+    {
+      "id": "varza_orez_rosii",
+      "name": "Varză cu orez și roșii",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "varza", "qty": 600 },
+        { "id": "orez", "qty": 150 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "boia_dulce", "qty": 2 }
+      ],
+      "steps": [
+        "Taie varza fâșii și călește-o cu ceapa în ulei de floarea-soarelui, 10 minute.",
+        "Adaugă roșiile tăiate cuburi, orezul spălat, boiaua, sare, piper și 400 ml apă.",
+        "Fierbe acoperit 20 de minute, la foc mic, până se absoarbe apa."
+      ]
+    },
+    {
+      "id": "oua_iaurt_boia",
+      "name": "Ouă cu iaurt și boia",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "iaurt_grecesc", "qty": 200 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Pune iaurtul pe farfurie și presară puțină sare.",
+        "Prăjește ouăle în ulei de floarea-soarelui, până se întăresc albușurile.",
+        "Așază ouăle pe iaurt, stropește cu boia și servește cu pâine."
+      ]
+    },
+    {
+      "id": "paine_telemea_rosii_busuioc",
+      "name": "Pâine cu telemea, roșii și busuioc",
+      "cuisine": "turcesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "telemea", "qty": 100 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "busuioc_uscat", "qty": 2 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Rumenește pâinea în tigaie cu puțin ulei de măsline.",
+        "Așază deasupra telemeaua sfărâmată și roșiile tăiate cuburi.",
+        "Presară busuiocul uscat, piper și servește."
+      ]
+    },
+    {
+      "id": "tofu_prajit_soia_orez",
+      "name": "Tofu prăjit cu sos de soia și orez",
+      "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "tofu", "qty": 400 },
+        { "id": "sos_soia", "qty": 40 },
+        { "id": "orez", "qty": 180 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 30 }
+      ],
+      "steps": [
+        "Fierbe orezul cu puțină sare și apă.",
+        "Taie tofu cuburi și prăjește-le în ulei de floarea-soarelui, 5 minute, la foc mare.",
+        "Adaugă ceapa și usturoiul tocate și sosul de soia, amestecă 2 minute și servește peste orez."
+      ]
+    },
+    {
+      "id": "paste_ou_morcov_soia",
+      "name": "Paste cu ou, morcov și sos de soia",
+      "cuisine": "asiatic",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 150 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "sos_soia", "qty": 20 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și păstrează puțină apă.",
+        "Călește morcovul tăiat fâșii și ceapa în ulei de floarea-soarelui, 5 minute.",
+        "Adaugă pastele, apa, sosul de soia și ouăle bătute, amestecând până se încheagă."
+      ]
+    },
+    {
+      "id": "pui_broccoli_soia",
+      "name": "Pui cu broccoli și sos de soia",
+      "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 400 },
+        { "id": "broccoli", "qty": 300 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "sos_soia", "qty": 40 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "orez", "qty": 180 }
+      ],
+      "steps": [
+        "Fierbe orezul în apă cu sare.",
+        "Taie puiul fâșii și rumenește-l în ulei de floarea-soarelui, la foc mare, 5 minute.",
+        "Adaugă broccoli, morcovul rondele, usturoiul și sosul de soia, gătește 6 minute și servește peste orez."
+      ]
+    },
+    {
+      "id": "orez_ciuperci_soia",
+      "name": "Orez cu ciuperci și sos de soia",
+      "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "orez", "qty": 200 },
+        { "id": "ciuperci", "qty": 400 },
+        { "id": "sos_soia", "qty": 40 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "oua", "qty": 2 }
+      ],
+      "steps": [
+        "Fierbe orezul în apă cu puțină sare, până se moaie.",
+        "Călește ceapa și ciupercile felii în ulei de floarea-soarelui, 8 minute, cu usturoiul zdrobit.",
+        "Adaugă orezul, sosul de soia și ouăle bătute, amestecă 3 minute și servește."
+      ]
+    },
+    {
+      "id": "curry_legume_cocos",
+      "name": "Curry de legume cu lapte de cocos",
+      "cuisine": "asiatic",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "cartofi", "qty": 300 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "broccoli", "qty": 200 },
+        { "id": "lapte_cocos", "qty": 400 },
+        { "id": "curry", "qty": 6 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa tocată și curry-ul în ulei de floarea-soarelui, 3 minute.",
+        "Adaugă cartofii și morcovul cuburi și 300 ml apă, apoi fierbe 15 minute.",
+        "Pune broccoli și laptele de cocos, fierbe încă 8 minute, cu sare și piper."
+      ]
+    },
+    {
+      "id": "terci_orez_cocos_mere",
+      "name": "Terci de orez cu lapte de cocos și mere",
+      "cuisine": "asiatic",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "orez", "qty": 100 },
+        { "id": "lapte_cocos", "qty": 200 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe orezul în 400 ml apă cu puțină sare, 20 de minute, amestecând.",
+        "Adaugă laptele de cocos și merele tăiate cubulețe și fierbe 5 minute."
+      ]
+    },
+    {
+      "id": "tofu_oua_soia",
+      "name": "Tofu și ouă cu sos de soia",
+      "cuisine": "asiatic",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "tofu", "qty": 200 },
+        { "id": "oua", "qty": 2 },
+        { "id": "sos_soia", "qty": 20 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Taie tofu cuburi și prăjește-le în ulei de floarea-soarelui, 4 minute.",
+        "Adaugă ouăle bătute și sosul de soia și amestecă până se încheagă.",
+        "Servește cu pâinea prăjită."
+      ]
+    },
+    {
+      "id": "aloo_gobi_broccoli",
+      "name": "Cartofi cu broccoli și curry",
+      "cuisine": "indian",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "cartofi", "qty": 400 },
+        { "id": "broccoli", "qty": 300 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "curry", "qty": 6 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "orez", "qty": 180 }
+      ],
+      "steps": [
+        "Fierbe orezul cu sare.",
+        "Călește ceapa și usturoiul în ulei de floarea-soarelui, cu curry-ul, 3 minute.",
+        "Adaugă cartofii cuburi, broccoli, roșiile tăiate cuburi și 150 ml apă, fierbe acoperit 20 de minute și servește cu orez."
+      ]
+    },
+    {
+      "id": "pilaf_naut_raita",
+      "name": "Pilaf cu năut și raita de castraveți",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "orez", "qty": 180 },
+        { "id": "naut", "qty": 300 },
+        { "id": "iaurt_grecesc", "qty": 200 },
+        { "id": "castravete", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "curry", "qty": 4 },
+        { "id": "ulei_fs", "qty": 25 }
+      ],
+      "steps": [
+        "Călește ceapa și curry-ul în ulei de floarea-soarelui, 3 minute.",
+        "Adaugă orezul spălat, năutul scurs, sare și 360 ml apă fierbinte, fierbe acoperit 15 minute.",
+        "Amestecă iaurtul cu castravetele ras, sare și servește alături de pilaf."
+      ]
+    },
+    {
+      "id": "dal_mazare_morcov",
+      "name": "Dal de mazăre cu morcov și orez",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "mazare", "qty": 300 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "curry", "qty": 5 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "orez", "qty": 180 }
+      ],
+      "steps": [
+        "Fierbe mazărea și morcovul tăiat cuburi în 700 ml apă, 20 de minute.",
+        "Călește ceapa, usturoiul și curry-ul în ulei de floarea-soarelui, 3 minute, apoi adaugă-le peste mazăre.",
+        "Fierbe orezul separat și servește cu dal-ul, cu sare și piper."
+      ]
+    },
+    {
+      "id": "tofu_masala_rosii",
+      "name": "Tofu în sos de roșii cu curry",
+      "cuisine": "indian",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "tofu", "qty": 400 },
+        { "id": "rosii", "qty": 300 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "curry", "qty": 8 },
+        { "id": "ulei_fs", "qty": 25 },
+        { "id": "orez", "qty": 180 }
+      ],
+      "steps": [
+        "Taie tofu cuburi și prăjește-le în ulei de floarea-soarelui, 4 minute, apoi pune-le deoparte.",
+        "Călește ceapa, usturoiul și curry-ul 3 minute, adaugă roșiile tăiate cuburi și 150 ml apă.",
+        "Pune tofu înapoi în sos, fierbe 8 minute și servește cu orez."
+      ]
+    },
+    {
+      "id": "aloo_matar",
+      "name": "Cartofi cu mazăre și roșii",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "cartofi", "qty": 400 },
+        { "id": "mazare", "qty": 250 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "curry", "qty": 6 },
+        { "id": "ulei_fs", "qty": 25 },
+        { "id": "orez", "qty": 180 }
+      ],
+      "steps": [
+        "Taie cartofii cuburi și ceapa mărunt, apoi călește-le în ulei de floarea-soarelui cu curry-ul, 5 minute.",
+        "Adaugă roșiile tăiate cuburi, mazărea și 200 ml apă, fierbe acoperit 20 de minute.",
+        "Servește cu orez fiert, cu sare și piper."
+      ]
+    },
+    {
+      "id": "upma_ovaz_legume",
+      "name": "Upma de ovăz cu legume",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "ovaz", "qty": 120 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "mazare", "qty": 100 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "oua", "qty": 1 }
+      ],
+      "steps": [
+        "Călește ceapa, morcovul ras și usturoiul în ulei de floarea-soarelui, 3 minute.",
+        "Adaugă ovăzul, mazărea și 350 ml apă, fierbe 5 minute amestecând.",
+        "Adaugă ouăle bătute și gătește 2 minute, amestecând."
+      ]
+    },
+    {
+      "id": "chia_cocos_mere",
+      "name": "Budincă de chia cu lapte de cocos",
+      "cuisine": "indian",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "chia", "qty": 40 },
+        { "id": "lapte_cocos", "qty": 300 },
+        { "id": "mere", "qty": 150 }
+      ],
+      "steps": [
+        "Amestecă chia cu laptele de cocos și lasă-o 30 de minute, până se îngroașă.",
+        "Taie merele cubulețe și pune-le deasupra."
+      ]
+    },
+    {
+      "id": "burrito_fasole_orez",
+      "name": "Burrito cu fasole, orez și roșii",
+      "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "lipie", "qty": 4 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "orez", "qty": 120 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe orezul cu sare.",
+        "Călește ceapa tocată în ulei de floarea-soarelui, adaugă fasolea scursă, boiaua și roșiile tăiate cuburi, 10 minute.",
+        "Încălzește lipiile, pune pe ele orez și fasole și rulează-le."
+      ]
+    },
+    {
+      "id": "ardei_fasole_porumb",
+      "name": "Ardei umpluți cu fasole și porumb",
+      "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "ardei", "qty": 500 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "porumb", "qty": 200 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "orez", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe orezul 15 minute, apoi amestecă-l cu fasolea scursă, porumbul, ceapa tocată, boiaua, sare și piper.",
+        "Umple ardeii curățați de semințe și pune-i în tavă cu roșiile tăiate cuburi și 150 ml apă.",
+        "Acoperă, coace 40 de minute la 190°C și stropește cu ulei de floarea-soarelui."
+      ]
+    },
+    {
+      "id": "pui_porumb_rosii",
+      "name": "Pui cu porumb, roșii și lămâie",
+      "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 400 },
+        { "id": "porumb", "qty": 200 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "orez", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe orezul cu puțină sare.",
+        "Taie puiul fâșii și rumenește-l în ulei de floarea-soarelui cu ceapa și boiaua, 5 minute.",
+        "Adaugă porumbul, roșiile tăiate cuburi, zeama de lămâie, sare și piper, gătește 8 minute și servește peste orez."
+      ]
+    },
+    {
+      "id": "chili_vita_fasole",
+      "name": "Chili cu vită și fasole",
+      "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 250 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "bulion", "qty": 300 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "boia_dulce", "qty": 5 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Rumenește carnea tocată cu ceapa și usturoiul în ulei de floarea-soarelui, 6 minute.",
+        "Adaugă boiaua, roșiile cuburi din conservă și 200 ml apă și fierbe 15 minute.",
+        "Pune fasolea scursă și sare, mai fierbe 15 minute și servește cu pâine."
+      ]
+    },
+    {
+      "id": "salata_mexicana_fasole",
+      "name": "Salată mexicană cu fasole și avocado",
+      "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "avocado", "qty": 2 },
+        { "id": "porumb", "qty": 200 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Scurge fasolea și porumbul și pune-le într-un bol.",
+        "Adaugă roșiile și ceapa tăiate cuburi, avocado tăiat bucăți, zeama de lămâie și uleiul de măsline.",
+        "Amestecă ușor, condimentează cu sare și piper și servește."
+      ]
+    },
+    {
+      "id": "lipie_oua_avocado",
+      "name": "Lipie cu ou, roșii și avocado",
+      "cuisine": "mexican",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "lipie", "qty": 2 },
+        { "id": "oua", "qty": 2 },
+        { "id": "avocado", "qty": 1 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Prăjește ouăle în ulei de floarea-soarelui, cu sare și piper.",
+        "Încălzește lipiile și pune pe fiecare ou, avocado tăiat și roșiile tăiate cuburi.",
+        "Pliază și servește."
+      ]
+    },
+    {
+      "id": "oua_porumb_fasole",
+      "name": "Ouă cu porumb și fasole",
+      "cuisine": "mexican",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "porumb", "qty": 150 },
+        { "id": "fasole_rosie", "qty": 200 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa în ulei de floarea-soarelui, apoi adaugă porumbul și fasolea scursă, 5 minute.",
+        "Sparge ouăle peste amestec, pune sare și piper și gătește acoperit 4 minute.",
+        "Servește cu pâine."
+      ]
+    },
+    {
+      "id": "pulpe_cartofi_cuptor",
+      "name": "Pulpe de pui cu cartofi la cuptor",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "cartofi", "qty": 500 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 25 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "porumb", "qty": 150 }
+      ],
+      "steps": [
+        "Taie cartofii pană și amestecă-i cu ulei, boia, usturoiul zdrobit, sare și piper.",
+        "Pune pulpele și ceapa tăiată felii pe tavă, cu cartofii în jur.",
+        "Coace 40 de minute la 200°C, adăugând porumbul în ultimele 10 minute."
+      ]
+    },
+    {
+      "id": "paste_rosii_mozzarella",
+      "name": "Paste cu roșii și mozzarella",
+      "cuisine": "american",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 200 },
+        { "id": "bulion", "qty": 300 },
+        { "id": "mozzarella", "qty": 120 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "parmezan", "qty": 20 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și scurge-le.",
+        "Călește ceapa și usturoiul în ulei de măsline, apoi adaugă roșiile cuburi din conservă, 8 minute.",
+        "Amestecă pastele cu sosul, mozzarella rupt și parmezanul, apoi servește cu piper."
+      ]
+    },
+    {
+      "id": "pui_varza_mustar",
+      "name": "Piept de pui cu varză și muștar",
+      "cuisine": "american",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 400 },
+        { "id": "varza", "qty": 300 },
+        { "id": "mustar", "qty": 20 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Taie puiul fâșii și rumenește-l în ulei de floarea-soarelui, 6 minute, cu usturoiul zdrobit.",
+        "Adaugă varza tăiată fâșii și gătește 8 minute, apoi pune muștarul, sare și piper.",
+        "Servește cu pâine prăjită."
+      ]
+    },
+    {
+      "id": "orez_fasole_ceapa",
+      "name": "Orez cu fasole roșie și ceapă",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "orez", "qty": 180 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Călește ceapa și usturoiul în ulei de floarea-soarelui, 4 minute, cu boiaua.",
+        "Adaugă orezul spălat, fasolea scursă, roșiile cuburi din conservă și 400 ml apă.",
+        "Fierbe acoperit 20 de minute, la foc mic, și servește."
+      ]
+    },
+    {
+      "id": "cartofi_copti_pui_smantana",
+      "name": "Cartofi copți cu pui și smântână",
+      "cuisine": "american",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "cartofi", "qty": 600 },
+        { "id": "piept_pui", "qty": 300 },
+        { "id": "smantana_gatit", "qty": 150 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Coace cartofii întregi cu ulei, sare și piper, 40 de minute la 200°C.",
+        "Rumenește puiul tăiat cuburi cu ceapa tocată în ulei de floarea-soarelui, 8 minute.",
+        "Crestează cartofii, umple-i cu pui și pune smântâna deasupra."
+      ]
+    },
+    {
+      "id": "oua_cartofi_ceapa_tigaie",
+      "name": "Ouă scrambled cu cartofi",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "oua", "qty": 3 },
+        { "id": "cartofi", "qty": 250 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Fierbe cartofii tăiați cuburi 10 minute, apoi scurge-i.",
+        "Călește cartofii și ceapa în ulei de floarea-soarelui, 8 minute, până se rumenesc.",
+        "Adaugă ouăle bătute, amestecă până se încheagă și servește cu pâinea."
+      ]
+    },
+    {
+      "id": "paine_fasole_ceapa",
+      "name": "Pâine prăjită cu fasole și ceapă",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "fasole_rosie", "qty": 300 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "oua", "qty": 2 }
+      ],
+      "steps": [
+        "Călește ceapa în ulei de floarea-soarelui, apoi adaugă fasolea scursă și boiaua, 5 minute.",
+        "Prăjește pâinea și pune deasupra fasolea.",
+        "Prăjește ouăle în tigaie și așază-le peste fasolea de pe pâine."
+      ]
+    },
+    {
+      "id": "gratin_cartofi_mozzarella",
+      "name": "Gratin de cartofi cu mozzarella",
+      "cuisine": "francez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "cartofi", "qty": 600 },
+        { "id": "mozzarella", "qty": 150 },
+        { "id": "smantana_gatit", "qty": 200 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "parmezan", "qty": 30 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Taie cartofii felii subțiri și frecă tava cu usturoi.",
+        "Așază straturi de cartofi cu smântâna, sare și piper, apoi mozzarella.",
+        "Presară parmezanul, coace 40 de minute la 200°C și servește cu pâine."
+      ]
+    },
+    {
+      "id": "pui_smantana_ciuperci",
+      "name": "Pui în sos de smântână cu ciuperci",
+      "cuisine": "francez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "ciuperci", "qty": 300 },
+        { "id": "smantana_gatit", "qty": 200 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 20 }
+      ],
+      "steps": [
+        "Rumenește pulpele în ulei de măsline și scoate-le, cu ceapa și usturoiul.",
+        "Pune ciupercile felii și 200 ml apă, sare și piper, și gătește 15 minute cu pulpele.",
+        "Adaugă smântâna și mai fierbe 5 minute."
+      ]
+    },
+    {
+      "id": "linte_franceza_morcov",
+      "name": "Linte franțuzească cu morcov și muștar",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "linte", "qty": 250 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "mustar", "qty": 10 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa, morcovul și usturoiul tocate în ulei de măsline, 5 minute.",
+        "Adaugă lintea spălată, roșiile cuburi din conservă și 700 ml apă, fierbe 25 de minute.",
+        "Amestecă muștarul, sare și piper și servește cu pâine."
+      ]
+    },
+    {
+      "id": "supa_ceapa_paine_parmezan",
+      "name": "Supă de ceapă cu pâine și parmezan",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "ceapa", "qty": 500 },
+        { "id": "paine", "qty": 150 },
+        { "id": "parmezan", "qty": 40 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 25 }
+      ],
+      "steps": [
+        "Călește ceapa tăiată felii lung în ulei de măsline, 20 de minute, până se caramelizează.",
+        "Adaugă usturoiul, 800 ml apă, sare și piper și fierbe 15 minute.",
+        "Pune pâinea feliată în boluri, toarnă supa și presară parmezanul."
+      ]
+    },
+    {
+      "id": "ratatouille_simpla",
+      "name": "Ratatouille simplă cu dovlecel",
+      "cuisine": "francez",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "dovlecel", "qty": 300 },
+        { "id": "ardei", "qty": 200 },
+        { "id": "rosii", "qty": 300 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Taie dovlecelul, ardeiul, roșiile și ceapa cuburi.",
+        "Călește ceapa și usturoiul în ulei de măsline, apoi adaugă restul legumelor, oregano, sare și piper.",
+        "Gătește acoperit 25 de minute, la foc mic, și servește cu pâine."
+      ]
+    },
+    {
+      "id": "oua_telemea_salata",
+      "name": "Ouă cu telemea și salată",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "oua", "qty": 2 },
+        { "id": "telemea", "qty": 100 },
+        { "id": "salata_verde", "qty": 0.5 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Prăjește ouăle în ulei de măsline, cu sare și piper.",
+        "Așază alături salata și telemeaua sfărâmată, cu zeama de lămâie.",
+        "Servește cu pâine."
+      ]
+    },
+    {
+      "id": "paine_iaurt_fructe",
+      "name": "Pâine cu iaurt și fructe de pădure",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "iaurt_grecesc", "qty": 250 },
+        { "id": "fructe_padure", "qty": 150 },
+        { "id": "chia", "qty": 20 }
+      ],
+      "steps": [
+        "Taie pâinea felii și prăjește-le ușor în tigaie.",
+        "Întinde iaurtul pe felii, adaugă fructele de pădure încălzite și presară chia.",
+        "Servește imediat."
+      ]
+    },
+    {
+      "id": "gazpacho_paine_castraveti",
+      "name": "Gazpacho cu pâine și castraveți",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "rosii", "qty": 600 },
+        { "id": "castravete", "qty": 200 },
+        { "id": "ardei", "qty": 150 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 40 },
+        { "id": "paine", "qty": 150 },
+        { "id": "lamaie", "qty": 0.5 }
+      ],
+      "steps": [
+        "Taie roșiile, castravetele și ardeiul, apoi mixează-le cu usturoiul, pâinea înmuiată în apă, uleiul de măsline și zeama de lămâie.",
+        "Adaugă sare și piper și răcește 30 de minute.",
+        "Servește rece."
+      ]
+    },
+    {
+      "id": "naut_cartofi_rosii",
+      "name": "Năut cu cartofi și roșii",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "naut", "qty": 400 },
+        { "id": "cartofi", "qty": 300 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Călește ceapa și usturoiul în ulei de măsline, 4 minute, cu boiaua.",
+        "Adaugă cartofii cuburi, roșiile tăiate cuburi, năutul scurs și 400 ml apă.",
+        "Fierbe 25 de minute, cu sare și piper, și servește cu pâine."
+      ]
+    },
+    {
+      "id": "pui_cartofi_ardei_rosii",
+      "name": "Pui cu cartofi, ardei și sos de roșii",
+      "cuisine": "spaniol",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "cartofi", "qty": 300 },
+        { "id": "ardei", "qty": 200 },
+        { "id": "rosii", "qty": 300 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 25 }
+      ],
+      "steps": [
+        "Rumenește pulpele în ulei de măsline, 6 minute, și scoate-le.",
+        "În același ulei călește ardeiul și cartofii cuburi, apoi adaugă usturoiul, boiaua și roșiile tăiate cuburi.",
+        "Pune carnea înapoi, cu 200 ml apă, sare și piper, și fierbe acoperit 30 de minute."
+      ]
+    },
+    {
+      "id": "supa_usturoi_paine_oua",
+      "name": "Supă de usturoi cu pâine și ou",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "usturoi", "qty": 40 },
+        { "id": "paine", "qty": 150 },
+        { "id": "oua", "qty": 2 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "bulion", "qty": 150 }
+      ],
+      "steps": [
+        "Călește usturoiul feliat în ulei de măsline până se rumenește, apoi adaugă boiaua.",
+        "Pune pâinea felii, 700 ml apă, roșiile cuburi din conservă, sare și piper, și fierbe 10 minute.",
+        "Sparge ouăle în supă și gătește 3 minute."
+      ]
+    },
+    {
+      "id": "cartofi_bravas_simpli",
+      "name": "Cartofi cu sos de roșii și usturoi",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "cartofi", "qty": 500 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "boia_dulce", "qty": 4 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "oua", "qty": 2 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Taie cartofii cuburi și coace-i în ulei de măsline, 30 de minute la 200°C, cu sare și piper.",
+        "Călește ceapa și usturoiul, adaugă boiaua și roșiile tăiate cuburi și fierbe 10 minute.",
+        "Servește cartofii cu sos, cu ouă fierte și pâine."
+      ]
+    },
+    {
+      "id": "migas_paine_oua",
+      "name": "Migas: pâine cu ou și usturoi",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "oua", "qty": 3 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "boia_dulce", "qty": 3 }
+      ],
+      "steps": [
+        "Taie pâinea cuburi și prăjește-le în ulei de măsline, până se rumenesc.",
+        "Adaugă usturoiul zdrobit și boiaua, apoi ouăle bătute, amestecând.",
+        "Gătește 3 minute și servește cald."
+      ]
+    },
+    {
+      "id": "ovaz_mere_lapte_cocos",
+      "name": "Ovăz cu mere și lapte de cocos",
+      "cuisine": "spaniol",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "ovaz", "qty": 100 },
+        { "id": "mere", "qty": 150 },
+        { "id": "lapte_cocos", "qty": 200 }
+      ],
+      "steps": [
+        "Fierbe ovăzul în laptele de cocos și 200 ml apă, 5 minute, amestecând.",
+        "Adaugă merele tăiate cubulețe și servește cald."
+      ]
+    },
+    {
+      "id": "oua_rosii_telemea_tigaie",
+      "name": "Ouă cu roșii și telemea în tigaie",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "oua", "qty": 4 },
+        { "id": "rosii", "qty": 300 },
+        { "id": "telemea", "qty": 100 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "paine", "qty": 150 }
+      ],
+      "steps": [
+        "Taie roșiile felii și călește-le în ulei de floarea-soarelui, 3 minute.",
+        "Sparge ouăle peste roșii, pune sare și piper și gătește 3 minute.",
+        "Presară telemeaua sfărâmată și servește cu pâine."
+      ]
+    },
+    {
+      "id": "paste_ton_porumb_lamaie",
+      "name": "Paste cu ton, porumb și lămâie",
+      "cuisine": "rapid",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "paste", "qty": 200 },
+        { "id": "ton_conserva", "qty": 160 },
+        { "id": "porumb", "qty": 150 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "lamaie", "qty": 1 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și scurge-le.",
+        "Scurge tonul, amestecă-l cu porumbul, uleiul de măsline și zeama de lămâie.",
+        "Pune peste paste, amestecă și servește cu piper."
+      ]
+    },
+    {
+      "id": "lipie_pui_iaurt_salata",
+      "name": "Lipie cu pui, iaurt și salată",
+      "cuisine": "rapid",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "lipie", "qty": 4 },
+        { "id": "piept_pui", "qty": 300 },
+        { "id": "iaurt_grecesc", "qty": 150 },
+        { "id": "salata_verde", "qty": 0.5 },
+        { "id": "castravete", "qty": 150 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Taie puiul fâșii și rumenește-l în ulei de floarea-soarelui, 6 minute, cu sare și piper.",
+        "Încălzește lipiile și pune pe fiecare iaurt, pui, castravete tăiat și salată.",
+        "Rulează și servește."
+      ]
+    },
+    {
+      "id": "orez_mazare_oua_rapid",
+      "name": "Orez rapid cu mazăre și ou",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "orez", "qty": 180 },
+        { "id": "mazare", "qty": 200 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Fierbe orezul cu sare, 15 minute.",
+        "Călește ceapa în ulei de floarea-soarelui, adaugă mazărea 5 minute, apoi ouăle bătute.",
+        "Amestecă cu orezul, pune sare și piper și servește cu pâine."
+      ]
+    },
+    {
+      "id": "cartofi_tigaie_oua_ardei",
+      "name": "Cartofi la tigaie cu ou și ardei",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "cartofi", "qty": 500 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ardei", "qty": 200 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "ulei_fs", "qty": 25 },
+        { "id": "paine", "qty": 100 }
+      ],
+      "steps": [
+        "Fierbe cartofii tăiați cuburi 10 minute și scurge-i.",
+        "Călește cartofii, ardeiul și ceapa în ulei de floarea-soarelui, 8 minute.",
+        "Sparge ouăle peste legume, pune sare și piper, gătește 3 minute și servește cu pâine."
+      ]
+    },
+    {
+      "id": "paine_oua_rosii_rapid",
+      "name": "Pâine cu ou fiert și roșii",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 12,
+      "ingredients": [
+        { "id": "paine", "qty": 150 },
+        { "id": "oua", "qty": 2 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Fierbe ouăle 9 minute, răcește-le și taie-le felii.",
+        "Pune pâinea pe farfurie, cu roșiile tăiate felii, ouăle deasupra.",
+        "Stropește cu ulei de măsline, sare și piper."
+      ]
+    },
+    {
+      "id": "ovaz_mere_iaurt_rapid",
+      "name": "Ovăz cu mere și iaurt",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "ovaz", "qty": 80 },
+        { "id": "mere", "qty": 150 },
+        { "id": "iaurt_grecesc", "qty": 200 }
+      ],
+      "steps": [
+        "Fierbe ovăzul în 250 ml apă cu puțină sare, 4 minute.",
+        "Adaugă merele tăiate cubulețe și iaurtul și amestecă.",
+        "Servește imediat."
+      ]
+    },
+    {
+      "id": "spanac_oua_telemea",
+      "name": "Spanac congelat cu ouă și telemea",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "spanac_congelat", "qty": 300 },
+        { "id": "oua", "qty": 4 },
+        { "id": "telemea", "qty": 120 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 30 }
+      ],
+      "steps": [
+        "Călește usturoiul tocat în ulei de măsline 1 minut, apoi adaugă spanacul congelat și fierbe 8 minute, până se înmoaie.",
+        "Bate ouăle cu sare și piper, apoi toarnă-le peste spanac și amestecă până se încheagă.",
+        "Presară telemeaua sfărâmată deasupra și servește imediat."
+      ]
+    },
+    {
+      "id": "orez_legume_congelate_oua",
+      "name": "Orez cu legume congelate, ou și sos de soia",
+      "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "orez", "qty": 150 },
+        { "id": "legume_congelate", "qty": 300 },
+        { "id": "oua", "qty": 2 },
+        { "id": "sos_soia", "qty": 15 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Fierbe orezul cu sare 15 minute, apoi scurge-l și lasă-l să se răcească puțin.",
+        "Călește usturoiul și legumele congelate în ulei de floarea-soarelui, 6 minute, până se înmoaie.",
+        "Adaugă orezul și ouăle bătute, amestecă 2 minute până se încheagă și stropește cu sos de soia."
+      ]
+    },
+    {
+      "id": "creveti_usturoi_rosii_paste",
+      "name": "Creveți cu usturoi, roșii și paste",
+      "cuisine": "mediteranean",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "creveti", "qty": 200 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "paste", "qty": 150 },
+        { "id": "patrunjel", "qty": 1 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și scurge-le.",
+        "Călește usturoiul în ulei de măsline 1 minut, adaugă creveții dezghețați și gătește 2–3 minute.",
+        "Adaugă roșiile tăiate cubuleț și gătește 5 minute. Amestecă cu pastele, pătrunjelul tocat, sare și piper."
+      ]
+    },
+    {
+      "id": "tocana_legume_congelate_cartofi",
+      "name": "Tocană de legume congelate cu cartofi și boia",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "legume_congelate", "qty": 450 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "orez", "qty": 100 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ulei_fs", "qty": 25 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Călește ceapa tăiată în ulei de floarea-soarelui 4 minute, apoi adaugă boia și usturoiul.",
+        "Adaugă cartofii cubuleț, orezul spălat, legumele congelate și roșiile tăiate. Pune sare, piper și apă cât să acopere, apoi fierbe acoperit 25 de minute."
       ]
     }
   ]
