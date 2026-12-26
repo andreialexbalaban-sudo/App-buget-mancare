@@ -4940,6 +4940,139 @@
         "Călește ceapa tăiată în ulei de floarea-soarelui 4 minute, apoi adaugă boia și usturoiul.",
         "Adaugă cartofii cubuleț, orezul spălat, legumele congelate și roșiile tăiate. Pune sare, piper și apă cât să acopere, apoi fierbe acoperit 25 de minute."
       ]
+    },
+    {
+      "id": "pui_iaurt_oregano_cuptor",
+      "name": "Pui la cuptor cu iaurt, usturoi și oregano",
+      "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 500 },
+        { "id": "iaurt_grecesc", "qty": 200 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "oregano", "qty": 3 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "lamaie", "qty": 1 }
+      ],
+      "steps": [
+        "Amestecă iaurtul cu usturoiul tocat, oregano, sucul de lămâie, sare și piper.",
+        "Unge carnea cu amestecul și las-o la rece 20 de minute.",
+        "Pune carnea într-o tavă și coace-o la cuptor 25 de minute, până se rumenește. Stropește cu ulei înainte de servire."
+      ]
+    },
+    {
+      "id": "orez_pilaf_grecesc",
+      "name": "Pilaf grecesc cu orez, roșii și pătrunjel",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "orez", "qty": 200 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ulei_masline", "qty": 25 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "patrunjel", "qty": 1 }
+      ],
+      "steps": [
+        "Călește ceapa tocată și usturoiul în ulei de măsline, 4 minute.",
+        "Adaugă orezul spălat și roșiile tăiate cubuleț, apoi 400 ml apă, sare și piper.",
+        "Fierbe acoperit 18 minute, până se usucă apa. Stropește cu pătrunjelul tocat și oregano."
+      ]
+    },
+    {
+      "id": "paste_telemea_rosii_oregano",
+      "name": "Paste cu roșii, telemea și oregano",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "paste", "qty": 150 },
+        { "id": "rosii", "qty": 250 },
+        { "id": "telemea", "qty": 80 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "oregano", "qty": 2 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare și scurge-le.",
+        "Călește usturoiul în ulei de măsline 1 minut, apoi adaugă roșiile tăiate și gătește 6 minute.",
+        "Amestecă pastele cu sosul, presară telemeaua sfărâmată și oregano, apoi servește."
+      ]
+    },
+    {
+      "id": "ciuperci_telemea_oregano",
+      "name": "Ciuperci la tigaie cu telemea și oregano",
+      "cuisine": "grecesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "ciuperci", "qty": 300 },
+        { "id": "telemea", "qty": 120 },
+        { "id": "oua", "qty": 2 },
+        { "id": "paine", "qty": 100 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "lamaie", "qty": 1 }
+      ],
+      "steps": [
+        "Călește ciupercile feliate în ulei de măsline, 8 minute, până lasă apa.",
+        "Adaugă usturoiul tocat și oregano și gătește 2 minute.",
+        "Stinge cu sucul de lămâie, sparge ouăle peste ciuperci, acoperă și lasă 4 minute. Presară telemeaua și servește cu pâinea."
+      ]
+    },
+    {
+      "id": "somon_lamaie_oregano_cuptor",
+      "name": "Somon la cuptor cu cartofi, lămâie și oregano",
+      "cuisine": "grecesc",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "somon", "qty": 250 },
+        { "id": "cartofi", "qty": 300 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "usturoi", "qty": 5 }
+      ],
+      "steps": [
+        "Taie cartofii cubuleț, amestecă-i cu ulei, usturoi, sare și piper și coace-i 15 minute.",
+        "Așază somonul peste cartofi, stropește cu sucul de lămâie și oregano.",
+        "Coace totul încă 20 de minute, până somonul se desface ușor cu furculița."
+      ]
+    },
+    {
+      "id": "mere_iaurt_ovaz_cuptor",
+      "name": "Mere coapte cu iaurt grecesc și ovăz",
+      "cuisine": "grecesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "mere", "qty": 300 },
+        { "id": "iaurt_grecesc", "qty": 200 },
+        { "id": "ovaz", "qty": 60 },
+        { "id": "unt", "qty": 10 }
+      ],
+      "steps": [
+        "Taie merele în felii groase și pune-le într-o tavă cu untul.",
+        "Coace merele 15 minute, până se înmoaie.",
+        "Servește cu iaurtul și ovăzul pus deasupra."
+      ]
     }
   ]
 }

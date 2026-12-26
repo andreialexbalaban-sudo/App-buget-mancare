@@ -1602,7 +1602,7 @@ function chooseSlotCandidate(pool, ctx) {
       } else if (mode === "mediu") {
         repeatFactor = timesUsed === 1 ? 0.65 : 0.42;
       } else {
-        repeatFactor = 0.25;
+        repeatFactor = timesUsed === 1 ? 0.25 : 0.05;
       }
     }
 
@@ -1672,7 +1672,7 @@ function buildPlanSlots({
       ? Math.max(3, Math.ceil(targetMeals / 3))
       : mode === "mediu"
       ? Math.max(2, Math.ceil(targetMeals / 4))
-      : 1);
+      : 2);
 
   let currentCounts = {};
   let currentCost = 0;
