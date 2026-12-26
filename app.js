@@ -231,6 +231,8 @@ const ACCOUNTS = {
 // Propunerile trimise de pe acest telefon, cât timp așteaptă aprobarea
 const MINE_KEY = "cos_retete_propuneri_v1";
 const DEVICE_KEY = "cos_retete_telefon_v1";
+// Butonul „Admin” apare doar după codul scris la buget. Aici e amprenta codului, nu codul.
+const ADMIN_CODE_HASH = "64f774e63a619ec8dd2659ffe1cd105ce1a7fb9c23e32d5c0105e9fed966d015";
 
 let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, size, bulk, base, baseSize, at } }
 let pricesSyncFailed = false;
@@ -244,6 +246,7 @@ let proposals = []; // lista văzută de admin
 let loginRole = "editor"; // cu ce cont ne conectăm acum
 let pendingEntry = null; // preț de salvat imediat după parolă
 let formStart = ""; // ce era scris în fereastră la deschidere
+let adminRevealed = false; // butonul „Admin” a fost scos la vedere cu codul
 
 // Bife în magazin, „Am deja în casă” și lista păstrată: se salvează doar pe acest telefon
 const CART_KEY = "cos_retete_bife_v1";
@@ -1127,6 +1130,7 @@ function wirePriceEditing() {
   document.getElementById("revertPriceBtn").addEventListener("click", () => submitPrice(null));
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
+    adminRevealed = false;
     clearSession("editor");
     clearSession("admin");
     dialog.close();
@@ -1135,6 +1139,21 @@ function wirePriceEditing() {
 }
 
 /* ----- Modul admin ----- */
+
+async function isAdminCode(text) {
+  if (!window.crypto?.subtle) return false;
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(Number(text))));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("") === ADMIN_CODE_HASH;
+}
+
+// Codul nu e un buget: nu se salvează și nu schimbă planul
+function revealAdmin() {
+  adminRevealed = true;
+  document.getElementById("budget").value = loadPrefs()?.budget ?? 150;
+  refreshAdmin();
+  const target = getSession("admin") ? "adminBox" : "adminLink";
+  document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 
 function parseProposal(doc) {
   const f = doc.fields || {};
@@ -1197,7 +1216,7 @@ async function refreshAdmin() {
   if (!box || !link) return;
   const connected = Boolean(getSession("admin"));
   box.hidden = !connected;
-  link.hidden = connected;
+  link.hidden = connected || !adminRevealed;
   if (!connected) {
     proposals = [];
     return;
@@ -1261,6 +1280,7 @@ function wireAdmin() {
   });
 
   document.getElementById("adminLogoutBtn")?.addEventListener("click", () => {
+    adminRevealed = false;
     clearSession("admin");
     refreshAdmin();
   });
@@ -2512,6 +2532,7 @@ async function init() {
   document.getElementById("plannerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideError();
+    if (await isAdminCode(document.getElementById("budget").value)) return revealAdmin();
     const prefs = readFormPrefs();
     savePrefs(prefs);
     await syncBeforePlanning();
