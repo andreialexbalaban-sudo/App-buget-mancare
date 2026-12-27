@@ -1,6 +1,8 @@
-# Rețete noi propuse pentru Chibzuit
+# Rețete noi în Chibzuit
 
-Toate sunt fără lapte și fără ouă. Pentru „fără gluten”: pâinea, pastele, ovăzul, făina, pesmetul, lipiile și sosul de soia devin variante fără gluten, iar borșul se înlocuiește cu lămâie.
+42 de rețete fără lapte și fără ouă: 15 la mic dejun și 27 la prânz și cină. Pașii sunt scriși cu cuvintele noastre; unde sursa nu dă cantități, sunt estimate de noi.
+
+Pentru „fără gluten”: pâinea, pastele, ovăzul, făina, pesmetul, lipiile, sosul de soia și praful de copt devin variante fără gluten, iar borșul se înlocuiește cu lămâie.
 
 Aplicația nu are categorii separate pentru prânz și cină: ambele aleg din aceeași listă.
 
@@ -11,14 +13,14 @@ Aplicația nu are categorii separate pentru prânz și cină: ambele aleg din ac
 3. Terci de ovăz cu unt de arahide și banană: [Alba24](https://alba24.ro/retete-de-post-bogate-in-proteine-8-variante-care-tin-de-foame-recomandarile-dieteticianului-ana-fuga-1167882.html)
 4. Pâine cu avocado, roșii și semințe de dovleac: [Alba24](https://alba24.ro/meniu-de-post-pentru-7-zile-recomandat-de-dieteticianul-ana-fuga-ce-sa-mananci-la-micul-dejun-pranz-si-cina-1171903.html)
 5. Terci de hrișcă: [The Conscious Plant Kitchen](https://www.theconsciousplantkitchen.com/ro/buckwheat-porridge/)
-6. Omletă din făină de năut: [Forks Over Knives](https://www.forksoverknives.com/recipes/vegan-breakfast/plant-based-breakfast/)
-7. Terci dulce de orez cu curmale și caise: [Forks Over Knives](https://www.forksoverknives.com/recipes/vegan-breakfast/plant-based-breakfast/)
-8. Salată de vinete cu roșii și pâine: [Antena3](https://www.antena3.ro/life/culinar/reteta-manastireasca-fiecare-zi-post-craciun-2023-preparat-gateste-sute-ani-manastiri-691280.html) (sursa dă doar numele)
-9. Pate de linte cu pâine și legume: [Cotidianul](https://www.cotidianul.ro/idei-pentru-un-mic-dejun-de-post-sanatos/)
+6. Omletă din făină de năut: [Forks Over Knives](https://www.forksoverknives.com/recipes/vegan-breakfast/chickpea-omelet/)
+7. Terci dulce de orez cu curmale și caise: [Forks Over Knives](https://www.forksoverknives.com/recipes/vegan-breakfast/sweet-congee-with-dates-and-apricots/)
+8. Salată de vinete cu roșii și pâine: [Antena3](https://www.antena3.ro/life/culinar/ingrediente-salata-vinete-gustoasa-secret-reteta-radu-anton-roman-680789.html)
+9. Pate de linte cu pâine și legume: [Cotidianul](https://www.cotidianul.ro/idei-pentru-un-mic-dejun-de-post-sanatos/) (fără cantități la sursă)
 10. Muhammara (cremă de ardei copți cu nuci): [Alba24](https://alba24.ro/retete-de-post-sanatoase-si-satioase-10-variante-recomandate-de-dieteticianul-ana-fuga-pentru-un-meniu-mai-variat-1168180.html)
 11. Clătite vegane cu mere și nuci: [Alba24](https://alba24.ro/meniu-de-post-pentru-7-zile-recomandat-de-dieteticianul-ana-fuga-ce-sa-mananci-la-micul-dejun-pranz-si-cina-1171903.html)
-12. Tacos de dimineață cu cartofi și năut: [Wellvegan](https://wellvegan.com/gluten-free-vegan-breakfast-recipes)
-13. Granola cu fructe de pădure și iaurt de soia: [Vegan Richa](https://www.veganricha.com/category/breakfast/page/15/)
+12. Tacos de dimineață cu cartofi și năut: [Wellvegan](https://wellvegan.com/chickpea-and-rosemary-roasted-potato-breakfast-tacos)
+13. Granola cu fructe de pădure și iaurt de soia: [Vegan Richa](https://www.veganricha.com/very-berry-granola-and-berry-granola/)
 14. Smoothie bowl cu banană și fructe de pădure: [Jurnalul](https://jurnalul.ro/timp-liber/culinar/5-retete-rapide-mic-dejun-post-959726.html)
 15. Mere coapte cu stafide, migdale și scorțișoară: [Alba24](https://alba24.ro/retete-de-post-sanatoase-si-satioase-10-variante-recomandate-de-dieteticianul-ana-fuga-pentru-un-meniu-mai-variat-1168180.html)
 
@@ -52,18 +54,8 @@ Aplicația nu are categorii separate pentru prânz și cină: ambele aleg din ac
 8. Chifteluțe de pește la cuptor cu sos de roșii: [Alba24](https://alba24.ro/dezlegare-la-peste-in-postul-craciunului-ce-peste-alegem-si-cum-il-gatim-sanatos-5-retete-recomandate-de-dieteticianul-ana-fuga-1171108.html)
 9. Mâncare de praz cu măsline: [Jurnalul](https://jurnalul.ro/timp-liber/culinar/retete-post-cum-prepari-tocanita-praz-masline-1027296.html)
 10. Supă cremă de praz: [BZI](https://www.bzi.ro/iata-o-reteta-delicioasa-de-supa-crema-de-praz-de-post-pentru-zilele-in-care-nu-mai-stii-ce-sa-gatesti-in-aceasta-perioada-5213172)
-11. Ciorbă de ciuperci cu legume: [Antena3](https://www.antena3.ro/life/culinar/reteta-manastireasca-fiecare-zi-post-craciun-2023-preparat-gateste-sute-ani-manastiri-691280.html) (sursa dă doar numele)
-12. Supă cremă de dovlecel: [Antena3](https://www.antena3.ro/life/culinar/reteta-manastireasca-fiecare-zi-post-craciun-2023-preparat-gateste-sute-ani-manastiri-691280.html) (sursa dă doar numele)
-13. Chiftele de ciuperci cu cartofi: [Antena3](https://www.antena3.ro/life/culinar/reteta-manastireasca-fiecare-zi-post-craciun-2023-preparat-gateste-sute-ani-manastiri-691280.html) (sursa dă doar numele)
-14. Tocăniță de ardei copți: [Antena3](https://www.antena3.ro/life/culinar/reteta-manastireasca-fiecare-zi-post-craciun-2023-preparat-gateste-sute-ani-manastiri-691280.html) (sursa dă doar numele)
-15. Pad thai vegan cu tofu (Thailanda): [Wellvegan](https://wellvegan.com/gluten-free-vegan-breakfast-recipes) (link de reconfirmat)
+11. Chiftele de ciuperci cu cartofi: [BZI](https://www.bzi.ro/cele-mai-bune-chiftele-de-post-reteta-gustoasa-si-cateva-sfaturi-pentru-un-preparat-perfect-5544868)
+12. Cartofi cu ciuperci la cuptor: [BZI](https://www.bzi.ro/cartofi-cu-ciuperci-la-cuptor-reteta-rapida-simpla-si-delicioasa-ideala-ca-garnitura-pentru-orice-preparat-5368000)
 
-## Ingrediente de căutat în Monitor
+Neconfirmate la sursă, deci **neadăugate** în aplicație: ciorbă de ciuperci cu legume, supă cremă de dovlecel, tocăniță de ardei copți, pad thai vegan cu tofu.
 
-**Noi:** mei, pere, banane, prune uscate, curmale, caise uscate, stafide, migdale, arahide, unt de arahide, semințe de dovleac, hrișcă, făină de năut, năut uscat, fasole neagră, pesmet, pastă de tomate, roșii pasate, soia texturată, tofu afumat, băutură de soia, băutură de ovăz/migdale/orez, iaurt de soia, cartofi dulci, dovleac, praz, țelină, mărar, tăiței de orez, ulei de susan, păstrăv, macrou, vită bucăți.
-
-**Fără lactoză:** lapte, iaurt, smântână, unt, brânză/telemea, cașcaval, mozzarella, cremă de brânză.
-
-**Fără lapte:** brânză vegetală, cremă vegetală de gătit, margarină.
-
-**Fără gluten:** pâine, paste, lipii, chifle, ovăz, făină, pesmet, sos de soia, praf de copt.

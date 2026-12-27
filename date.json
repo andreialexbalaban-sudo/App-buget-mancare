@@ -115,7 +115,62 @@
     { "id": "menta", "name": "Mentă uscată", "unit": "g", "packSize": 10, "prices": { "lidl": 2.49, "kaufland": 2.73, "carrefour": 3.29, "penny": 2.79, "mega": 3.99 }, "kcal": 285, "protein": 20, "fiber": 30, "tags": ["condimente", "menta"] },
     { "id": "curcuma", "name": "Turmeric (curcuma)", "unit": "g", "packSize": 15, "prices": { "lidl": 2.49, "kaufland": 0.74, "carrefour": 1.79, "penny": 0.74, "mega": 3.65 }, "kcal": 312, "protein": 9.7, "fiber": 22.7, "tags": ["condimente", "turmeric"] },
     { "id": "miere", "name": "Miere", "unit": "g", "packSize": 400, "prices": { "lidl": 13.99, "kaufland": 12.99, "carrefour": 7.48, "penny": 14.49, "mega": 17.99 }, "kcal": 304, "protein": 0.3, "fiber": 0.2, "tags": ["indulcitor"] },
-    { "id": "nuci", "name": "Miez de nucă", "unit": "g", "packSize": 100, "prices": { "lidl": 5.6, "kaufland": 5, "carrefour": 5.8, "penny": 6.79, "mega": 7.57 }, "kcal": 654, "protein": 15, "fiber": 6.7, "tags": ["seminte", "nuci"] }
+    { "id": "nuci", "name": "Miez de nucă", "unit": "g", "packSize": 100, "prices": { "lidl": 5.6, "kaufland": 5, "carrefour": 5.8, "penny": 6.79, "mega": 7.57 }, "kcal": 654, "protein": 15, "fiber": 6.7, "tags": ["seminte", "nuci"] },
+    { "id": "mei", "name": "Mei", "unit": "g", "packSize": 500, "prices": { "lidl": 9.59, "kaufland": 8.49, "carrefour": 9.59, "penny": 9.59, "mega": 26.36 }, "kcal": 378, "protein": 11, "fiber": 8.5, "tags": ["cereale"] },
+    { "id": "pere", "name": "Pere", "unit": "g", "packSize": 1000, "prices": { "lidl": 7.33, "kaufland": 8.24, "carrefour": 9.69, "penny": 7.99, "mega": 8.49 }, "kcal": 57, "protein": 0.4, "fiber": 3.1, "tags": ["fructe"] },
+    { "id": "bautura_soia", "name": "Băutură de soia", "unit": "ml", "packSize": 1000, "prices": { "lidl": 5.95, "kaufland": 6.99, "carrefour": 5.85, "penny": 5.95, "mega": 5.94 }, "kcal": 39, "protein": 3.3, "fiber": 0.5, "tags": ["soia"], "category": "vegetal" },
+    { "id": "bautura_ovaz", "name": "Băutură de ovăz", "unit": "ml", "packSize": 1000, "prices": { "lidl": 5.89, "kaufland": 5.89, "carrefour": 5.79, "penny": 6.49, "mega": 5.94 }, "kcal": 46, "protein": 1, "fiber": 0.8, "tags": ["gluten", "ovaz"], "category": "vegetal" },
+    { "id": "bautura_orez", "name": "Băutură de orez", "unit": "ml", "packSize": 1000, "prices": { "lidl": 8.09, "kaufland": 8.09, "carrefour": 16.55, "penny": 8.44, "mega": 8.79 }, "kcal": 47, "protein": 0.3, "fiber": 0.2, "tags": ["orez", "cocos"], "category": "vegetal" },
+    { "id": "prune_uscate", "name": "Prune uscate", "unit": "g", "packSize": 200, "prices": { "lidl": 7.99, "kaufland": 7.99, "carrefour": 7.75, "penny": 7.99, "mega": 9.69 }, "kcal": 240, "protein": 2.2, "fiber": 7.1, "tags": ["fructe"] },
+    { "id": "banane", "name": "Banane", "unit": "g", "packSize": 1000, "prices": { "lidl": 6.99, "kaufland": 6.99, "carrefour": 8.99, "penny": 6.99, "mega": 6.99 }, "kcal": 89, "protein": 1.1, "fiber": 2.6, "tags": ["fructe"] },
+    { "id": "unt_arahide", "name": "Unt de arahide", "unit": "g", "packSize": 350, "prices": { "lidl": 9.99, "kaufland": 10.15, "carrefour": 14.87, "penny": 10.07, "mega": 9.99 }, "kcal": 600, "protein": 25, "fiber": 6, "tags": ["arahide", "nuci"], "category": "ulei_sosuri" },
+    { "id": "arahide", "name": "Arahide", "unit": "g", "packSize": 200, "prices": { "lidl": 4.39, "kaufland": 4.39, "carrefour": 5.99, "penny": 3.2, "mega": 4.39 }, "kcal": 590, "protein": 26, "fiber": 8.5, "tags": ["arahide", "nuci", "seminte"] },
+    { "id": "seminte_dovleac", "name": "Semințe de dovleac", "unit": "g", "packSize": 200, "prices": { "lidl": 5.99, "kaufland": 14.99, "carrefour": 7.99, "penny": 5.69, "mega": 7.09 }, "kcal": 560, "protein": 30, "fiber": 6, "tags": ["seminte"] },
+    { "id": "dovleac", "name": "Dovleac", "unit": "g", "packSize": 1000, "prices": { "lidl": 8.99, "kaufland": 2.39, "carrefour": 2.49, "penny": 2.29, "mega": 2.29 }, "kcal": 26, "protein": 1, "fiber": 0.5, "tags": ["legume"] },
+    { "id": "hrisca", "name": "Hrișcă", "unit": "g", "packSize": 500, "prices": { "lidl": 16.99, "kaufland": 6.99, "carrefour": 16.99, "penny": 16.99, "mega": 21.58 }, "kcal": 343, "protein": 13, "fiber": 10, "tags": ["cereale"] },
+    { "id": "faina_naut", "name": "Făină de năut", "unit": "g", "packSize": 500, "prices": { "lidl": 27.99, "kaufland": 29.99, "carrefour": 27.99, "penny": 27.99, "mega": 25.99 }, "kcal": 387, "protein": 22, "fiber": 11, "tags": ["leguminoase"] },
+    { "id": "naut_uscat", "name": "Năut uscat", "unit": "g", "packSize": 500, "prices": { "lidl": 4.84, "kaufland": 4.85, "carrefour": 6.79, "penny": 4, "mega": 6.99 }, "kcal": 364, "protein": 19, "fiber": 17, "tags": ["leguminoase"] },
+    { "id": "curmale", "name": "Curmale", "unit": "g", "packSize": 200, "prices": { "lidl": 5.99, "kaufland": 5.79, "carrefour": 4.29, "penny": 5.59, "mega": 6.49 }, "kcal": 282, "protein": 2.5, "fiber": 8, "tags": ["fructe"] },
+    { "id": "caise_uscate", "name": "Caise uscate", "unit": "g", "packSize": 200, "prices": { "lidl": 11.99, "kaufland": 11.99, "carrefour": 9.99, "penny": 11.99, "mega": 13.99 }, "kcal": 241, "protein": 3.4, "fiber": 7.3, "tags": ["fructe"] },
+    { "id": "pesmet", "name": "Pesmet", "unit": "g", "packSize": 500, "prices": { "lidl": 4.29, "kaufland": 4.29, "carrefour": 5.69, "penny": 4.29, "mega": 4.29 }, "kcal": 395, "protein": 13, "fiber": 4.5, "tags": ["gluten", "cereale", "paine"] },
+    { "id": "iaurt_soia", "name": "Iaurt de soia", "unit": "g", "packSize": 400, "prices": { "lidl": 6.99, "kaufland": 7.99, "carrefour": 6.99, "penny": 6.99, "mega": 5.99 }, "kcal": 50, "protein": 4, "fiber": 1, "tags": ["soia", "iaurt"], "category": "vegetal" },
+    { "id": "stafide", "name": "Stafide", "unit": "g", "packSize": 200, "prices": { "lidl": 5.59, "kaufland": 5.59, "carrefour": 4.6, "penny": 6.99, "mega": 7.77 }, "kcal": 299, "protein": 3.1, "fiber": 3.7, "tags": ["fructe"] },
+    { "id": "migdale", "name": "Migdale", "unit": "g", "packSize": 200, "prices": { "lidl": 14.34, "kaufland": 12.7, "carrefour": 12, "penny": 15.99, "mega": 15.99 }, "kcal": 579, "protein": 21, "fiber": 12.5, "tags": ["migdale", "nuci", "seminte"] },
+    { "id": "pasta_tomate", "name": "Pastă de tomate", "unit": "g", "packSize": 140, "prices": { "lidl": 2.69, "kaufland": 2.69, "carrefour": 5.78, "penny": 2.69, "mega": 2.79 }, "kcal": 82, "protein": 4.3, "fiber": 4.1, "tags": ["legume", "rosii", "conserva"] },
+    { "id": "rosii_pasate", "name": "Roșii pasate", "unit": "g", "packSize": 500, "prices": { "lidl": 4.71, "kaufland": 3.49, "carrefour": 5.7, "penny": 4.12, "mega": 3.54 }, "kcal": 30, "protein": 1.5, "fiber": 1.5, "tags": ["legume", "rosii", "conserva"] },
+    { "id": "soia_texturata", "name": "Soia texturată", "unit": "g", "packSize": 100, "prices": { "lidl": 2.39, "kaufland": 5.19, "carrefour": 2.39, "penny": 2.39, "mega": 5.59 }, "kcal": 330, "protein": 50, "fiber": 17, "tags": ["soia"], "category": "vegetal" },
+    { "id": "fasole_neagra", "name": "Fasole neagră (conservă)", "unit": "g", "packSize": 400, "prices": { "lidl": 6.99, "kaufland": 6.99, "carrefour": 6.39, "penny": 6.99, "mega": 15.19 }, "kcal": 90, "protein": 6, "fiber": 7, "tags": ["leguminoase", "conserva"] },
+    { "id": "cartofi_dulci", "name": "Cartofi dulci", "unit": "g", "packSize": 1000, "prices": { "lidl": 9.99, "kaufland": 19.98, "carrefour": 10.79, "penny": 9.99, "mega": 8.99 }, "kcal": 86, "protein": 1.6, "fiber": 3, "tags": ["legume"] },
+    { "id": "tofu_afumat", "name": "Tofu afumat", "unit": "g", "packSize": 200, "prices": { "lidl": 6.96, "kaufland": 7.93, "carrefour": 6.96, "penny": 6.96, "mega": 6 }, "kcal": 150, "protein": 16, "fiber": 1, "tags": ["soia"], "category": "vegetal" },
+    { "id": "praz", "name": "Praz", "unit": "g", "packSize": 1000, "prices": { "lidl": 9.99, "kaufland": 12.59, "carrefour": 15.18, "penny": 12.59, "mega": 12.59 }, "kcal": 61, "protein": 1.5, "fiber": 1.8, "tags": ["legume", "ceapa"] },
+    { "id": "telina", "name": "Țelină", "unit": "g", "packSize": 1000, "prices": { "lidl": 4.99, "kaufland": 4.99, "carrefour": 4.19, "penny": 4.99, "mega": 4.99 }, "kcal": 42, "protein": 1.5, "fiber": 1.8, "tags": ["legume", "telina"] },
+    { "id": "marar", "name": "Mărar (legătură)", "unit": "buc", "packSize": 1, "prices": { "lidl": 1.49, "kaufland": 1.54, "carrefour": 1.59, "penny": 1.49, "mega": 1.59 }, "kcal": 10, "protein": 1, "fiber": 1, "tags": ["legume", "verdeturi"] },
+    { "id": "taitei_orez", "name": "Tăiței de orez", "unit": "g", "packSize": 250, "prices": { "lidl": 10.99, "kaufland": 5.93, "carrefour": 11.24, "penny": 10.99, "mega": 10.99 }, "kcal": 360, "protein": 6, "fiber": 1.5, "tags": ["cereale", "orez"] },
+    { "id": "pastrav", "name": "Păstrăv", "unit": "g", "packSize": 500, "prices": { "lidl": 21.45, "kaufland": 17.95, "carrefour": 25.95, "penny": 22, "mega": 32.49 }, "kcal": 95, "protein": 13, "fiber": 0, "tags": ["peste"] },
+    { "id": "macrou", "name": "Macrou", "unit": "g", "packSize": 500, "prices": { "lidl": 11.64, "kaufland": 10, "carrefour": 20.3, "penny": 19.45, "mega": 15.54 }, "kcal": 135, "protein": 12, "fiber": 0, "tags": ["peste"] },
+    { "id": "vita_bucati", "name": "Vită bucăți", "unit": "g", "packSize": 500, "prices": { "lidl": 32.99, "kaufland": 29.99, "carrefour": 32.99, "penny": 32.99, "mega": 35.99 }, "kcal": 175, "protein": 20, "fiber": 0, "tags": ["carne", "vita"], "category": "carne" },
+    { "id": "ulei_susan", "name": "Ulei de susan", "unit": "ml", "packSize": 250, "prices": { "lidl": 25.49, "kaufland": 33.04, "carrefour": 25.49, "penny": 25.49, "mega": 21.99 }, "kcal": 820, "protein": 0, "fiber": 0, "tags": ["ulei", "susan"] },
+    { "id": "lapte_fl", "name": "Lapte fără lactoză", "unit": "ml", "packSize": 1000, "prices": { "lidl": 7.09, "kaufland": 6.89, "carrefour": 8.24, "penny": 7.49, "mega": 8.29 }, "kcal": 52, "protein": 3.3, "fiber": 0, "tags": ["lactate"] },
+    { "id": "iaurt_fl", "name": "Iaurt fără lactoză", "unit": "g", "packSize": 400, "prices": { "lidl": 8.71, "kaufland": 5.19, "carrefour": 8.71, "penny": 8.71, "mega": 12.24 }, "kcal": 65, "protein": 4, "fiber": 0, "tags": ["lactate", "iaurt"] },
+    { "id": "smantana_fl", "name": "Smântână fără lactoză", "unit": "ml", "packSize": 200, "prices": { "lidl": 7.74, "kaufland": 7.74, "carrefour": 7.49, "penny": 7.74, "mega": 7.99 }, "kcal": 120, "protein": 3, "fiber": 0, "tags": ["lactate"] },
+    { "id": "unt_fl", "name": "Unt fără lactoză", "unit": "g", "packSize": 125, "prices": { "lidl": 6.9, "kaufland": 5.19, "carrefour": 6.9, "penny": 6.9, "mega": 8.61 }, "kcal": 745, "protein": 0.7, "fiber": 0, "tags": ["lactate", "unt"] },
+    { "id": "telemea_fl", "name": "Telemea fără lactoză", "unit": "g", "packSize": 200, "prices": { "lidl": 25.5, "kaufland": 25.5, "carrefour": 19.72, "penny": 25.5, "mega": 31.29 }, "kcal": 260, "protein": 16, "fiber": 0, "tags": ["lactate", "branza"] },
+    { "id": "branza_vaci_fl", "name": "Brânză de vaci fără lactoză", "unit": "g", "packSize": 180, "prices": { "lidl": 9.39, "kaufland": 9.19, "carrefour": 9.39, "penny": 9.39, "mega": 9.59 }, "kcal": 100, "protein": 12, "fiber": 0, "tags": ["lactate", "branza"] },
+    { "id": "cascaval_fl", "name": "Cașcaval fără lactoză", "unit": "g", "packSize": 125, "prices": { "lidl": 13.35, "kaufland": 12.99, "carrefour": 13.35, "penny": 13.35, "mega": 18.16 }, "kcal": 345, "protein": 25, "fiber": 0, "tags": ["lactate", "branza"] },
+    { "id": "mozzarella_fl", "name": "Mozzarella fără lactoză", "unit": "g", "packSize": 125, "prices": { "lidl": 13.35, "kaufland": 13.35, "carrefour": 13.35, "penny": 13.35, "mega": 13.35 }, "kcal": 245, "protein": 18, "fiber": 0, "tags": ["lactate", "branza"] },
+    { "id": "crema_branza_fl", "name": "Cremă de brânză fără lactoză", "unit": "g", "packSize": 140, "prices": { "lidl": 9.39, "kaufland": 9.39, "carrefour": 8.75, "penny": 9.39, "mega": 9.69 }, "kcal": 240, "protein": 6, "fiber": 0, "tags": ["lactate", "branza"] },
+    { "id": "branza_vegetala", "name": "Brânză vegetală", "unit": "g", "packSize": 150, "prices": { "lidl": 20.69, "kaufland": 20.69, "carrefour": 20.69, "penny": 20.69, "mega": 20.69 }, "kcal": 280, "protein": 0, "fiber": 0, "tags": ["cocos"], "category": "vegetal" },
+    { "id": "crema_vegetala", "name": "Cremă vegetală de gătit", "unit": "ml", "packSize": 200, "prices": { "lidl": 5.99, "kaufland": 5.99, "carrefour": 5, "penny": 5.99, "mega": 8.39 }, "kcal": 170, "protein": 2, "fiber": 0.5, "tags": ["soia"], "category": "vegetal" },
+    { "id": "margarina", "name": "Margarină fără lapte", "unit": "g", "packSize": 250, "prices": { "lidl": 6.09, "kaufland": 5.14, "carrefour": 6.39, "penny": 6.09, "mega": 6.49 }, "kcal": 540, "protein": 0, "fiber": 0, "tags": [], "category": "vegetal" },
+    { "id": "paine_fg", "name": "Pâine fără gluten", "unit": "g", "packSize": 250, "prices": { "lidl": 8.39, "kaufland": 8.39, "carrefour": 11.49, "penny": 9.19, "mega": 10.18 }, "kcal": 250, "protein": 4, "fiber": 5, "tags": ["cereale", "paine"] },
+    { "id": "paste_fg", "name": "Paste fără gluten", "unit": "g", "packSize": 500, "prices": { "lidl": 4.99, "kaufland": 4.99, "carrefour": 4.99, "penny": 4.99, "mega": 22.24 }, "kcal": 355, "protein": 7, "fiber": 2.5, "tags": ["cereale", "paste"] },
+    { "id": "lipie_fg", "name": "Lipii fără gluten", "unit": "buc", "packSize": 2, "prices": { "lidl": 23.49, "kaufland": 23.49, "carrefour": 12.21, "penny": 23.49, "mega": 23.79 }, "kcal": 215, "protein": 4, "fiber": 5, "tags": ["cereale", "paine"] },
+    { "id": "chifle_fg", "name": "Chifle fără gluten", "unit": "buc", "packSize": 2, "prices": { "lidl": 17.49, "kaufland": 6.1, "carrefour": 17.49, "penny": 17.49, "mega": 23.89 }, "kcal": 165, "protein": 3, "fiber": 4, "tags": ["cereale", "paine"] },
+    { "id": "ovaz_fg", "name": "Fulgi de ovăz fără gluten", "unit": "g", "packSize": 500, "prices": { "lidl": 18.59, "kaufland": 18.59, "carrefour": 18.59, "penny": 18.59, "mega": 18.59 }, "kcal": 375, "protein": 13, "fiber": 10, "tags": ["cereale", "ovaz"] },
+    { "id": "faina_fg", "name": "Făină fără gluten", "unit": "g", "packSize": 1000, "prices": { "lidl": 14.99, "kaufland": 15.99, "carrefour": 28.49, "penny": 23.99, "mega": 19.99 }, "kcal": 350, "protein": 4, "fiber": 3, "tags": ["cereale"] },
+    { "id": "pesmet_fg", "name": "Pesmet fără gluten", "unit": "g", "packSize": 200, "prices": { "lidl": 12.16, "kaufland": 12.16, "carrefour": 19.33, "penny": 4.99, "mega": 12.16 }, "kcal": 390, "protein": 7, "fiber": 4, "tags": ["cereale", "paine"] },
+    { "id": "sos_soia_fg", "name": "Sos de soia fără gluten", "unit": "ml", "packSize": 150, "prices": { "lidl": 17.19, "kaufland": 12.99, "carrefour": 17.19, "penny": 17.19, "mega": 21.39 }, "kcal": 65, "protein": 8, "fiber": 0, "tags": ["soia", "sos"], "category": "ulei_sosuri" },
+    { "id": "praf_copt_fg", "name": "Praf de copt fără gluten", "unit": "g", "packSize": 17, "prices": { "lidl": 2.42, "kaufland": 2.42, "carrefour": 2.42, "penny": 2.42, "mega": 2.42 }, "kcal": 53, "protein": 0, "fiber": 0, "tags": ["altele"] }
   ],
   "recipes": [
     {
@@ -7975,6 +8030,1095 @@
         "Unge feliile de pâine cu muștar și umple-le cu pui, roșii și cașcaval.",
         "Unge sandvișurile pe dinafară cu unt.",
         "Rumenește-le 3 minute pe fiecare parte, la foc mediu, până se topește cașcavalul."
+      ]
+    },
+    {
+      "id": "terci_mei_pere_nuci",
+      "name": "Terci de mei cu pere și nuci",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "mei", "qty": 110 },
+        { "id": "bautura_soia", "qty": 300 },
+        { "id": "pere", "qty": 240 },
+        { "id": "nuci", "qty": 50 },
+        { "id": "scortisoara", "qty": 2 }
+      ],
+      "steps": [
+        "Clătește meiul în sită cu apă fierbinte, ca să nu fie amar.",
+        "Fierbe-l cu băutura de soia și 300 ml apă, la foc mic, 20 de minute, amestecând din când în când.",
+        "Taie pera cubulețe și adaugă jumătate în ultimele 5 minute, cu scorțișoara.",
+        "Pune deasupra restul de pară și nucile."
+      ]
+    },
+    {
+      "id": "mamaliga_soia_prune",
+      "name": "Mămăligă moale cu lapte de soia, nuci și prune",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "malai", "qty": 100 },
+        { "id": "bautura_soia", "qty": 500 },
+        { "id": "prune_uscate", "qty": 50 },
+        { "id": "nuci", "qty": 50 }
+      ],
+      "steps": [
+        "Toacă prunele uscate și nucile.",
+        "Fierbe băutura de soia cu 200 ml apă și un praf de sare.",
+        "Adaugă mălaiul în ploaie, amestecând continuu, și fierbe 10–12 minute la foc mic, până e moale.",
+        "Toarnă în boluri și presară prunele și nucile."
+      ]
+    },
+    {
+      "id": "terci_ovaz_arahide_banana",
+      "name": "Terci de ovăz cu unt de arahide și banană",
+      "cuisine": "american",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "ovaz", "qty": 100 },
+        { "id": "bautura_soia", "qty": 500 },
+        { "id": "banane", "qty": 200 },
+        { "id": "unt_arahide", "qty": 30 },
+        { "id": "seminte_dovleac", "qty": 20 },
+        { "id": "scortisoara", "qty": 1 }
+      ],
+      "steps": [
+        "Fierbe ovăzul cu băutura de soia 5 minute, amestecând.",
+        "Zdrobește jumătate din banană și amestec-o în terci, cu scorțișoara.",
+        "Pune deasupra restul de banană felii, untul de arahide și semințele."
+      ]
+    },
+    {
+      "id": "paine_avocado_rosii",
+      "name": "Pâine cu avocado, roșii și semințe de dovleac",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "paine", "qty": 160 },
+        { "id": "avocado", "qty": 1 },
+        { "id": "seminte_dovleac", "qty": 30 },
+        { "id": "rosii", "qty": 160 },
+        { "id": "lamaie", "qty": 0.5 }
+      ],
+      "steps": [
+        "Prăjește ușor feliile de pâine.",
+        "Zdrobește avocado cu furculița, cu zeama de lămâie, sare și piper.",
+        "Întinde pe pâine, pune roșiile felii și presară semințele."
+      ]
+    },
+    {
+      "id": "terci_hrisca",
+      "name": "Terci de hrișcă cu fructe de pădure și nuci",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "hrisca", "qty": 170 },
+        { "id": "bautura_soia", "qty": 360 },
+        { "id": "zahar", "qty": 20 },
+        { "id": "fructe_padure", "qty": 80 },
+        { "id": "nuci", "qty": 20 },
+        { "id": "scortisoara", "qty": 1 }
+      ],
+      "steps": [
+        "Clătește hrișca și, dacă ai timp, las-o 30 de minute în apă rece, apoi scurge-o.",
+        "Fierbe 120 ml apă cu jumătate din băutura de soia și zahărul.",
+        "Adaugă hrișca, acoperă și fierbe 8–10 minute la foc mic, până absoarbe lichidul.",
+        "Ia de pe foc, adaugă scorțișoara și lasă acoperit 5 minute.",
+        "Toarnă restul de băutură de soia și pune fructele de pădure și nucile."
+      ]
+    },
+    {
+      "id": "omleta_faina_naut",
+      "name": "Omletă din făină de năut cu ciuperci și ceapă verde",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "faina_naut", "qty": 80 },
+        { "id": "ceapa_verde", "qty": 0.5 },
+        { "id": "ciuperci", "qty": 100 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "usturoi", "qty": 3 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Amestecă făina de năut cu 160 ml apă, usturoiul ras, sare și piper, până nu mai are cocoloașe.",
+        "Toacă ceapa verde, taie ciupercile felii și călește-le 5 minute în jumătate din ulei.",
+        "Toarnă jumătate din compoziție într-o tigaie antiaderentă unsă, ca la clătită, și presară legumele.",
+        "Când se rumenește dedesubt, întoarce-o și mai ține-o 1–2 minute. Fă la fel a doua omletă.",
+        "Servește cu roșiile tăiate."
+      ]
+    },
+    {
+      "id": "terci_orez_curmale_caise",
+      "name": "Terci dulce de orez cu curmale și caise",
+      "cuisine": "asiatic",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "orez_risotto", "qty": 130 },
+        { "id": "curmale", "qty": 40 },
+        { "id": "caise_uscate", "qty": 35 },
+        { "id": "scortisoara", "qty": 2 }
+      ],
+      "steps": [
+        "Fierbe orezul cu 700 ml apă, la foc mic, 20 de minute, amestecând din când în când.",
+        "Scoate sâmburii curmalelor și toacă mărunt curmalele și caisele.",
+        "Adaugă fructele, scorțișoara și un praf de sare.",
+        "Mai fierbe 10 minute, până se leagă ca un terci, și servește cald."
+      ]
+    },
+    {
+      "id": "salata_vinete_rosii_paine",
+      "name": "Salată de vinete cu roșii și pâine",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "vinete", "qty": 400 },
+        { "id": "ulei_fs", "qty": 40 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "otet", "qty": 8 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Coace vinetele întregi, pe flacără sau în cuptor la 220°C, 30–40 de minute, până se înmoaie de tot.",
+        "Curăță-le de coajă și lasă-le 15 minute în sită să se scurgă.",
+        "Toacă-le cu un satâr de lemn sau cu un cuțit și freacă-le cu uleiul, puțin câte puțin.",
+        "Adaugă ceapa tocată mărunt, oțetul, sare și piper.",
+        "Servește cu roșii felii și pâine."
+      ]
+    },
+    {
+      "id": "pate_linte",
+      "name": "Pate de linte cu pâine și legume",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "linte", "qty": 100 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "ceapa", "qty": 40 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "paine", "qty": 120 },
+        { "id": "castravete", "qty": 150 },
+        { "id": "ardei", "qty": 100 }
+      ],
+      "steps": [
+        "Clătește lintea și fierbe-o în apă 15 minute, apoi scurge-o bine.",
+        "Pune în blender lintea, uleiul, ceapa, zeama de lămâie, pătrunjelul, sare și piper.",
+        "Pasează până devine cremă; adaugă o lingură de apă dacă e prea tare.",
+        "Întinde pe pâine și servește cu castravete și ardei."
+      ]
+    },
+    {
+      "id": "muhammara",
+      "name": "Muhammara: cremă de ardei copți cu nuci",
+      "cuisine": "libanez",
+      "tier": "mediu",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 35,
+      "ingredients": [
+        { "id": "ardei", "qty": 300 },
+        { "id": "nuci", "qty": 50 },
+        { "id": "pesmet", "qty": 15 },
+        { "id": "pasta_tomate", "qty": 10 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "usturoi", "qty": 3 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "zahar", "qty": 3 },
+        { "id": "chimion", "qty": 1 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "castravete", "qty": 150 },
+        { "id": "lipie", "qty": 2 }
+      ],
+      "steps": [
+        "Coace ardeii în cuptor la 220°C, 20–25 de minute, până se înnegresc pe alocuri.",
+        "Ține-i 10 minute într-un vas acoperit, apoi curăță-i de coajă și semințe.",
+        "Pasează ardeii cu nucile, pesmetul, pasta de tomate, usturoiul, zeama de lămâie, zahărul, chimionul și boiaua.",
+        "Adaugă uleiul și sare și mai pasează scurt, să rămână puțin granulată.",
+        "Servește cu lipie caldă și bețe de castravete."
+      ]
+    },
+    {
+      "id": "clatite_vegane_mere_nuci",
+      "name": "Clătite vegane cu mere și nuci",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "faina", "qty": 140 },
+        { "id": "bautura_soia", "qty": 300 },
+        { "id": "praf_copt", "qty": 4 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "mere", "qty": 300 },
+        { "id": "nuci", "qty": 30 },
+        { "id": "scortisoara", "qty": 1 }
+      ],
+      "steps": [
+        "Amestecă făina cu praful de copt, un praf de sare, băutura de soia și uleiul, până e omogen.",
+        "Lasă aluatul 5 minute.",
+        "Coace clătite mici într-o tigaie antiaderentă, 2 minute pe o parte și 1 minut pe cealaltă.",
+        "Taie merele cubulețe și înmoaie-le 5 minute în tigaie cu 2 linguri de apă și scorțișoară.",
+        "Pune merele și nucile peste clătite."
+      ]
+    },
+    {
+      "id": "tacos_dimineata_naut",
+      "name": "Tacos de dimineață cu cartofi și năut",
+      "cuisine": "mexican",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "cartofi", "qty": 150 },
+        { "id": "ulei_masline", "qty": 10 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "naut", "qty": 200 },
+        { "id": "ceapa", "qty": 40 },
+        { "id": "curcuma", "qty": 1 },
+        { "id": "spanac_congelat", "qty": 40 },
+        { "id": "lipie", "qty": 4 },
+        { "id": "varza", "qty": 40 },
+        { "id": "rosii", "qty": 80 }
+      ],
+      "steps": [
+        "Taie cartofii cubulețe, amestecă-i cu jumătate din ulei și usturoi, sare și piper (și rozmarin, dacă ai).",
+        "Coace-i la 200°C, 25 de minute, amestecând la fiecare 10 minute.",
+        "Zdrobește grosier năutul scurs și amestecă-l cu ceapa tocată.",
+        "Călește-l în restul de ulei cu turmeric și 2 linguri de apă, 5 minute; la final adaugă spanacul.",
+        "Încălzește lipiile și umple-le cu năut, cartofi, varză tăiată subțire și roșii."
+      ]
+    },
+    {
+      "id": "granola_iaurt_soia",
+      "name": "Granola de casă cu fructe de pădure și iaurt de soia",
+      "cuisine": "american",
+      "tier": "mediu",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "ovaz", "qty": 80 },
+        { "id": "migdale", "qty": 20 },
+        { "id": "nuci", "qty": 20 },
+        { "id": "seminte_dovleac", "qty": 20 },
+        { "id": "stafide", "qty": 30 },
+        { "id": "fructe_padure", "qty": 100 },
+        { "id": "zahar", "qty": 10 },
+        { "id": "ulei_fs", "qty": 5 },
+        { "id": "scortisoara", "qty": 1 },
+        { "id": "iaurt_soia", "qty": 300 }
+      ],
+      "steps": [
+        "Pasează jumătate din fructele de pădure și încălzește piureul cu zahărul, uleiul și un praf de sare.",
+        "Amestecă ovăzul, migdalele și nucile tocate, semințele și scorțișoara cu piureul cald.",
+        "Întinde pe o tavă cu hârtie de copt și coace la 175°C, 10 minute.",
+        "Amestecă, întoarce tava și mai coace 5 minute, apoi apasă ușor cu o spatulă și lasă să se răcească.",
+        "Adaugă stafidele și servește peste iaurt, cu restul de fructe."
+      ]
+    },
+    {
+      "id": "smoothie_bowl_banana",
+      "name": "Smoothie bowl cu banană și fructe de pădure",
+      "cuisine": "rapid",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 5,
+      "ingredients": [
+        { "id": "banane", "qty": 300 },
+        { "id": "bautura_soia", "qty": 200 },
+        { "id": "fructe_padure", "qty": 150 },
+        { "id": "zahar", "qty": 5 },
+        { "id": "scortisoara", "qty": 1 },
+        { "id": "chia", "qty": 15 },
+        { "id": "nuci", "qty": 20 }
+      ],
+      "steps": [
+        "Păstrează câteva felii de banană pentru deasupra.",
+        "Pune în blender bananele, fructele congelate, băutura de soia, zahărul și scorțișoara.",
+        "Pasează până devine o cremă groasă.",
+        "Toarnă în boluri și presară chia, nucile și feliile de banană."
+      ]
+    },
+    {
+      "id": "mere_coapte_stafide_migdale",
+      "name": "Mere coapte cu stafide, migdale și scorțișoară",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "mere", "qty": 360 },
+        { "id": "stafide", "qty": 20 },
+        { "id": "migdale", "qty": 20 },
+        { "id": "curmale", "qty": 20 },
+        { "id": "scortisoara", "qty": 2 },
+        { "id": "lamaie", "qty": 0.5 }
+      ],
+      "steps": [
+        "Spală merele și scoate-le cotoarele, fără să le tai până jos.",
+        "Toacă migdalele, stafidele și curmalele fără sâmburi; amestecă-le cu scorțișoara și coaja rasă de lămâie.",
+        "Umple merele, pune-le într-o tavă cu 50 ml apă și stropește-le cu puțină zeamă de lămâie.",
+        "Coace-le la 180°C, 30–35 de minute, până se înmoaie."
+      ]
+    },
+    {
+      "id": "sarmale_de_post",
+      "name": "Sarmale de post cu orez",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 120,
+      "ingredients": [
+        { "id": "varza_murata", "qty": 300 },
+        { "id": "orez_risotto", "qty": 85 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 70 },
+        { "id": "ardei", "qty": 50 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "pasta_tomate", "qty": 20 },
+        { "id": "rosii_pasate", "qty": 170 },
+        { "id": "marar", "qty": 0.5 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "boia_dulce", "qty": 2 }
+      ],
+      "steps": [
+        "Desfă foile de varză, clătește-le dacă sunt prea sărate și toacă restul de varză.",
+        "Călește ceapa, morcovul și ardeiul tocate în ulei 7 minute, apoi adaugă orezul, pasta de tomate și boiaua.",
+        "Stinge focul, adaugă mărarul și pătrunjelul tocate, sare, piper și cimbru.",
+        "Rulează sarmalele și așază-le în oală peste varza tocată.",
+        "Toarnă roșiile pasate și apă cât să le acopere (pune și o foaie de dafin, dacă ai).",
+        "Fierbe acoperit la foc foarte mic 1 oră și 15 minute, sau coace la 180°C."
+      ]
+    },
+    {
+      "id": "musaca_de_post",
+      "name": "Musaca de post cu cartofi, ciuperci și linte",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 90,
+      "ingredients": [
+        { "id": "cartofi", "qty": 400 },
+        { "id": "ciuperci", "qty": 200 },
+        { "id": "linte_verde", "qty": 90 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "rosii_pasate", "qty": 200 },
+        { "id": "pasta_tomate", "qty": 15 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "bautura_soia", "qty": 200 },
+        { "id": "faina", "qty": 20 },
+        { "id": "varza_murata", "qty": 50 }
+      ],
+      "steps": [
+        "Fierbe lintea 25 de minute și scurge-o. Fierbe cartofii în coajă 15 minute, curăță-i și taie-i felii.",
+        "Călește ceapa și morcovul tocate, apoi ciupercile, în jumătate din ulei, 10 minute.",
+        "Adaugă lintea, roșiile pasate, pasta de tomate și varza tocată; fierbe 10 minute și potrivește gustul.",
+        "Pentru sos: călește făina în restul de ulei 1 minut, toarnă treptat băutura de soia și amestecă până se îngroașă.",
+        "Așază în tavă straturi de cartofi și umplutură, termină cu sosul.",
+        "Coace la 200°C, 30 de minute, până se rumenește."
+      ]
+    },
+    {
+      "id": "chili_soia_fasole",
+      "name": "Chili cu soia texturată și fasole roșie",
+      "cuisine": "mexican",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "soia_texturata", "qty": 50 },
+        { "id": "fasole_rosie", "qty": 400 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ardei", "qty": 80 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "bulion", "qty": 200 },
+        { "id": "pasta_tomate", "qty": 15 },
+        { "id": "chimion", "qty": 2 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "oregano", "qty": 1 },
+        { "id": "orez", "qty": 120 }
+      ],
+      "steps": [
+        "Hidratează soia în 150 ml apă fierbinte, 10 minute, și stoarce-o.",
+        "Călește ceapa și ardeiul în ulei 5 minute, apoi usturoiul și condimentele 1 minut.",
+        "Adaugă soia, roșiile, pasta de tomate și 100 ml apă și fierbe 15 minute.",
+        "Adaugă fasolea scursă și mai fierbe 10 minute.",
+        "Între timp fierbe orezul și servește chili alături."
+      ]
+    },
+    {
+      "id": "ciorba_perisoare_post",
+      "name": "Ciorbă de perișoare de post cu soia",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "soia_texturata", "qty": 50 },
+        { "id": "orez_risotto", "qty": 40 },
+        { "id": "pesmet", "qty": 15 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 80 },
+        { "id": "telina", "qty": 60 },
+        { "id": "ardei", "qty": 60 },
+        { "id": "rosii", "qty": 80 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "bors", "qty": 250 },
+        { "id": "leustean", "qty": 0.5 },
+        { "id": "paine", "qty": 180 }
+      ],
+      "steps": [
+        "Hidratează soia în apă fierbinte 10 minute, stoarce-o bine și toac-o.",
+        "Amestec-o cu orezul, pesmetul, jumătate din ceapă tocată fin, sare și piper; lasă 10 minute și fă perișoare mici.",
+        "Călește restul legumelor tocate în ulei 5 minute, apoi toarnă 800 ml apă și fierbe 15 minute.",
+        "Pune perișoarele și fierbe încet 20 de minute.",
+        "Adaugă borșul fiert separat, mai dă un clocot și presară leușteanul. Servește cu pâine."
+      ]
+    },
+    {
+      "id": "cartofi_cuptor_naut",
+      "name": "Cartofi la cuptor cu năut și salată",
+      "cuisine": "mediteranean",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "cartofi", "qty": 400 },
+        { "id": "naut", "qty": 400 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "boia_dulce", "qty": 3 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "castravete", "qty": 100 },
+        { "id": "ceapa", "qty": 40 }
+      ],
+      "steps": [
+        "Taie cartofii cuburi și scurge năutul.",
+        "Amestecă-i în tavă cu uleiul, usturoiul zdrobit, boiaua, sare (și rozmarin, dacă ai).",
+        "Coace la 210°C, 35 de minute, amestecând o dată.",
+        "Servește cu salată de roșii, castravete și ceapă."
+      ]
+    },
+    {
+      "id": "pastrav_cuptor_legume",
+      "name": "Păstrăv la cuptor cu legume",
+      "cuisine": "mediteranean",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 55,
+      "ingredients": [
+        { "id": "pastrav", "qty": 600 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "dovlecel", "qty": 200 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "ulei_masline", "qty": 15 }
+      ],
+      "steps": [
+        "Taie cartofii, morcovul, dovlecelul și ceapa felii, amestecă-le cu uleiul, sare și piper.",
+        "Coace legumele la 200°C, 20 de minute.",
+        "Sărează păstrăvii și umple-i cu usturoi și felii de lămâie.",
+        "Pune peștele peste legume și mai coace 20–25 de minute, până carnea e opacă și se desprinde de os (63°C)."
+      ]
+    },
+    {
+      "id": "macrou_mamaliga_varza",
+      "name": "Macrou la cuptor cu mămăliguță și salată de varză",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "macrou", "qty": 600 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "malai", "qty": 125 },
+        { "id": "varza", "qty": 300 },
+        { "id": "morcov", "qty": 40 }
+      ],
+      "steps": [
+        "Curăță macroul (dezghețat, dacă e congelat) și unge-l cu jumătate din ulei, usturoi, boia, sare și zeamă de lămâie.",
+        "Coace-l la 200°C, 20–25 de minute, până carnea e opacă peste tot (63°C).",
+        "Fierbe mălaiul în 500 ml apă cu sare, 15 minute, amestecând.",
+        "Taie varza fin, rade morcovul, frecă-le cu sare și amestecă-le cu restul de ulei și zeamă de lămâie."
+      ]
+    },
+    {
+      "id": "ciorba_de_peste",
+      "name": "Ciorbă de pește cu borș",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "file_peste_alb", "qty": 250 },
+        { "id": "ceapa", "qty": 70 },
+        { "id": "morcov", "qty": 50 },
+        { "id": "telina", "qty": 40 },
+        { "id": "ardei", "qty": 50 },
+        { "id": "cartofi", "qty": 100 },
+        { "id": "rosii", "qty": 130 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "bors", "qty": 170 },
+        { "id": "leustean", "qty": 0.5 }
+      ],
+      "steps": [
+        "Toacă ceapa, morcovul, țelina și ardeiul și călește-le în ulei 5 minute.",
+        "Toarnă 800 ml apă, adaugă cartofii cuburi și fierbe 15 minute.",
+        "Adaugă roșiile tăiate, apoi peștele bucăți și fierbe încet 8–10 minute, fără să amesteci tare.",
+        "Toarnă borșul fiert separat, potrivește de sare și presară leușteanul."
+      ]
+    },
+    {
+      "id": "adobo_pui_orez",
+      "name": "Chicken adobo: pui filipinez cu orez",
+      "cuisine": "asiatic",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 600 },
+        { "id": "sos_soia", "qty": 60 },
+        { "id": "otet", "qty": 45 },
+        { "id": "usturoi", "qty": 20 },
+        { "id": "zahar", "qty": 10 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "orez", "qty": 150 }
+      ],
+      "steps": [
+        "Marinează puiul cu sosul de soia și jumătate din usturoi cel puțin 30 de minute, dacă ai timp.",
+        "Rumenește-l în ulei pe toate părțile, apoi scoate-l.",
+        "Călește restul de usturoi, pune puiul înapoi cu marinada, oțetul, zahărul, 150 ml apă și o foaie de dafin, dacă ai.",
+        "Fierbe acoperit 25 de minute, apoi 10 minute descoperit, până sosul scade și puiul e gata (74°C).",
+        "Servește cu orez fiert."
+      ]
+    },
+    {
+      "id": "pui_yassa",
+      "name": "Poulet yassa: pui cu multă ceapă și lămâie (Senegal)",
+      "cuisine": "mediteranean",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 75,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 600 },
+        { "id": "ceapa", "qty": 400 },
+        { "id": "lamaie", "qty": 1 },
+        { "id": "mustar", "qty": 20 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "orez", "qty": 150 }
+      ],
+      "steps": [
+        "Marinează puiul cu zeama de lămâie, muștarul, usturoiul, sare și ceapa felii, minimum 1 oră.",
+        "Scoate puiul din marinadă și rumenește-l în ulei.",
+        "Călește ceapa din marinadă la foc mediu 15 minute, până devine aurie.",
+        "Pune puiul peste ceapă cu marinada și 150 ml apă; fierbe acoperit 30 de minute, până nu mai e roz la os (74°C).",
+        "Servește cu orez."
+      ]
+    },
+    {
+      "id": "tagine_pui_caise",
+      "name": "Tagine de pui cu caise (Maroc)",
+      "cuisine": "mediteranean",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 70,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "ceapa", "qty": 150 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "ghimbir", "qty": 10 },
+        { "id": "chimion", "qty": 3 },
+        { "id": "scortisoara", "qty": 1 },
+        { "id": "caise_uscate", "qty": 60 },
+        { "id": "miere", "qty": 15 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "orez", "qty": 120 }
+      ],
+      "steps": [
+        "Amestecă puiul cu chimionul, scorțișoara, sare și piper.",
+        "Rumenește-l în ulei, apoi scoate-l și călește ceapa, usturoiul și ghimbirul ras.",
+        "Pune puiul înapoi, adaugă 250 ml apă și mierea și fierbe acoperit 30 de minute.",
+        "Adaugă caisele tăiate și mai fierbe 10 minute, până puiul e gata (74°C).",
+        "Servește cu orez."
+      ]
+    },
+    {
+      "id": "gulas_unguresc",
+      "name": "Gulyás: supă-gulaș ungurească de vită",
+      "cuisine": "romanesc",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 150,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 350 },
+        { "id": "ceapa", "qty": 150 },
+        { "id": "boia_dulce", "qty": 8 },
+        { "id": "cartofi", "qty": 300 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "ardei", "qty": 100 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ulei_fs", "qty": 15 }
+      ],
+      "steps": [
+        "Călește ceapa în ulei până devine sticloasă.",
+        "Adaugă carnea cuburi și rumenește-o, apoi ia de pe foc și amestecă boiaua, ca să nu se ardă.",
+        "Toarnă 900 ml apă și fierbe acoperit, la foc mic, 1 oră și 30 de minute, până carnea e fragedă.",
+        "Adaugă morcovul, ardeiul, roșiile și cartofii cuburi și fierbe încă 25 de minute.",
+        "Potrivește de sare și piper."
+      ]
+    },
+    {
+      "id": "bulgogi_vita_orez",
+      "name": "Bulgogi de vită cu orez (Coreea)",
+      "cuisine": "asiatic",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 350 },
+        { "id": "sos_soia", "qty": 50 },
+        { "id": "zahar", "qty": 15 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "ghimbir", "qty": 5 },
+        { "id": "ulei_susan", "qty": 10 },
+        { "id": "pere", "qty": 100 },
+        { "id": "orez", "qty": 150 }
+      ],
+      "steps": [
+        "Taie vita foarte subțire (e mai ușor dacă o ții 20 de minute la congelator).",
+        "Rade para, usturoiul și ghimbirul și amestecă-le cu sosul de soia, zahărul și uleiul de susan.",
+        "Marinează carnea minimum 30 de minute.",
+        "Între timp fierbe orezul.",
+        "Prăjește carnea în porții mici, într-o tigaie foarte încinsă, 3–4 minute, până nu mai e roz."
+      ]
+    },
+    {
+      "id": "ciorba_vacuta_bors",
+      "name": "Ciorbă de văcuță cu borș",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 150,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 200 },
+        { "id": "morcov", "qty": 80 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "telina", "qty": 60 },
+        { "id": "ardei", "qty": 60 },
+        { "id": "cartofi", "qty": 150 },
+        { "id": "rosii_pasate", "qty": 70 },
+        { "id": "orez_risotto", "qty": 10 },
+        { "id": "bors", "qty": 100 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "leustean", "qty": 0.5 },
+        { "id": "ulei_fs", "qty": 5 },
+        { "id": "boia_dulce", "qty": 1 }
+      ],
+      "steps": [
+        "Fierbe carnea cuburi în 1,2 litri de apă rece, luând spuma, cam 1 oră și 30 de minute, până e fragedă.",
+        "Adaugă morcovul, ceapa, țelina și ardeiul tocate și fierbe 15 minute.",
+        "Adaugă cartofii cuburi și orezul și fierbe până sunt aproape gata.",
+        "Călește scurt boiaua în ulei și pune-o în oală cu roșiile pasate și borșul; mai dă un clocot.",
+        "Stinge focul și presară pătrunjelul și leușteanul."
+      ]
+    },
+    {
+      "id": "pui_cu_masline",
+      "name": "Pui cu ardei, lămâie și măsline",
+      "cuisine": "mediteranean",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "pulpe_pui", "qty": 500 },
+        { "id": "ardei", "qty": 200 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "masline", "qty": 60 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Marinează puiul cu zeama și coaja de lămâie, usturoiul, uleiul, sare și piper, 30 de minute.",
+        "Rumenește-l într-o tigaie adâncă, apoi adaugă ardeii fâșii.",
+        "Toarnă 150 ml apă sau supă, acoperă și fierbe 30 de minute.",
+        "Adaugă măslinele și mai lasă 5 minute descoperit, până puiul e gata (74°C).",
+        "Servește cu pâine."
+      ]
+    },
+    {
+      "id": "tocanita_hrisca_ciuperci",
+      "name": "Tocăniță de hrișcă cu ciuperci și mazăre",
+      "cuisine": "rapid",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "hrisca", "qty": 150 },
+        { "id": "ciuperci", "qty": 250 },
+        { "id": "mazare", "qty": 150 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "morcov", "qty": 50 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "pasta_tomate", "qty": 10 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "marar", "qty": 0.5 }
+      ],
+      "steps": [
+        "Călește ceapa și morcovul în ulei 5 minute, apoi ciupercile felii până scade apa.",
+        "Adaugă usturoiul, boiaua și pasta de tomate.",
+        "Pune hrișca clătită și 330 ml apă, sare și cimbru.",
+        "Fierbe acoperit 15 minute, adaugă mazărea și mai ține 5 minute.",
+        "Presară mărarul."
+      ]
+    },
+    {
+      "id": "cartofi_dulci_fasole_neagra",
+      "name": "Cartofi dulci umpluți cu fasole neagră și salsa",
+      "cuisine": "mexican",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "cartofi_dulci", "qty": 500 },
+        { "id": "fasole_neagra", "qty": 400 },
+        { "id": "porumb", "qty": 70 },
+        { "id": "ulei_masline", "qty": 10 },
+        { "id": "chimion", "qty": 2 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "ceapa", "qty": 30 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "avocado", "qty": 1 }
+      ],
+      "steps": [
+        "Înțeapă cartofii dulci cu furculița și coace-i la 200°C, 45 de minute.",
+        "Călește fasolea scursă și porumbul în ulei cu chimion, boia și sare, 5 minute.",
+        "Pentru salsa: amestecă roșiile, ceapa, pătrunjelul și zeama de lămâie.",
+        "Taie cartofii pe lung, umple-i cu fasole, pune salsa și felii de avocado."
+      ]
+    },
+    {
+      "id": "falafel_cuptor_tahini",
+      "name": "Falafel la cuptor cu tahini și lipie",
+      "cuisine": "libanez",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "naut_uscat", "qty": 125 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "patrunjel", "qty": 1 },
+        { "id": "faina", "qty": 15 },
+        { "id": "chimion", "qty": 2 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "tahini", "qty": 30 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "lipie", "qty": 2 },
+        { "id": "rosii", "qty": 100 },
+        { "id": "castravete", "qty": 100 }
+      ],
+      "steps": [
+        "Cu o seară înainte pune năutul uscat în apă rece (cel puțin 12 ore). Nu îl fierbe.",
+        "Scurge-l bine și toacă-l în robot cu ceapa, usturoiul, pătrunjelul, chimionul, făina și sare, ca un griș umed.",
+        "Formează chifteluțe turtite, pune-le pe tavă și unge-le cu ulei.",
+        "Coace la 200°C, 25–30 de minute, întorcându-le la jumătate.",
+        "Amestecă tahini cu zeama de lămâie și puțină apă.",
+        "Umple lipiile cu falafel, roșii, castravete și sos."
+      ]
+    },
+    {
+      "id": "paste_ragu_soia",
+      "name": "Paste cu ragù de soia texturată",
+      "cuisine": "italian",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "paste", "qty": 140 },
+        { "id": "soia_texturata", "qty": 60 },
+        { "id": "ceapa", "qty": 120 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "rosii_pasate", "qty": 400 },
+        { "id": "pasta_tomate", "qty": 30 },
+        { "id": "ulei_masline", "qty": 16 },
+        { "id": "oregano", "qty": 2 },
+        { "id": "salata_verde", "qty": 0.5 }
+      ],
+      "steps": [
+        "Hidratează soia în apă fierbinte 10 minute și stoarce-o.",
+        "Călește ceapa și morcovul rase în ulei 7 minute.",
+        "Adaugă soia, pasta de tomate, roșiile pasate, oregano, sare și 100 ml apă.",
+        "Fierbe la foc mic 20 de minute.",
+        "Fierbe pastele, amestecă-le cu sosul și servește cu salată verde."
+      ]
+    },
+    {
+      "id": "supa_dovleac_naut",
+      "name": "Supă cremă de dovleac cu năut copt",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "dovleac", "qty": 600 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "cartofi", "qty": 100 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "naut", "qty": 200 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "seminte_dovleac", "qty": 20 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Călește ceapa în jumătate din ulei, adaugă dovleacul și cartofii cuburi și 500 ml apă.",
+        "Fierbe 20–25 de minute, până se înmoaie, apoi pasează și potrivește de sare.",
+        "Amestecă năutul scurs cu restul de ulei și boiaua și coace-l la 210°C, 20 de minute.",
+        "Servește supa cu năutul, semințele de dovleac și pâine."
+      ]
+    },
+    {
+      "id": "salata_iarna_tofu",
+      "name": "Salată de iarnă cu tofu afumat, mere și nuci",
+      "cuisine": "rapid",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 15,
+      "ingredients": [
+        { "id": "tofu_afumat", "qty": 200 },
+        { "id": "varza", "qty": 200 },
+        { "id": "morcov", "qty": 100 },
+        { "id": "mere", "qty": 160 },
+        { "id": "nuci", "qty": 30 },
+        { "id": "ulei_masline", "qty": 16 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "mustar", "qty": 20 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Taie varza fideluță și frec-o cu puțină sare.",
+        "Rade morcovul, taie mărul bețișoare și tofu cuburi.",
+        "Amestecă uleiul cu zeama de lămâie, muștarul și piper.",
+        "Combină totul, presară nucile și servește cu pâine."
+      ]
+    },
+    {
+      "id": "paste_broccoli_sos_nuci",
+      "name": "Paste cu broccoli și sos cremos de nuci",
+      "cuisine": "italian",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 140 },
+        { "id": "broccoli", "qty": 400 },
+        { "id": "nuci", "qty": 50 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "ulei_masline", "qty": 16 },
+        { "id": "lamaie", "qty": 0.5 }
+      ],
+      "steps": [
+        "Fierbe pastele; în ultimele 4 minute pune și broccoli desfăcut în buchețele.",
+        "Păstrează o cană din apa de fiert.",
+        "Pasează nucile cu usturoiul, uleiul, zeama de lămâie, sare și 100 ml din apa de fiert.",
+        "Amestecă pastele și broccoli cu sosul, adăugând apă dacă e nevoie."
+      ]
+    },
+    {
+      "id": "chiftelute_peste_sos_rosii",
+      "name": "Chifteluțe de pește la cuptor cu sos de roșii",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "file_peste_alb", "qty": 250 },
+        { "id": "cartofi", "qty": 50 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "pesmet", "qty": 25 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "marar", "qty": 0.5 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "rosii_pasate", "qty": 150 },
+        { "id": "otet", "qty": 5 }
+      ],
+      "steps": [
+        "Fierbe cartoful. Toacă peștele foarte fin (dezghețat și bine scurs, dacă e congelat).",
+        "Amestecă-l cu cartoful pasat, ceapa rasă, jumătate din usturoi, pesmetul, mărarul, pătrunjelul, sare și piper.",
+        "Formează chifteluțe și pune-le pe tavă unsă cu jumătate din ulei.",
+        "Coace la 200°C, 20–25 de minute, până sunt gătite în mijloc (63°C).",
+        "Pentru sos: călește restul de usturoi în ulei, adaugă roșiile pasate, oțetul și sare și fierbe 10 minute."
+      ]
+    },
+    {
+      "id": "mancare_praz_masline",
+      "name": "Mâncare de praz cu măsline",
+      "cuisine": "romanesc",
+      "tier": "mediu",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "praz", "qty": 500 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "rosii_pasate", "qty": 200 },
+        { "id": "masline", "qty": 70 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "pasta_tomate", "qty": 5 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "paine", "qty": 120 }
+      ],
+      "steps": [
+        "Curăță prazul, spală-l bine și taie-l rondele de 1 cm.",
+        "Călește ceapa în ulei până devine aurie, amestecă boiaua, apoi prazul, 5–7 minute.",
+        "Adaugă roșiile pasate, pasta de tomate, 50 ml apă și o foaie de dafin, dacă ai; fierbe 20 de minute.",
+        "Adaugă măslinele (clătite, dacă sunt foarte sărate) și mai fierbe 10 minute.",
+        "Potrivește gustul, presară pătrunjelul și servește cu pâine."
+      ]
+    },
+    {
+      "id": "supa_crema_praz",
+      "name": "Supă cremă de praz cu crutoane",
+      "cuisine": "francez",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "praz", "qty": 150 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "ciuperci", "qty": 50 },
+        { "id": "cartofi", "qty": 150 },
+        { "id": "morcov", "qty": 40 },
+        { "id": "ulei_masline", "qty": 10 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "paine", "qty": 80 }
+      ],
+      "steps": [
+        "Taie morcovul și cartofii cuburi; toacă prazul, ceapa și usturoiul.",
+        "Călește ceapa și prazul în ulei la foc mic, apoi usturoiul și ciupercile felii.",
+        "Adaugă morcovul și cartofii, călește 5 minute, apoi toarnă 600 ml apă fierbinte.",
+        "Fierbe până se înmoaie legumele, adaugă jumătate din pătrunjel și pasează.",
+        "Servește cu crutoane din pâine și restul de pătrunjel."
+      ]
+    },
+    {
+      "id": "chiftele_ciuperci_cartofi",
+      "name": "Chiftele de ciuperci cu cartofi la cuptor",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "cartofi", "qty": 250 },
+        { "id": "ciuperci", "qty": 150 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "pesmet", "qty": 15 },
+        { "id": "faina", "qty": 10 },
+        { "id": "patrunjel", "qty": 0.5 },
+        { "id": "ulei_fs", "qty": 15 },
+        { "id": "rosii", "qty": 150 }
+      ],
+      "steps": [
+        "Fierbe cartofii în coajă, curăță-i și pasează-i.",
+        "Toacă ciupercile și ceapa și călește-le în jumătate din ulei până nu mai lasă apă.",
+        "Amestecă-le cu cartofii, usturoiul, pesmetul, făina, pătrunjelul, sare și piper.",
+        "Formează chiftele, pune-le pe tavă cu hârtie și unge-le cu restul de ulei.",
+        "Coace la 200°C, 25 de minute, și servește cu roșii."
+      ]
+    },
+    {
+      "id": "cartofi_ciuperci_cuptor",
+      "name": "Cartofi cu ciuperci la cuptor",
+      "cuisine": "romanesc",
+      "tier": "economic",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "cartofi", "qty": 500 },
+        { "id": "ciuperci", "qty": 250 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "boia_dulce", "qty": 2 }
+      ],
+      "steps": [
+        "Taie cartofii cuburi, ciupercile în sferturi și ceapa felii.",
+        "Amestecă-le în tavă cu uleiul, usturoiul zdrobit, boiaua, cimbru, sare și piper.",
+        "Coace la 200°C, 40–45 de minute, amestecând o dată, până cartofii sunt rumeni."
       ]
     }
   ]

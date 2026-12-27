@@ -1409,16 +1409,196 @@ function savePrefs(prefs) {
   }
 }
 
-function parseExclusions(text) {
-  return String(text || "")
-    .split(/[,;\n]+/)
-    .map(normalizeText)
-    .filter(Boolean);
-}
-
 function ingredientMatchesExclusion(ing, exclusions) {
   const haystack = [ing.id, ing.name, ...(ing.tags || [])].map(normalizeText);
   return exclusions.some((term) => haystack.some((h) => h.includes(term)));
+}
+
+/* ----- Regimuri alimentare: ce nu are voie și cu ce se înlocuiește ----- */
+
+const DIET_NOTES = {
+  lactoza: "fără lactoză (folosesc lactate fără lactoză)",
+  lapte: "fără lapte și lactate (le înlocuiesc cu variante vegetale)",
+  gluten: "fără gluten (folosesc produse fără gluten)",
+  ou: "fără ou (scot rețetele cu ou)",
+  vegetarian: "vegetarian (fără carne și pește)",
+  vegan: "vegan (fără carne, pește, ou, lactate și miere)"
+};
+
+// „fără pește”, „alergie la nuci”, „intoleranță la lactoză” înseamnă „pește”, „nuci”, „lactoză”
+const EXCLUSION_PREFIX = /^(?:sunt\s+)?(?:(?:f[aă]r[aă]|nu(?:\s+vreau)?)\s+|(?:alergi|intoleran)\S*\s+(?:la\s+)?)?/i;
+
+// Descrierile de mod pomenesc carne, ouă și brânză: cu un regim activ arătăm variante neutre
+const DIET_MODE_DESC = {
+  economic: "Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, fasole, linte, varză, mălai) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite.",
+  mediu: "Combină surse accesibile de proteine cu cereale și legume, menținând varietate bună la un cost controlat.",
+  complet: "Bugetul permite ingrediente variate și surse mai complete de nutrienți, cu repetare minimă între zile."
+};
+
+// Cuvinte scrise în câmp care înseamnă un regim întreg; restul se caută în numele produselor
+const DIET_WORDS = new Map(
+  Object.entries({
+    lactoza: ["lactoza"],
+    lapte: ["lapte", "lactate"],
+    gluten: ["gluten", "celiac", "celiachie", "grau"],
+    ou: ["ou", "oua"],
+    vegetarian: ["vegetarian", "vegetariana"],
+    vegan: ["vegan", "vegana"]
+  }).flatMap(([diet, words]) => words.map((word) => [word, diet]))
+);
+
+// Înlocuitorii fiecărui regim, în ordinea preferată
+const PLANT_SWAPS = {
+  lapte: ["bautura_ovaz", "bautura_soia", "bautura_orez"],
+  iaurt_grecesc: ["iaurt_soia"],
+  smantana_20: ["crema_vegetala"],
+  smantana_gatit: ["crema_vegetala"],
+  unt: ["margarina"],
+  telemea: ["branza_vegetala"],
+  branza_vaci: ["branza_vegetala"],
+  cascaval: ["branza_vegetala"],
+  mozzarella: ["branza_vegetala"],
+  crema_branza: ["branza_vegetala"],
+  parmezan: ["branza_vegetala"]
+};
+const SWAPS = {
+  lactoza: {
+    lapte: ["lapte_fl"],
+    iaurt_grecesc: ["iaurt_fl"],
+    smantana_20: ["smantana_fl"],
+    smantana_gatit: ["smantana_fl"],
+    unt: ["unt_fl"],
+    telemea: ["telemea_fl"],
+    branza_vaci: ["branza_vaci_fl"],
+    cascaval: ["cascaval_fl"],
+    mozzarella: ["mozzarella_fl"],
+    crema_branza: ["crema_branza_fl"]
+  },
+  lapte: PLANT_SWAPS,
+  vegan: PLANT_SWAPS,
+  gluten: {
+    paine: ["paine_fg"],
+    paste: ["paste_fg"],
+    lipie: ["lipie_fg"],
+    chifle: ["chifle_fg"],
+    ovaz: ["ovaz_fg"],
+    faina: ["faina_fg"],
+    pesmet: ["pesmet_fg"],
+    sos_soia: ["sos_soia_fg"],
+    praf_copt: ["praf_copt_fg"],
+    bors: ["lamaie"],
+    bautura_ovaz: ["bautura_soia", "bautura_orez"]
+  }
+};
+
+// Parmezanul maturat și produsele „fără lactoză” sunt bune la intoleranță
+const LACTOSE_FREE = new Set(["parmezan", ...Object.values(SWAPS.lactoza).flat()]);
+const ANIMAL_TAGS = ["carne", "peste", "porc", "pui", "vita", "fructe de mare"];
+
+function blockedByDiet(ing, diet) {
+  const tags = (ing.tags || []).map(normalizeText);
+  const milk = tags.includes("lactate");
+  const meat = tags.some((t) => ANIMAL_TAGS.includes(t));
+  if (diet === "lactoza") return milk && !LACTOSE_FREE.has(ing.id);
+  if (diet === "lapte") return milk;
+  // praful de copt poate avea amidon din grâu, deci intră și el
+  if (diet === "gluten") return tags.includes("gluten") || ing.id in SWAPS.gluten;
+  if (diet === "ou") return tags.includes("oua");
+  if (diet === "vegetarian") return meat;
+  return meat || milk || tags.includes("oua") || ing.id === "miere"; // vegan
+}
+
+// Regimurile bifate plus cele scrise în câmp; restul cuvintelor rămân excluderi obișnuite
+function exclusionRules(prefs) {
+  const diets = new Set((prefs.diets || []).filter((d) => Object.prototype.hasOwnProperty.call(DIET_NOTES, d)));
+  const terms = [];
+  const words = [];
+  for (const part of String(prefs.exclusions || "").split(/[,;\n]+/)) {
+    const word = part.normalize("NFC").trim().replace(EXCLUSION_PREFIX, "");
+    const term = normalizeText(word);
+    if (!term) continue;
+    if (DIET_WORDS.has(term)) diets.add(DIET_WORDS.get(term));
+    else {
+      terms.push(term);
+      words.push(word);
+    }
+  }
+  return { diets, terms, words };
+}
+
+// Rețeta potrivită regimului (cu înlocuiri, dacă e cazul) sau null dacă nu se poate
+function adaptRecipe(recipe, rules) {
+  const { diets, terms } = rules;
+  const blocked = (ing) => [...diets].some((d) => blockedByDiet(ing, d));
+  const ingredients = [];
+  const swaps = [];
+  for (const item of recipe.ingredients) {
+    const ing = ingById[item.id];
+    if (!ing || ingredientMatchesExclusion(ing, terms)) return null;
+    let use = item;
+    if (blocked(ing)) {
+      const options = [...diets].flatMap((d) => SWAPS[d]?.[item.id] || []);
+      const sub = options.find(
+        (id) => ingById[id] && !blocked(ingById[id]) && !ingredientMatchesExclusion(ingById[id], terms)
+      );
+      if (!sub) return null;
+      // În loc de borș: o lămâie la 500 ml (în jumătăți de lămâie)
+      use = { id: sub, qty: item.id === "bors" ? Math.ceil(item.qty / 250) / 2 : item.qty };
+      swaps.push([item.id, sub]);
+    }
+    const same = ingredients.find((x) => x.id === use.id);
+    if (same) same.qty += use.qty;
+    else ingredients.push({ ...use });
+  }
+  return swaps.length ? { ...recipe, ingredients, swaps } : recipe;
+}
+
+// Spune ce a înțeles; un cuvânt care nu se potrivește cu niciun produs e semnalat (altfel n-ar exclude nimic)
+function describeExclusions(prefs) {
+  const { diets, terms, words } = exclusionRules(prefs);
+  const dairyOff = diets.has("lapte") || diets.has("vegan");
+  const parts = [...diets].filter((d) => !(d === "lactoza" && dairyOff)).map((d) => DIET_NOTES[d]);
+  const known = terms.map((t) => appData.ingredients.some((ing) => ingredientMatchesExclusion(ing, [t])));
+  const found = words.filter((_, i) => known[i]);
+  const unknown = words.filter((_, i) => !known[i]);
+  if (found.length) parts.push(`fără nimic cu „${found.join("”, „")}”`);
+  if (unknown.length) parts.push(`nu am găsit niciun produs cu „${unknown.join("”, „")}” (verifică scrierea)`);
+  return parts.length ? `Am înțeles: ${parts.join("; ")}.` : "";
+}
+
+function updateDietNote() {
+  const el = document.getElementById("dietUnderstood");
+  if (!el) return;
+  const text = describeExclusions(readFormPrefs());
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+function labelReminder(prefs) {
+  const { diets } = exclusionRules(prefs);
+  const parts = [];
+  if (["lactoza", "lapte", "gluten", "ou", "vegan"].some((d) => diets.has(d))) {
+    parts.push("Verifică eticheta fiecărui produs: unele mărci au urme de lapte, gluten sau ou.");
+  }
+  if (diets.has("vegetarian") || diets.has("vegan")) {
+    parts.push("Verifică eticheta și la brânzeturi: unele (și parmezanul) sunt făcute cu cheag animal.");
+  }
+  return parts.join(" ");
+}
+
+function swapsNoteHtml(recipe, rules) {
+  const lines = (recipe.swaps || []).map(([from, to]) => {
+    const extra = from === "bors" ? " (zeamă de lămâie și apă în loc de borș)" : "";
+    return `${ingById[from]?.name} → ${ingById[to]?.name}${extra}`;
+  });
+  const lactoseOnly = rules.diets.has("lactoza") && !rules.diets.has("lapte") && !rules.diets.has("vegan");
+  const parmesan =
+    lactoseOnly && recipe.ingredients.some((i) => i.id === "parmezan")
+      ? "Parmigiano Reggiano autentic e natural fără lactoză."
+      : "";
+  if (!lines.length && !parmesan) return "";
+  const swapped = lines.length ? `<strong>Înlocuiri:</strong> ${escapeHtml(lines.join("; "))}. ` : "";
+  return `<p class="swaps-note">${swapped}${parmesan}</p>`;
 }
 
 function getSlotDefinitions(mealsPerDay) {
@@ -1775,17 +1955,13 @@ function enrichRecipe(recipe, nutritionGoal, storeIds, people) {
   return enriched;
 }
 
-// Rețetele care trec de filtre (bucătării și excluderi)
+// Rețetele care trec de filtre (bucătării, regimuri și excluderi), cu înlocuirile făcute
 function buildCandidates(prefs, nutritionGoal, people) {
-  const exclusions = parseExclusions(prefs.exclusions);
+  const rules = exclusionRules(prefs);
   return appData.recipes
     .filter((r) => prefs.cuisines.includes(r.cuisine))
-    .filter((r) =>
-      r.ingredients.every((item) => {
-        const ing = ingById[item.id];
-        return ing && !ingredientMatchesExclusion(ing, exclusions);
-      })
-    )
+    .map((r) => adaptRecipe(r, rules))
+    .filter(Boolean)
     .map((r) => enrichRecipe(r, nutritionGoal, prefs.storeIds, people));
 }
 
@@ -1869,7 +2045,7 @@ function runPlanner(prefs) {
   if (!candidates.length) {
     return {
       emptyReason:
-        "Nicio rețetă nu rămâne disponibilă după filtre. Încearcă să bifezi mai multe bucătării sau să scurtezi lista de excluderi."
+        "Nicio rețetă nu rămâne disponibilă după filtre. Încearcă să bifezi mai multe bucătării, să scurtezi lista de excluderi sau să debifezi un regim."
     };
   }
 
@@ -1953,7 +2129,7 @@ function runPlanner(prefs) {
     maxEco,
     multiStoreSelected: prefs.storeIds.length > 1,
     // Filtrele cu care s-a calculat planul, pentru „Schimbă rețeta”
-    prefs: { storeIds: prefs.storeIds, cuisines: prefs.cuisines, exclusions: prefs.exclusions }
+    prefs: { storeIds: prefs.storeIds, cuisines: prefs.cuisines, exclusions: prefs.exclusions, diets: prefs.diets || [] }
   };
 }
 
@@ -2037,7 +2213,8 @@ function swapRecipe(result, slot, mealType) {
 }
 
 function revertRecipe(result, slot) {
-  const recipe = appData.recipes.find((r) => r.id === slot.original);
+  const found = appData.recipes.find((r) => r.id === slot.original);
+  const recipe = found && adaptRecipe(found, exclusionRules(result.prefs));
   if (!recipe) return;
   slot.recipe = enrichRecipe(recipe, result.nutritionGoal, result.prefs.storeIds, result.people);
   delete slot.original;
@@ -2049,10 +2226,13 @@ function revertRecipe(result, slot) {
 function rebuildPlan(result) {
   const byId = Object.fromEntries(appData.recipes.map((r) => [r.id, r]));
   const slots = planSlots(result);
-  if (!result.prefs || !slots.every((s) => byId[s.recipe.id])) return false;
-  for (const s of slots) {
-    s.recipe = enrichRecipe(byId[s.recipe.id], result.nutritionGoal, result.prefs.storeIds, result.people);
-  }
+  if (!result.prefs) return false;
+  const rules = exclusionRules(result.prefs);
+  const fresh = slots.map((s) => byId[s.recipe.id] && adaptRecipe(byId[s.recipe.id], rules));
+  if (!fresh.every(Boolean)) return false;
+  slots.forEach((s, i) => {
+    s.recipe = enrichRecipe(fresh[i], result.nutritionGoal, result.prefs.storeIds, result.people);
+  });
   recomputePlan(result);
   result.maxEco = estimateMaxEconomicDays({
     ...result,
@@ -2192,6 +2372,9 @@ function renderResults(result) {
     linesForCopy.push("", `Ai deja în casă (nu intră în total): ${names}`);
   }
   linesForCopy.push("", "Presupune că ai deja în casă: apă, sare, piper și cimbru.");
+  const rules = exclusionRules(result.prefs || {});
+  const reminder = labelReminder(result.prefs || {});
+  if (reminder) linesForCopy.push(reminder);
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
     const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}`).join(" | ");
@@ -2285,11 +2468,12 @@ function renderResults(result) {
                     <span class="badge">${escapeHtml(cuisineLabel)}</span>
                   </div>
                   <div class="muted">
-                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}~${Math.round(r.stats.proteinPerServing)}g&nbsp;prot / ~${Math.round(r.stats.fiberPerServing)}g&nbsp;fibre per pers.
+                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}~${Math.round(r.stats.proteinPerServing)}g&nbsp;prot / ~${Math.round(r.stats.fiberPerServing)}g&nbsp;fibre per pers.${r.swaps ? " · adaptată" : ""}
                   </div>
                 </summary>
                 <div class="recipe-body">
                   <p><strong>Ingrediente (${persLabel}):</strong> ${ingList}</p>
+                  ${swapsNoteHtml(r, rules)}
                   <ol>${stepsHtml}</ol>
                 </div>
               </details>
@@ -2329,7 +2513,7 @@ function renderResults(result) {
         <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
         <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
       </div>
-      <p class="mode-desc">${escapeHtml(meta.desc)}</p>
+      <p class="mode-desc">${escapeHtml(rules.diets.size ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
       ${shortfallHtml}
       ${overBudgetHtml}
       <div class="mode-meta-row">
@@ -2365,6 +2549,7 @@ function renderResults(result) {
         <h2>Listă de cumpărături</h2>
         <button type="button" id="copyListBtn" class="btn-secondary">Copiază</button>
       </div>
+      ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
       ${cartBarHtml}
       ${groupsHtml}
       ${pantryHtml(result)}
@@ -2491,6 +2676,11 @@ function populateForm(prefs) {
   document.getElementById("budgetMode").value = prefs?.budgetMode ?? "auto";
   document.getElementById("nutritionGoal").value = prefs?.nutritionGoal ?? "proteine";
   document.getElementById("exclusions").value = prefs?.exclusions ?? "";
+  const diets = prefs?.diets || [];
+  document.querySelectorAll('input[name="diet"]').forEach((el) => {
+    el.checked = diets.includes(el.value);
+  });
+  updateDietNote();
 
   updateSelectionCounters();
   requestAnimationFrame(updateAllCarouselEdges);
@@ -2512,6 +2702,7 @@ function readFormPrefs() {
     nutritionGoal: document.getElementById("nutritionGoal").value,
     storeIds,
     exclusions: document.getElementById("exclusions").value,
+    diets: [...document.querySelectorAll('input[name="diet"]:checked')].map((el) => el.value),
     cuisines
   };
 }
@@ -2519,6 +2710,8 @@ function readFormPrefs() {
 function wireControls() {
   document.getElementById("stores")?.addEventListener("change", updateSelectionCounters);
   document.getElementById("cuisines")?.addEventListener("change", updateSelectionCounters);
+  document.getElementById("diets")?.addEventListener("change", updateDietNote);
+  document.getElementById("exclusions")?.addEventListener("input", updateDietNote);
 
   document.getElementById("toggleAllStoresBtn")?.addEventListener("click", () => {
     const boxes = [...document.querySelectorAll('input[name="store"]')];
