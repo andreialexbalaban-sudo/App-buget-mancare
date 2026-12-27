@@ -1,0 +1,599 @@
+name: Aduna preturi 2
+
+# Doar lanturile care au lipsit: Carrefour, Penny, Mega Image. Doar citeste.
+on:
+  push:
+    paths:
+      - ".github/workflows/aduna-preturi-2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aduna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Aduna preturile lipsa
+        run: |
+          python3 - <<'PY'
+          import json, os, re, socket, ssl, subprocess, sys, tempfile, textwrap, time, unicodedata
+          import urllib.error, urllib.parse, urllib.request
+          import xml.etree.ElementTree as ET
+          from collections import Counter
+
+          BASE = "https://monitorulpreturilor.info/pmonsvc/Retail"
+          AGENT = "Chibzuit/1.0 (+https://github.com/%s)" % os.environ.get("GITHUB_REPOSITORY", "local")
+
+          SPEC = """
+          piept_pui piept:piept,pui
+          pulpe_pui pulpe:pulp,pui
+          muschi_porc muschi:musc,porc
+          carne_vita tocata:toc,vit
+          file_peste_alb cod:file,cod=
+          somon somon:somon,fil,!afum
+          ton_conserva ton:ton=
+          oua oua:oua=,!ciocolata
+          iaurt_grecesc iaurt:iaurt,grec
+          telemea telemea:telemea
+          mozzarella mozzarella:mozzarel
+          parmezan parmezan:parmez
+          smantana_gatit smantana:smant,gat
+          tofu tofu:tofu
+          orez orez:orez,basmati
+          orez_risotto orez:orez,rotund arborio:arborio
+          ovaz ovaz:fulg,ovaz
+          paste paste:paste,integ spaghete:spagh,integ penne:penne,integ
+          lipie lipie:lipi tortilla:tortil
+          malai malai:malai
+          paine paine:paine,felia
+          naut naut:naut=
+          linte linte:linte,rosi
+          fasole_rosie fasole:fasole,rosi
+          porumb porumb:porumb,dulce
+          mazare mazare:mazare
+          cartofi cartofi:cartofi=,!chips
+          ciuperci ciuperci:ciuperc
+          morcov morcovi:morcov
+          ardei ardei:ardei
+          ceapa ceapa:ceapa=,!verde
+          rosii rosii:rosii=,!cubur,!bulion,!pasta,!suc
+          castravete castravete:castravet
+          varza varza:varza=,!murat
+          broccoli broccoli:brocco
+          dovlecel dovlecel:dovlece
+          salata_verde salata:salata,verde iceberg:iceberg
+          avocado avocado:avocado
+          lamaie lamaie:lamai
+          masline masline:masline,!ulei
+          fructe_padure fructe:fruct,padure
+          mere mere:mere=,!otet,!suc
+          chia chia:chia=
+          tahini tahini:tahin
+          ulei_masline ulei:ulei,masline
+          ulei_fs ulei:ulei,soare
+          sos_soia soia:sos,soia
+          bulion rosii:rosii,cubur
+          lapte_cocos cocos:lapte,cocos
+          mustar mustar:mustar
+          usturoi usturoi:usturoi
+          boia_dulce boia:boia,dulce
+          oregano oregano:oregano
+          busuioc_uscat busuioc:busuioc
+          curry curry:curry=
+          unt unt:unt=,!arahide
+          patrunjel patrunjel:patrunj
+          spanac_congelat spanac:spanac
+          legume_congelate legume:amestec,legume mix:mix,legume
+          creveti creveti:crevet
+          legume_ciorba ciorba:legume,ciorb
+          bors bors:bors=
+          leustean leustean:leustean
+          smantana_20 smantana:smant,20
+          otet otet:otet
+          chorizo chorizo:chorizo
+          fasole_alba fasole:fasole,alba
+          lapte lapte:lapte=,3,5
+          zahar zahar:zahar
+          scortisoara scortisoara:scortis
+          chimion chimion:chimion
+          faina faina:faina
+          gris gris:gris=
+          bulgur bulgur:bulgur
+          chifle chifle:chifl
+          praf_copt copt:praf,copt
+          linte_verde linte:linte,verde
+          cascaval cascaval:cascaval
+          branza_vaci branza:branza,vac
+          crema_branza crema:crema,branz
+          carne_porc_tocata tocata:toc,porc
+          bacon bacon:bacon
+          sunca sunca:sunca
+          somon_afumat somon:somon,afum
+          vinete vinete:vinete
+          conopida conopida:conopid
+          varza_murata varza:varza,murat
+          fasole_verde fasole:fasole,verde
+          ceapa_verde ceapa:ceapa,verde
+          ghimbir ghimbir:ghimbir
+          menta menta:menta=
+          curcuma curcuma:curcuma turmeric:turmeric
+          miere miere:miere
+          nuci nuca:nuc,miez
+          """
+
+          URL = urllib.parse.urlsplit(BASE)
+          PEM = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----\n?", re.S)
+          CTX = ssl.create_default_context()  # verificarea certificatului ramane PORNITA
+
+          def openssl(args, data=b""):
+              return subprocess.run(["openssl"] + args, input=data, capture_output=True, timeout=30)
+
+          def certs_in(raw):  # certificatele dintr-un raspuns PEM, DER sau PKCS7
+              out = raw.decode("latin-1")
+              if "BEGIN CERTIFICATE" not in out:
+                  for cmd in (["x509", "-inform", "DER"], ["pkcs7", "-inform", "DER", "-print_certs"]):
+                      r = openssl(cmd, raw)
+                      if r.returncode == 0:
+                          out = r.stdout.decode("latin-1")
+                          break
+              return PEM.findall(out)
+
+          def trusted(cert, helpers):  # duce la o autoritate in care sistemul are deja incredere?
+              return openssl(["verify", "-untrusted", helpers], cert.encode()).returncode == 0
+
+          def fix_chain():
+              """Monitorul trimite alt certificat intermediar decat cel care i-a semnat certificatul.
+              Safari il cauta singur, Python nu. Il luam de la adresa scrisa in certificat si il
+              acceptam doar daca duce la o autoritate in care sistemul are deja incredere."""
+              host, port = URL.hostname, URL.port or 443
+              try:
+                  with socket.create_connection((host, port), timeout=20) as s:
+                      with CTX.wrap_socket(s, server_hostname=host):
+                          return ""  # lantul e bun, nu schimbam nimic
+              except ssl.SSLCertVerificationError as e:
+                  why = e.verify_message
+              shown = openssl(["s_client", "-connect", "%s:%d" % (host, port), "-servername", host])
+              found = PEM.findall(shown.stdout.decode("latin-1"))
+              if not found:
+                  raise RuntimeError("nu am primit certificatul serverului; " + why)
+              leaf, got = found[0], []
+              current = leaf
+              folder = tempfile.mkdtemp()
+              helpers, good = os.path.join(folder, "helpers.pem"), os.path.join(folder, "good.pem")
+              for _ in range(4):
+                  info = openssl(["x509", "-noout", "-ext", "authorityInfoAccess"], current.encode())
+                  link = re.search(r"CA Issuers - URI:(http://\S+)", info.stdout.decode("latin-1"))
+                  if not link:
+                      break
+                  with urllib.request.urlopen(link.group(1), timeout=20) as r:
+                      new = certs_in(r.read(200000))
+                  if not new:
+                      break
+                  got += new
+                  current = new[0]
+                  with open(helpers, "w") as f:
+                      f.write("".join(got))
+                  if trusted(leaf, helpers):
+                      with open(good, "w") as f:  # doar cele verificate, nimic altceva din pachet
+                          f.write("".join(c for c in got if trusted(c, helpers)))
+                      CTX.load_verify_locations(cafile=good)
+                      return "Serverul trimite alt certificat intermediar; cel corect a fost luat si verificat."
+              raise RuntimeError("certificatul nu a putut fi verificat; " + why)
+
+          REF = re.compile(rb"&#(x[0-9a-fA-F]+|[0-9]+);")
+
+          def xml_root(data):  # Monitorul pune uneori in nume caractere pe care XML nu le accepta
+              def keep(m):
+                  code = m.group(1)
+                  n = int(code[1:], 16) if code[:1] == b"x" else int(code)
+                  return m.group(0) if n >= 32 or n in (9, 10, 13) else b""
+              return ET.fromstring(REF.sub(keep, data))
+
+          def tag(el):
+              return el.tag.rsplit("}", 1)[-1]
+
+          def child(el, name):
+              for c in el:
+                  if tag(c) == name:
+                      return c
+              return None
+
+          def text(el, *path):
+              for name in path:
+                  el = None if el is None else child(el, name)
+              return (el.text or "").strip() if el is not None else ""
+
+          RULES = {
+              'piept_pui': ('(piept.*pui|pui.*piept)', 'snitel|pane|crispy|nugget|afumat|prajit|fiert|copt|sunca|salam|parizer|conserva|supa|fidea|sos|marinat|crochet|frigar|kebab|shaorma|condimentat|rulou|cordon|pastrama|rulada|jambon|pate|aripi|chiftel|burger|carnat|mezel|delicat|gatit|wrap|crenv|nugget|gujoane|strips|bites|polonez|cremw', 400, 2000),
+              'pulpe_pui': ('(pulp.*pui|pui.*pulp)', 'marinat|afumat|prajit|pane|crispy|conserva|supa|condimentat|gatit|dezosat|pate|confiat|copt|fiert', 500, 2500),
+              'muschi_porc': ('(muschiulet.*porc|porc.*muschiulet)', 'afumat|fiert|copt|tiganesc|presat|feliat|sunca|uscat|marinat|jar|afum', 300, 1500),
+              'carne_vita': ('\\btoc(at\\w*)?\\b.*vita|vita.*\\btoc(at\\w*)?\\b', 'porc|burger|chiftel|mici|sos|conserva|pate|amestec|pui', 300, 1000),
+              'file_peste_alb': ('file.*(cod|merluciu|pangasius|pollock|alaska|eglefin|tilapia)|(cod|merluciu|pangasius|alaska).*file', 'pane|crispy|afumat|marinat|sos|conserva|somon|degete|fish finger|crust', 300, 1100),
+              'somon': ('file.*somon|somon.*file', 'afumat|felii|feliat|pate|sos|marinat|salata|conserva|carp|pane|batoan|pastrav', 150, 600),
+              'ton_conserva': ('\\bton\\b', 'ulei|salata|pate|porumb|fasole|steak|tonic|pasta|masline|sos', 80, 400),
+              'oua': ('\\boua\\b', 'fidea|paste|taitei|ciocolat|prepelit|maionez|lichid|kinder|cu oua|ou de paste|surpriza|vopsea|fiert|litere|melci|gofre|condiment|papardel|paianjen|taietei|macaroan|spaghet|fulgi|cuib|prepel|\\boua s\\b|marimea s|\\bs sol\\b', 6, 30),
+              'iaurt_grecesc': ('iaurt.*grec|grec.*iaurt', 'fructe|capsun|pierici|piersic|vanilie|miere|baut|(?<![0-9])0 ?%|\\b2%|cirese|afine|mango|lamaie|cereale|nuca|bivol|(?<![0-9])0 ?%', 140, 1100),
+              'telemea': ('telemea', 'burger|placint|salata|covrig|chips|sos|strudel|foietaj|branzoaice', 200, 1000),
+              'mozzarella': ('mozzarella|mozarella', 'pizza|stick|pane|baston|salata|paste|sos|tortellini|lasagna|ravioli|crochet|calzone|sandwich|burger|foietaj|chips|baghet|carpaccio', 100, 600),
+              'parmezan': ('parmez|parmigiano|grana padano', 'sos|chips|paste|pesto|covrig|crutoane|supa|risotto|salata|fulgi|biscuit|gnocchi|tortellini|cu parm|carpaccio', 40, 300),
+              'smantana_gatit': ('smantana.*(gatit|gatire|cooking|cuisine)|(gatit|cuisine).*smantana|crema.*gatit|smantana.*15 ?%', 'vegetal|frisca|sos|supa|dulce', 150, 1000),
+              'tofu': ('\\btofu\\b', 'pate|crema|maionez|salata|sos|desert|burger|busuioc|marar|chimen|masline|ardei|usturoi|boia|rosii|ierburi|crochet|sos|legume', 150, 500),
+              'orez': ('orez.*basmati|basmati.*orez', 'salata|conserva|fiert|gata|faina|paine|pufulet|expres|microunde|cu legume|\\blapte\\b', 400, 2000),
+              'orez_risotto': ('orez.*(rotund|arborio|risotto|carnaroli)|(arborio|carnaroli).*orez|orez bob rotund', 'lapte|pufulet|biscuit|gata|basmati|cu |sos|expandat|rondele', 400, 2000),
+              'ovaz': ('(fulgi.*ovaz|ovaz.*fulgi)', 'ciocolat|fructe|biscuit|baton|cacao|capsun|mar |miere|banan|musli|granola', 350, 1100),
+              'paste': ('(paste|spaghet|spagheti|penne|fusilli|spirale|macaroan|farfalle|tagliatel|cuib|melci).*integral|integral.*(paste|spaghet|penne|fusilli)', 'sos|supa|faina|paine|biscuit|pate', 350, 1100),
+              'lipie': ('tortill|\\blipi[ei]\\b|\\bwrap', 'chips|sos|nacho|dip|crocant|snack|kit|umplut|cu pui|sandwich|shaorma', 4, 12),
+              'malai': ('\\bmalai\\b', 'pufulet|gata|paine|biscuit|mamaliga gata', 500, 2000),
+              'paine': ('paine.*(feliat|toast)|toast.*paine|\\btoast\\b|paine alba feliata', 'pesmet|crutoane|prajita|crocant|burger|sandwich|sos|sunca|branza', 300, 1000),
+              'naut': ('\\bnaut\\b', 'faina|hummus|humus|salata|uscat|snack|crocant|pate|cu ', 200, 900),
+              'linte': ('linte.*rosi|rosi.*linte', 'supa|salata|pate|paste|chips|crema', 300, 1100),
+              'linte_verde': ('linte.*(verde|verzi)|(verde|verzi).*linte', 'supa|salata|pate|paste|chips|conserva', 300, 1100),
+              'fasole_rosie': ('fasole.*(rosie|rosii|kidney|red)', 'sos|chili|carnat|ciolan|uscat|pate|salata|supa|iahnie|mexican', 200, 900),
+              'fasole_alba': ('fasole.*(alba|alb\\b|boabe alb)|(fasole boabe)', 'sos|carnat|ciolan|uscat|pate|salata|supa|iahnie|verde|rosie|cu costita|cu afum', 200, 900),
+              'porumb': ('porumb.*(dulce|boabe|conserv)|(dulce|boabe).*porumb|porumb \\(', 'malai|floricel|popcorn|pufulet|congelat|chips|snack|ulei|faina|fulgi|lapte|salata|ton|mix|amestec|baby|prefier|\\bfiert', 150, 600),
+              'mazare': ('mazare', 'conserva|supa|salata|uscat|snack|crocant|pasta|chips|wasabi|cu morcov|despicat|uscat|\\batg\\b|borcan|\\bbt\\b|[0-9] ?ml', 300, 1100),
+              'cartofi': ('\\bcartofi\\b', 'chips|prajit|congelat|\\bpai\\b|crochet|piure|dulci|batat|salata|chiftel|supa|gratin|wedges|rosti|snack|gnocchi|chipsuri|baton|sticks|fulgi|faina|amidon|placinta|cuburi|mix|aluat|de prajit|taiati|pentru cuptor|steakhouse|c/f|crinkle|skin|cub |franzela|ceapa|prajit|rasi|portii|condiment|paine|jimbla|franzela|chifl|pai ?[0-9]|congel|edenia|farm frit|mccain|fry|[0-9]mm|kamis|doza|condimen|rozmarin|usturoi|rondele|frescoverde', 500, 5100),
+              'ciuperci': ('ciuperci', 'conserva|borcan|marinat|uscat|sos|pasta|pate|supa|otet|congelat|pleurot|shiitake|crema|orez|pizza|legume|umplut|feliate in|intregi cal|cutie|zacusca|risotto|paste|tocan|ragu|taiate|felii|taietura|tagliatelle|paste|sos|orez|[0-9] ?ml|314', 250, 1100),
+              'morcov': ('\\bmorcov', 'baby|congelat|suc|cuburi|salata|mazare|piure|biscuit|chips|supa|amestec|mix|rondele|conserva|nectar|smoothie|nectar|baut|drink|\\bsuc\\b|santal|tedi|gerber|piure|mix|\\bmar\\b|mere|\\bmini\\b|gerber|hipp', 500, 5100),
+              'ardei': ('ardei.*(gras|capia|kapia|california|galben|rosu|verde|mix)|^ardei', 'chips|conserva|copt|murat|umplut|pasta|boia|iute|sos|otet|zacusca|borcan|congelat|cu |salata|piure|crema|iut|jalapen|gochu|peperoni|picant|toc\\.|\\bdulce\\b|prajit', 300, 1600),
+              'ceapa': ('\\bceapa\\b', 'verde|rosie|chips|crocant|prajit|deshidrat|pulbere|granul|congelat|salata|sos|supa|cu ceapa|si ceapa|otet|icre|murat|uscat|fulgi|praf|inel|snack|crema|gust|toping|topping|rings|argintie|dulceata|ulei|pui|tocat|kamis|galeo|cosmin|granul', 500, 5100),
+              'rosii': ('^(bio )?(rosii|tomate)\\b|\\brosii (prunis|cherry|romanesti|ciorchine|bucati|vrac|kg)', 'pasat|bulion|conserva|cuburi|decojit|uscat|sos|suc|pasta|mere|coacaz|varza|ceapa|fasole|linte|ardei|sfecla|in |tocat|maslin|congelat|pelate|umplut|bucati|pelate|cuburi|decojit|pasat|passata|tocat|taiat|sos|pulpa|datterini|organice|cirio|kyknos|mutti|nobile|cherry|trimix|primora|\\bpas\\b|pas\\.|kamis|busuioc|uscat', 250, 2100),
+              'castravete': ('castrave[tc]', 'murat|otet|conserva|salata|borcan|saramur|cornison|sos|cornison|cornichon|sandwich|burger|\\bpic\\b|covasit|maslin|[0-9] ?ml|raureni|melis', 200, 1100),
+              'varza': ('\\bvarza\\b.*(alba|noua|timpurie)|^(bio )?varza( alba)?$|varza alba', 'rosie|murat|calit|salata|creata|bruxelles|chinez|broccoli|kale|sarmale|otet|acra|kimchi', 800, 3000),
+              'broccoli': ('broccoli', 'congelat|supa|amestec|mix|piure|pate|crochet|legume|orez|paste|sos|pizza|gnocchi', 250, 1100),
+              'dovlecel': ('dovlec(el|ei)|zucchini|courgette', 'congelat|conserva|seminte|supa|chips|legume|mix|amestec|pane|zacusca|sos|pesto|parmig', 250, 1100),
+              'salata_verde': ('iceberg|salata verde|laptuc|salata romana|salata creata', 'salata de|dressing|sos|mix|amestec', 1, 2),
+              'avocado': ('avocado', 'ulei|guacamole|sos|crema|pasta|iaurt|salata|smoothie|sampon|maki|shrimp|salad|ames|ulei|ev ?[0-9]|plasa', 1, 3),
+              'lamaie': ('^(bio )?lam[aâ]i', 'suc|ceai|sirop|biscuit|bautur|aroma|concentrat|esenta|halva|otet|sare|piper|gem|dulceata|jeleu|sorbet|energiz|apa', 1, 8),
+              'masline': ('masline.*(fara samb|felii|feliat|f\\.?s\\.?\\b|fara sambur)|(fara samb|felii).*masline|masline.*f ?sam', 'pasta|ulei|cu samb|pate|tapenade|sos|salata', 100, 600),
+              'fructe_padure': ('(fructe.*padure|fructe de padure|mix.*padure)', 'iaurt|dulceat|gem|crema|ceai|suc|sirop|baut|inghet|ciocolat|biscuit|cereale|granola|drops|prajit|napolit|cozonac|strudel|briose|aroma|jeleu|compot|actimel|activia|corso|ingh|shot|bio gustare', 250, 1100),
+              'mere': ('^(bio )?mere\\b', 'suc|piure|compot|otet|chips|biscuit|nectar|uscat|deshidrat|sos|gem|dulceat|sirop|placint|happy|tedi|ciao|naturalis', 500, 3100),
+              'chia': ('\\bchia\\b', 'iaurt|biscuit|paine|budinca|baton|lapte|faina|ulei|crackers|piure', 100, 600),
+              'tahini': ('tahini|tahina|pasta de susan', 'halva|hummus|humus|sos', 150, 600),
+              'ulei_masline': ('ulei.*masline.*(extra ?virgin|extravirg|extra virg)|(extra ?virgin|extravirg).*ulei.*masline|ulei.*extra ?virgin.*masline', 'covrig|spray|ton|sardin|conserv|pate|sapun|cu lamaie|usturoi|busuioc|trufe', 250, 1100),
+              'ulei_fs': ('ulei.*(floarea|fl\\.? ?soarelui|fl soarelui)', 'spray|ton|sardin|conserv|in ulei|pate|salata|chips|biscuit|ciuperci|hering|gogosari|ardei|masline', 500, 2100),
+              'sos_soia': ('sos.*soia|soia.*sos', 'taitei|paste|fulgi|lapte|tofu|pate|cu sos|supa|chips', 100, 1000),
+              'bulion': ('(rosii|tomate|pomodor).*(cuburi|taiate|tocate|cubet)|(cuburi|tocate).*(rosii|tomate)|polpa|pulpa.*rosii', 'pasat|uscat|proaspet|cherry', 300, 900),
+              'lapte_cocos': ('lapte.*cocos|cocos.*lapte|coconut milk', 'baut|iaurt|ciocolat|inghet|praf|biscuit|batonul|gel|sapun|orez', 150, 500),
+              'mustar': ('mustar', 'boabe|seminte|cu mustar|sos|maionez|dijon|carnat|salata|ceapa|salam|pate|hering|macrou|ton|sardin', 180, 500),
+              'usturoi': ('^(bio )?usturoi|usturoi (ro|alb|violet|china|kg|vrac|3 buc|2 buc|plasa|capatan)', 'sos|granul|pudra|verde|pasta|murat|cu usturoi|praf|paine|salata|crema|maslin|chips|sare|condiment|ulei|\\bbuc\\b|granulat|fulgi', 80, 600),
+              'boia_dulce': ('boia.*dulce|dulce.*boia|^boia\\b|paprika dulce', 'iute|afumat|chips|snack|sos|salam|carnat', 10, 300),
+              'oregano': ('oregano', 'cu oregano|chips|sos|paste|pizza|branza|biscuit|covrig|amestec|mix|ulei|rosii|pate|maslin|crutoane', 4, 150),
+              'busuioc_uscat': ('busuioc', 'proaspat|ghiveci|pesto|sos|cu busuioc|rosii|ulei|branza|paste|pizza|amestec|mix|plic.*ceai|ceai|salata', 4, 150),
+              'curry': ('\\bcurry\\b', 'sos|pasta|supa|cu curry|ketchup|taitei|orez|chips|pui|ton|mancare|snack|maionez|hering|kit', 10, 200),
+              'unt': ('\\bunt\\b', 'arahide|cacao|migdal|shea|crema|cu unt|croissant|biscuit|fistic|alune|corp|ciocolat|brioche|cozonac|margarin|seminte|susan|caju|cocos|clarificat|ghee|usturoi|ierburi|verdeat|topit|82 ?%|82%gr|\\b82\\b|irlandez|sarat', 100, 500),
+              'patrunjel': ('patrunjel', 'radacina|uscat|cu patrunjel|sos|praf|congelat|pasta|salata|amestec|mix|ulei|seminte|maruntit|plic|frunze de|galeo|cosmin|fuchs|kotanyi|kamis|kania', 1, 2),
+              'spanac_congelat': ('spanac', 'baby|salata|proaspat|sos|pasta|paste|placint|branza|supa|pizza|ravioli|tortellini|gnocchi|strudel|foietaj|smoothie|ricotta|lasagna|cannelloni|piure de cartofi', 300, 1600),
+              'legume_congelate': ('(legume|amestec|mix).*congel|congel.*(legume|amestec)|(amestec|mix).*legume|legume.*(mix|amestec)|mix mexican|mexican mix|legume mexican', 'ciorb|supa|conserva|chips|crocant|snack|cous|orez cu|paste|pizza|supa|murat|zacusca|salata|fructe|condiment|uscat|deshidrat', 300, 1600),
+              'legume_ciorba': ('(legume|amestec|mix|zarzavat).*(ciorba|supa)|(ciorba|supa).*(legume|zarzavat)|zarzavat', 'plic|cub |concentrat|instant|condiment|baza|uscat|deshidrat|praf|vegeta|knorr|maggi|delikat|gata|crema de|fidea|taitei|ciorba de|mazare', 300, 1600),
+              'creveti': ('crevet', 'chips|sos|surimi|salata|snack|cu creveti|taitei|supa|pizza|pasta|aroma|betisoare|cips|chip', 150, 600),
+              'bors': ('\\bbors\\b', 'magic|praf|pudra|plic|condiment|concentrat|cub|gata|sare|crema|peste in|delikat|maggi|vegeta|fuchs|mirodenia|verdeturi', 500, 2100),
+              'leustean': ('leustean', 'uscat|praf|condiment|amestec|sos|cu leustean|bors|plic|maruntit|plic|galeo|cosmin|fuchs|kotanyi|kamis|klc|kania', 1, 2),
+              'smantana_20': ('smantana.*20 ?%|20 ?%.*smantana', 'gatit|sos|supa|frisca|vegetal', 150, 1000),
+              'otet': ('^(bio )?otet', 'balsamic|trufe|zmeura|curatare|decalcif', 500, 2100),
+              'chorizo': ('chorizo', 'pizza|chips|sandwich|paste|salata|sos', 50, 300),
+              'lapte': ('^(?!.*(cocos|ovaz|migdal|soia|orez)).*\\blapte\\b.*3[,.]5 ?%|3[,.]5 ?%.*\\blapte\\b', 'praf|condensat|batut|cacao|ciocolat|fara lactoza|capra|iaurt|biscuit|delactozat|lactoza|bivol|vanilie|capsun|cafea|sana|kefir|prins|bivol', 500, 2100),
+              'zahar': ('^(bio )?zahar\\b|\\bzahar (tos|alb|cristal)', 'pudra|vanil|brun|trestie|fara|guma|bomboan|cubic|gelifiant|glazur|sirop|cocos|candel|muscovado|invertit|decor|plic', 500, 2100),
+              'scortisoara': ('scortisoara', 'baton|cu scortisoara|biscuit|ceai|cereale|iaurt|zahar|mar |covrig|fulgi', 4, 150),
+              'chimion': ('chimion|cumin', 'cu chimion|branza|covrig|paine|telemea|cascaval|salam|carnat|biscuit|ceai', 4, 150),
+              'faina': ('faina.*(alba|000|650|550|grau|superioara)|(grau).*faina|faina 000', 'integral|orez|porumb|ovaz|migdal|amestec|mix|secara|naut|hrisca|cocos|spelta|pesmet|malai|dospit|cu drojdie|pizza|paine|cozonac|clatite', 500, 2100),
+              'gris': ('\\bgris\\b', 'lapte|instant|desert|cu gris|galuste|supa|vanilie|capsun|ciocolat|cacao|malai', 300, 1100),
+              'bulgur': ('bulgur', 'salata|mix|amestec|cu legume|gata', 300, 1100),
+              'chifle': ('chifle|chifl[aă]|burger bun|paine.*(burger|hamburger)|hamburger', 'carne|vita|porc|pui|sos|congelat|aluat|chiftel|cu branza|crud|hot ?dog', 1, 8),
+              'praf_copt': ('praf de copt|praf copt', 'cacao|vanil', 5, 60),
+              'cascaval': ('cascaval', 'pane|crusta|sos|chips|pizza|sandwich|covrig|paine|strudel|foietaj|burger|salata|crochet|cu cascaval', 200, 1000),
+              'branza_vaci': ('branza.*vaci|vaci.*branza|branza proaspata', 'telemea|topit|placint|strudel|covrig|cu fructe|vanilie|stafide|topita|desert|sarat|proteic', 200, 600),
+              'crema_branza': ('crema.*branza|branza.*crema|cream cheese|crema de branza', 'topit|placint|biscuit|covrig|desert|vanilie|fructe|cu gust|sos|supa|salata|tort', 125, 300),
+              'carne_porc_tocata': ('\\btoc(at\\w*)?\\b.*porc|porc.*\\btoc(at\\w*)?\\b', 'vita|amestec|burger|mici|chiftel|sos|conserva|pui|pate|ardei|varza|sarmale', 300, 1100),
+              'bacon': ('bacon', 'chips|sos|cu bacon|snack|pizza|sandwich|salata|burger|gust|aroma|paste|covrig|crochet|cartofi', 80, 500),
+              'sunca': ('sunca', 'pizza|cu sunca|salata|sandwich|covrig|foietaj|paste|strudel|chips|rulada|br\\.?sunca|burger|cascaval|omleta|croissant|pate|parizer|topit|branza', 80, 500),
+              'somon_afumat': ('somon.*(afumat|fum|\\baf\\b)|(afumat|fum).*somon', 'pate|sos|salata|crema|paste|pizza|sandwich', 50, 250),
+              'vinete': ('vinete|vanata', 'salata|zacusca|coapt|congelat|pasta|conserva|borcan|in ulei|copta|tocat|pane|feliat|[0-9] ?ml|fasii|campagnola|gratar|grill|marinat|parmigiana|parmesan|fiordiprimi|[0-9] ?g\\b', 300, 1600),
+              'conopida': ('conopida', 'congelat|murat|supa|piure|amestec|mix|legume|salata|otet|gogosar|umplut|muratur|[0-9] ?g\\b', 500, 2000),
+              'varza_murata': ('varza.*(murat|acra)|(murat|acra).*varza', 'sarmale|cu carne|cu carnat|salata de varza|calit', 500, 2100),
+              'fasole_verde': ('(fasole verde|fasole pastai|pastai)', 'conserva|borcan|supa|amestec|mix|salata|otet|proaspat|cegusto|[0-9] ?ml|680', 300, 1100),
+              'ceapa_verde': ('ceapa verde', 'salata|sos|cu ceapa|chips|branza|pate|chips|almette|pasta', 1, 2),
+              'ghimbir': ('ghimbir|\\bginger\\b', 'ceai|suc|sirop|pudra|macinat|murat|biscuit|bere|baut|drops|energiz|lamaie|miere|bomboan|sapun|sampon|in zahar|gem|macinat|pudra|shot|galeo|kamis|cosmin|kotanyi|fuchs|bamboo|oclock|mate|zahar|mustar', 50, 1100),
+              'menta': ('\\bmenta\\b', 'ceai|guma|bomboan|drops|sirop|pasta|ciocolat|inghet|pliculet|ghiveci|proaspat|apa|gel|periuta|lichior|mentos|drajeu|cioco|heidi|tic tac|limonada', 4, 60),
+              'curcuma': ('turmeric|curcuma', 'ceai|supliment|capsule|tablete|sapun|ghimbir|mix|amestec|cu ', 8, 150),
+              'miere': ('^(bio )?miere', 'bomboan|cu miere|ceai|biscuit|mustar|sos|cereale|halva|napolit|drops|lamaie si|fagure', 200, 1100),
+              'nuci': ('(miez.*nuc|nuc[ai].*miez|nuca.*decojit|sambure.*nuc)', 'cocos|cashew|caju|nucsoara|pecan|brazil|biscuit|ciocolat|inghet|amestec|mix|floarea|soarelui|seminte', 40, 600),
+          }
+          NON_FOOD = 'caine|caini|pisic|hrana|animale|sampon|sapun|detergent|gel de|lotiune|balsam|odorizant|lumanar|jucar|cosmetic|crema de maini|deodorant|parfum|servetel'
+          COUNT = ('avocado', 'ceapa_verde', 'chifle', 'lamaie', 'leustean', 'lipie', 'oua', 'patrunjel', 'salata_verde')
+
+
+          def plain(s):
+              s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+              return re.sub(r"\s+", " ", s.replace("~", " ").replace("_", " ")).strip()
+
+
+          NUM = r"(\d+(?:[.,]\d+)?)"
+          UNIT = r"(kg|gr|g|ml|cl|l|litri|litru)(?![a-z])"
+          MULT = {"kg": 1000, "g": 1, "gr": 1, "ml": 1, "cl": 10, "l": 1000, "litri": 1000, "litru": 1000}
+
+
+          def num(x):
+              return float(x.replace(",", "."))
+
+
+          def weight(t):
+              vals = []
+              for c, v, u in re.findall(r"(\d+)\s*[x*]\s*" + NUM + r"\s*" + UNIT, t):
+                  vals.append(int(c) * num(v) * MULT[u])
+              for v, u, c in re.findall(NUM + r"\s*" + UNIT + r"\s*[x*]\s*(\d+)\b", t):
+                  vals.append(int(c) * num(v) * MULT[u])
+              for v, u in re.findall(r"(?<![a-z%])" + NUM + r"\s*" + UNIT, t):
+                  vals.append(num(v) * MULT[u])
+              return max(vals) if vals else None
+
+
+          # Penny primul: nu avem nimic de la el, deci sa nu depinda de cum merge serverul dupa lanturile mari
+          CHAINS = [("penny", "Penny", "PENNY"), ("carrefour", "Carrefour", "5940475006709"),
+                    ("mega", "Mega Image", "5940475870003")]
+          PLACE = {"lat": "44.4355", "lon": "26.1025", "buffer": "5000"}  # centrul Bucurestiului, 5 km
+          CHUNK = 100   # produse pe o cerere de preturi
+          PAUSE = 2     # secunde intre cereri
+          BREAK = 120   # asteptare inainte de a doua trecere
+          LIMIT = 50 * 60
+          OUT = "preturi-lipsa.json"
+          START = time.monotonic()
+          errors = []
+
+
+          def write(lines):
+              out = "\n".join(lines) + "\n"
+              print(out, flush=True)
+              path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if path:
+                  with open(path, "a", encoding="utf-8") as f:
+                      f.write(out)
+
+
+          def fetch(url):  # reincearca de doua ori la erori de retea, 429 sau 5xx
+              req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/xml"})
+              for wait in (5, 15, None):
+                  time.sleep(PAUSE)
+                  try:
+                      with urllib.request.urlopen(req, timeout=90, context=CTX) as r:
+                          return r.status, r.read()
+                  except urllib.error.HTTPError as e:
+                      status = e.code
+                  except Exception as e:
+                      status = 0
+                      print("eroare:", e, flush=True)
+                  if wait is None or (status and status < 500 and status != 429):
+                      return status, b""
+                  time.sleep(wait)
+
+
+          def get_xml(url, what, splittable=False):  # daca serverul nu raspunde, face pauza si incearca iar
+              for cool in (60, 120, None):
+                  if time.monotonic() - START > LIMIT:
+                      return None, -2
+                  status, body = fetch(url)
+                  if status == 200:
+                      try:
+                          return xml_root(body), 200
+                      except ET.ParseError:
+                          status = -1
+                  if splittable and status in (400, 413, 414):
+                      return None, status
+                  errors.append({"sec": int(time.monotonic() - START), "cerere": what, "cod": status})
+                  print("eroare", what, status, flush=True)
+                  if cool is None or status in (400, 404, 413, 414):
+                      return None, status
+                  time.sleep(cool)
+
+
+          def catalog(query, what):
+              root, _ = get_xml(BASE + "/GetCatalogProductsByNameNetwork?" + query, what)
+              if root is None:
+                  return None
+              return [(text(e, "Id"), text(e, "Name")) for e in root.iter() if tag(e) == "CatalogProduct"]
+
+
+          searched, done_queries, query_fails = {}, set(), Counter()
+
+
+          def search_all():  # rezerva: cautare dupa nume; reia doar cautarile care nu au reusit inca
+              queries = {q for entry in specs.values() for q, _ in entry}
+              fails = 0
+              for q in sorted(queries - done_queries, key=lambda q: (query_fails[q], q)):  # cele cazute, la coada
+                  found = catalog("prodname=" + urllib.parse.quote(q), "cautare " + q)
+                  if found is None:
+                      query_fails[q] += 1
+                      fails += 1
+                      if fails >= 3:  # serverul nu raspunde: nu mai insistam acum
+                          break
+                      continue
+                  fails = 0
+                  done_queries.add(q)
+                  searched.update(found)
+              return list(searched.items()), len(queries - done_queries)
+
+
+          def wanted(name):  # ingredientele pentru care produsul ar putea fi ales
+              n = plain(name)
+              if re.search(NON_FOOD, n):
+                  return []
+              w = weight(n)
+              return [ing for ing, (must, ban, lo, hi) in RULES.items()
+                      if re.search(must, n) and not re.search(ban, n) and (ing in COUNT or not w or lo <= w <= hi)]
+
+
+          def absorb(root, net, stores, seen):
+              for store in root.iter():
+                  if tag(store) != "RetailStore":
+                      continue
+                  if net not in (text(store, "Retailnetwork", "Id"), text(store, "Retailnetwork", "Name")):
+                      continue
+                  sid = text(store, "Id")
+                  stores.add(sid)
+                  products = child(store, "Products")
+                  for p in (products if products is not None else []):
+                      try:
+                          price = float(text(p, "Price") or 0)
+                      except ValueError:
+                          price = 0
+                      key = (sid, text(p, "Catprod", "Id"))
+                      if price > 0 and (key not in seen or price < seen[key][0]):
+                          seen[key] = (price, text(p, "Promo"), text(p, "Name"), text(p, "Pricedate")[:10])
+
+
+          def price_query(ids, net, what, stores, seen, lost):  # True daca serverul a raspuns
+              query = urllib.parse.urlencode(dict(PLACE, csvnetworkids=net, csvprodids=",".join(ids), OrderBy="price"), safe=",")
+              root, status = get_xml(BASE + "/GetStoresForProductsByLatLon?" + query, what, splittable=len(ids) > 1)
+              if root is not None:
+                  absorb(root, net, stores, seen)
+                  return True
+              if status in (400, 413, 414) and len(ids) > 1:  # prea multe odata: injumatatim
+                  half = len(ids) // 2
+                  a = price_query(ids[:half], net, what, stores, seen, lost)
+                  b = price_query(ids[half:], net, what, stores, seen, lost)
+                  return a or b
+              lost.extend(ids)
+              return False
+
+
+          def is_promo(value):
+              return value.strip().lower() not in ("", "0", "false", "nu")
+
+
+          def most_common(values):  # la egalitate, cea mai mica valoare
+              return sorted(Counter(values).items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if values else None
+
+
+          def day(d):
+              return d[6:10] + d[3:5] + d[0:2]
+
+
+          def build_rows(cand, seen):
+              by_pid = {}
+              for (sid, pid), rec in seen.items():
+                  by_pid.setdefault(pid, []).append(rec)
+              rows = []
+              for pid, recs in sorted(by_pid.items()):
+                  if pid not in cand:
+                      continue
+                  normal = [r[0] for r in recs if not is_promo(r[1])]
+                  promo = [r[0] for r in recs if is_promo(r[1])]
+                  rows.append({"id": pid, "ing": cand[pid][1], "nume": cand[pid][0],
+                               "magazin": most_common([r[2] for r in recs if r[2]]) or "",
+                               "pret": most_common(normal), "nr": len(normal),
+                               "promo": most_common(promo), "nr_promo": len(promo),
+                               "semn_promo": next((r[1] for r in recs if is_promo(r[1])), ""),
+                               "data": max((r[3] for r in recs), key=day)})
+              return rows
+
+
+          def save():
+              with open(OUT + ".tmp", "w", encoding="utf-8") as f:
+                  json.dump(result, f, ensure_ascii=False, separators=(",", ":"))
+              os.replace(OUT + ".tmp", OUT)
+
+
+          progress = {}  # ce stim despre fiecare lant, pastrat intre cele doua treceri
+
+
+          def collect(key, label, net, size):
+              st = progress.setdefault(key, {"cand": {}, "stores": set(), "seen": {}, "done": set(),
+                                             "source": "lant", "missing": None, "in_catalog": 0})
+
+              def publish():
+                  result["lanturi"][key] = {"catalog": st["source"], "cautare_incompleta": st["missing"],
+                                            "in_catalog": st["in_catalog"], "candidati": len(st["cand"]),
+                                            "magazine": len(st["stores"]), "nepreluate": len(set(st["cand"]) - st["done"]),
+                                            "produse": build_rows(st["cand"], st["seen"])}
+                  save()
+
+              if st["missing"] != 0:  # prima trecere, sau cautarea nu a fost completa
+                  products, source, missing = catalog("chain=" + urllib.parse.quote(net), label + " catalog"), "lant", 0
+                  if not products:
+                      (products, missing), source = search_all(), "cautare"
+                  st.update(source=source, missing=missing, in_catalog=max(st["in_catalog"], len(products)))
+                  for pid, name in products:
+                      ings = wanted(name)
+                      if ings:
+                          st["cand"][pid] = (name, ings)
+              ids = sorted(set(st["cand"]) - st["done"])
+              publish()
+              fails = 0
+              for i in range(0, len(ids), size):
+                  batch, lost = ids[i:i + size], []
+                  ok = price_query(batch, net, label + " preturi", st["stores"], st["seen"], lost)
+                  st["done"].update(set(batch) - set(lost))
+                  fails = 0 if ok else fails + 1
+                  publish()
+                  print(label, "preturi", i + len(batch), "/", len(ids), flush=True)
+                  if fails >= 3:  # trei cereri la rand fara raspuns: trecem mai departe, revenim la final
+                      break
+
+
+          def incomplete(key):
+              d = result["lanturi"][key]
+              return d["nepreluate"] > 0 or d["cautare_incompleta"] > 0
+
+
+          try:
+              note = fix_chain()
+          except Exception as e:
+              write(["## ❌ Nu pot citi Monitorul", "", "```", "\n".join(textwrap.wrap(str(e), 40)), "```"])
+              sys.exit(1)
+
+          specs = {}
+          for line in SPEC.split("\n"):
+              parts = line.split()
+              if parts:
+                  specs[parts[0]] = [(q, r.split(",")) for q, r in (p.split(":", 1) for p in parts[1:])]
+          ingredients = json.load(open("date.json", encoding="utf-8"))["ingredients"]
+
+          result = {"generat": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "zona": PLACE, "lanturi": {}, "erori": errors}
+          for key, label, net in CHAINS:
+              collect(key, label, net, CHUNK)
+          again = [c for c in CHAINS if incomplete(c[0])]
+          if again and time.monotonic() - START < LIMIT - 300:
+              print("Mai incerc o data:", ", ".join(c[1] for c in again), flush=True)
+              time.sleep(BREAK)
+              for key, label, net in again:
+                  collect(key, label, net, CHUNK // 2)  # bucati mai mici: un produs cu probleme pierde mai putine
+
+          table, total, bad = [], 0, False
+          for key, label, net in CHAINS:
+              info = result["lanturi"][key]
+              covered = {i for row in info["produse"] for i in row["ing"]}
+              total += len(info["produse"])
+              bad = bad or not info["produse"] or incomplete(key)
+              table.append("| %s%s | %d din %d | %d din %d |" % (label, " *" if info["catalog"] == "cautare" else "",
+                           len(covered), len(ingredients), info["nepreluate"], info["candidati"]))
+          if not os.path.exists(OUT):
+              save()
+
+          head = "❌ Nu am adunat nimic" if not total else ("⚠️ Preturi adunate partial" if bad else "✅ Preturi adunate")
+          report = ["## " + head, ""]
+          report += ["🔒 " + note, ""] if note else []
+          report += ["| Lant | Ingrediente | Fara raspuns |", "|---|---|---|"] + table
+          if any(d["catalog"] == "cautare" for d in result["lanturi"].values()):
+              report += ["", "\\* am cautat dupa nume"]
+          short = [label for key, label, _ in CHAINS if result["lanturi"][key]["cautare_incompleta"]]
+          if short:
+              report += ["", "⚠️ Cautare incompleta la: " + ", ".join(short)]
+          if errors:
+              codes = Counter(str(e["cod"]) for e in errors)
+              report += ["", "Erori: " + ", ".join("%d x cod %s" % (n, c) for c, n in codes.most_common())]
+          report += ["", "Marime fisier: %d KB, %d minute" % (os.path.getsize(OUT) // 1024, (time.monotonic() - START) // 60)]
+          if total:
+              report += ["", "**Acum:** la **Artifacts**, apasa **preturi-lipsa**, asteapta sa se descarce si trimite fisierul in chat."]
+          write(report)
+          sys.exit(0 if total else 1)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preturi-lipsa
+          path: preturi-lipsa.json
+          retention-days: 14
+          if-no-files-found: ignore
