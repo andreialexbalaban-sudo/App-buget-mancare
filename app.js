@@ -1409,31 +1409,293 @@ function savePrefs(prefs) {
   }
 }
 
-function ingredientMatchesExclusion(ing, exclusions) {
-  const haystack = [ing.id, ing.name, ...(ing.tags || [])].map(normalizeText);
-  return exclusions.some((term) => haystack.some((h) => h.includes(term)));
-}
-
 /* ----- Regimuri alimentare: ce nu are voie și cu ce se înlocuiește ----- */
 
 const DIETS = ["lactoza", "lapte", "gluten", "ou", "vegetarian", "vegan"];
 
 // Mai multe lucruri scrise deodată: „lapte și ouă”, „gluten/lactoză”, „fără lactoză fără gluten”
 const EXCLUSION_SPLIT = /[,;\n\/+&]+|\.\s+|\s+(?:[sșş]i|sau|ori|dar|nici|plus)\s+|\s+(?=f[aă]r[aă]\s)/i;
-// Cuvintele de dinaintea alimentului: „am alergie la nuci”, „nu mănânc porc” (se aplică fără diacritice)
-const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|vreau|pot|sa|mananc|manca|consum|consuma|suport|voie|evit|nimic|orice|urme|de|din|cu|la|produse|produsele|mancare|alimente|retete|regim|dieta|probleme|boala|alergi\w*|intoleran\w*)(?:\s+|$))+/;
-// Cum mai spun oamenii unor produse
-const SYNONYMS = new Map(
-  Object.entries({
-    alune: "arahide",
-    "alune de pamant": "arahide",
-    "fructe cu coaja": "nuci",
-    "fructe cu coaja lemnoasa": "nuci",
-    "carne de porc": "porc",
-    "carne de vita": "vita",
-    "carne de pui": "pui"
-  })
-);
+// Cuvintele de dinaintea alimentului: „am alergie la nuci”, „nu-mi place ceapa” (fără diacritice, „-” desfăcut)
+const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|n|i|mi|imi|mie|place|plac|agreez|iubesc|prefer|suport|tolerez|vreau|as|vrea|sa|pot|mananc|manca|consum|consuma|voie|evit|nimic|orice|urme|de|din|cu|la|pe|baza|gust|gustul|derivate|derivatele|alte|alti|altele|samburi|produse|produsele|mancare|alimente|retete|regim|dieta|probleme|boala|deloc|chiar|prea|alergi\w*|intoleran\w*)(?:\s+|$))+/;
+// Cuvinte care nu schimbă alimentul: „ceapă crudă”, „ciuperci deloc”, „alergie severă la nuci”
+const EXCLUSION_NOISE = new Set("de din cu la si nici nu mai deloc prea chiar foarte tare tot toate toata totul orice fel forma sub in mancare mancaruri retete crud cruda crude fiert fiarta fierte prajit prajita prajite gatit gatita gatite copt coapta coapte cruzi fierti prajiti gatiti copti proaspeti feliati rasi proaspat proaspata proaspete feliat feliata ras rasa extravirgin verde verzi rosu alb alba albe albi galben galbena galbene negru neagra negre severa sever grava grav puternica puternic usoara mare va rog pls multumesc inclusiv neaparat niciodata".split(" "));
+const CONNECTORS = new Set(["de", "din", "cu"]);
+// „ulei de arahide”, „pastă de susan”: contează ce urmează după „de”
+const CARRIERS = new Set("ulei pasta unt lapte sos suc faina crema seminte miez felii bucati zeama conserva bautura piure file frunze fire".split(" "));
+
+/* ----- Ce înseamnă fiecare aliment scris -----
+   w = cum îl scriu oamenii (fără diacritice); i = produsele scoase; t = etichetele scoase;
+   m = produse cu compoziție diferită de la marcă la marcă: rămân, dar amintim să verifici eticheta.
+   Un produs nou din date.json se poate exclude după nume sau etichetă, fără să fie trecut aici. */
+const MIX = ["legume_congelate"];
+const BREAD = ["paine", "chifle", "lipie", "pesmet", "paine_fg", "chifle_fg", "lipie_fg"];
+const COLD_CUTS = ["sunca", "bacon", "chorizo"];
+const FOODS = [
+  // legume
+  { w: "ceapa|cepe|ceapa rosie|cepe rosii|ceapa galbena|ceapa alba", t: ["ceapa"], m: MIX },
+  { w: "ceapa verde|cepe verzi|ceapa de primavara", i: ["ceapa_verde"] },
+  { w: "praz", i: ["praz"], m: MIX },
+  { w: "usturoi|catei de usturoi|catel de usturoi", t: ["usturoi"], m: ["curry", "chorizo"] },
+  { w: "rosii|rosie|tomate|tomata|sos de rosii|suc de rosii|conserva de rosii|rosii cherry", t: ["rosii"] },
+  { w: "bulion", i: ["bulion", "pasta_tomate", "rosii_pasate"] },
+  { w: "pasta de tomate|pasta de rosii|pasta tomate", i: ["pasta_tomate"] },
+  { w: "rosii pasate|pasata|passata", i: ["rosii_pasate"] },
+  { w: "ardei|ardei gras|ardei grasi|gogosar|gogosari|ardei capia|capia|ardei rosu|ardei rosii", i: ["ardei"], t: ["ardei"], m: MIX },
+  { w: "boia|paprika|boia dulce|boia de ardei|boia iute|boia afumata|boia rosie|paprika rosie", i: ["boia_dulce"], m: ["chorizo"] },
+  { w: "castravete|castraveti|castraveciori", i: ["castravete"] },
+  { w: "varza|verze|varza alba|varza rosie", i: ["varza", "varza_murata"] },
+  { w: "varza murata|muraturi", i: ["varza_murata"] },
+  { w: "salata|salate|salata verde|salata iceberg|iceberg|laptuca", i: ["salata_verde"] },
+  { w: "spanac", i: ["spanac_congelat"] },
+  { w: "broccoli|brocoli", i: ["broccoli"], m: MIX },
+  { w: "conopida", i: ["conopida"], m: ["legume_congelate", "legume_ciorba"] },
+  { w: "dovlecel|dovlecei|zucchini|zuchini", i: ["dovlecel"], m: MIX },
+  { w: "dovleac|dovleci", i: ["dovleac", "seminte_dovleac"] },
+  { w: "vinete|vanata|vinata|salata de vinete", i: ["vinete"], m: MIX },
+  { w: "ciuperci|ciuperca|ciupercute|champignon|champignoni|pleurotus", i: ["ciuperci"], t: ["ciuperci"], m: MIX },
+  { w: "cartofi|cartof|cartofi albi", i: ["cartofi", "cartofi_dulci"], m: ["legume_ciorba"] },
+  { w: "cartofi dulci|cartof dulce|batat|batata", i: ["cartofi_dulci"] },
+  { w: "morcov|morcovi", i: ["morcov"], t: ["morcov"], m: MIX },
+  { w: "pastarnac", t: ["pastarnac"] },
+  { w: "telina|apio", t: ["telina"], m: ["legume_congelate", "curry", "bors", ...COLD_CUTS] },
+  { w: "patrunjel", i: ["patrunjel"], t: ["patrunjel"] },
+  { w: "marar", i: ["marar"] },
+  { w: "leustean", i: ["leustean"], m: ["bors"] },
+  { w: "verdeturi|verdeata", t: ["verdeturi"] },
+  { w: "mazare", i: ["mazare"], m: ["legume_congelate", "legume_ciorba"] },
+  { w: "porumb|porumb dulce", i: ["porumb"], m: MIX },
+  { w: "fasole", i: ["fasole_rosie", "fasole_alba", "fasole_neagra", "fasole_verde"], m: ["legume_congelate", "legume_ciorba"] },
+  { w: "fasole boabe", i: ["fasole_rosie", "fasole_alba", "fasole_neagra"] },
+  { w: "fasole verde|fasole pastai|pastai", i: ["fasole_verde"], m: ["legume_congelate", "legume_ciorba"] },
+  { w: "fasole rosie", i: ["fasole_rosie"] },
+  { w: "fasole alba", i: ["fasole_alba"] },
+  { w: "fasole neagra", i: ["fasole_neagra"] },
+  { w: "naut", i: ["naut", "naut_uscat", "faina_naut"] },
+  { w: "linte", i: ["linte", "linte_verde"] },
+  { w: "linte rosie", i: ["linte"] },
+  { w: "linte verde", i: ["linte_verde"] },
+  { w: "legume|zarzavat|zarzavaturi", t: ["legume"] },
+  { w: "leguminoase", t: ["leguminoase"] },
+  { w: "amestec de legume|mix de legume|legume congelate", i: ["legume_congelate", "legume_ciorba"] },
+  // fructe
+  { w: "fructe|fruct", t: ["fructe"] },
+  { w: "fructe de padure|fructe rosii", i: ["fructe_padure"] },
+  { w: "capsuni|capsuna|cirese|cireasa|visine|visina|zmeura|mure|mura|afine|afina|coacaze", m: ["fructe_padure"] },
+  { w: "avocado", i: ["avocado"] },
+  { w: "lamaie|lamai|citrice|zeama de lamaie|suc de lamaie", i: ["lamaie"] },
+  { w: "mar|mere", i: ["mere"] },
+  { w: "para|pere", i: ["pere"] },
+  { w: "banana|banane", i: ["banane"] },
+  { w: "pruna|prune|prune uscate", i: ["prune_uscate"] },
+  { w: "curmala|curmale", i: ["curmale"] },
+  { w: "caisa|caise|caise uscate", i: ["caise_uscate"] },
+  { w: "stafide|stafida|struguri", i: ["stafide"] },
+  { w: "fructe uscate|fructe deshidratate", i: ["prune_uscate", "curmale", "caise_uscate", "stafide"] },
+  { w: "masline|maslina", i: ["masline"] },
+  // carne
+  { w: "carne", t: ["carne"] },
+  { w: "carne rosie", t: ["porc", "vita"] },
+  { w: "porc|carne de porc", t: ["porc"] },
+  { w: "vita|vitel|carne de vita|carne de vitel", t: ["vita"] },
+  { w: "pui|carne de pui|pasare|carne de pasare", t: ["pui"] },
+  { w: "piept|piept de pui", i: ["piept_pui"] },
+  { w: "pulpe|pulpe de pui|pulpa de pui", i: ["pulpe_pui"] },
+  { w: "carne tocata|tocatura", i: ["carne_vita", "carne_porc_tocata"] },
+  { w: "carne tocata de porc|carne de porc tocata", i: ["carne_porc_tocata"] },
+  { w: "carne tocata de vita|carne de vita tocata", i: ["carne_vita"] },
+  { w: "muschi|muschi de porc|muschiulet|muschiulet de porc", i: ["muschi_porc"] },
+  { w: "mezeluri|mezel", i: ["bacon", "sunca", "chorizo"] },
+  { w: "sunca|jambon", i: ["sunca"] },
+  { w: "bacon|costita|slanina", i: ["bacon"] },
+  { w: "salam|chorizo|carnat|carnati|carnaciori", i: ["chorizo"] },
+  // pește
+  { w: "peste|pesti|carne de peste", t: ["peste"] },
+  { w: "fructe de mare|crustacee", t: ["fructe de mare"] },
+  { w: "creveti|crevete", i: ["creveti"] },
+  { w: "somon", i: ["somon", "somon_afumat"] },
+  { w: "somon afumat|peste afumat", i: ["somon_afumat"] },
+  { w: "ton", i: ["ton_conserva"] },
+  { w: "cod|peste alb", i: ["file_peste_alb"] },
+  { w: "pastrav", i: ["pastrav"] },
+  { w: "macrou", i: ["macrou"] },
+  // lactate („lapte”, „lactate”, „lactoză” sunt regimuri, în DIET_WORDS)
+  { w: "branza|brinza|branzeturi", t: ["branza"], i: ["branza_vegetala"] },
+  { w: "telemea|branza telemea|feta", i: ["telemea", "telemea_fl"] },
+  { w: "cascaval", i: ["cascaval", "cascaval_fl"] },
+  { w: "mozzarella|mozarella", i: ["mozzarella", "mozzarella_fl"] },
+  { w: "parmezan|parmigiano|grana padano", i: ["parmezan"] },
+  { w: "branza de vaci|branza proaspata", i: ["branza_vaci", "branza_vaci_fl"] },
+  { w: "crema de branza|branza crema", i: ["crema_branza", "crema_branza_fl"] },
+  { w: "smantana|smintina", i: ["smantana_gatit", "smantana_20", "smantana_fl"] },
+  { w: "iaurt|iaurturi", t: ["iaurt"] },
+  { w: "iaurt grecesc", i: ["iaurt_grecesc", "iaurt_fl"] },
+  { w: "unt", i: ["unt", "unt_fl"] },
+  { w: "margarina", i: ["margarina"] },
+  // soia și băuturi vegetale
+  { w: "soia", t: ["soia"], m: ["legume_congelate", "margarina", ...BREAD, ...COLD_CUTS] },
+  { w: "tofu", i: ["tofu", "tofu_afumat"] },
+  { w: "sos de soia", i: ["sos_soia", "sos_soia_fg"] },
+  { w: "lapte de soia|bautura de soia", i: ["bautura_soia"] },
+  { w: "lapte de ovaz|bautura de ovaz", i: ["bautura_ovaz"] },
+  { w: "lapte de orez|bautura de orez", i: ["bautura_orez"] },
+  { w: "lapte vegetal|lapte de plante|bauturi vegetale", i: ["bautura_soia", "bautura_ovaz", "bautura_orez"] },
+  { w: "lapte de cocos|lapte de nuca de cocos", i: ["lapte_cocos"] },
+  { w: "cocos|nuca de cocos", t: ["cocos"] },
+  { w: "lapte de migdale", i: ["migdale"] },
+  // nuci și semințe
+  { w: "nuci|nuca|fructe cu coaja|fructe cu coaja lemnoasa|fructe cu coaja tare", t: ["nuci"], i: ["migdale"] },
+  { w: "miez de nuca", i: ["nuci"] },
+  { w: "aluna|alune|arahida|arahide|alune de pamant", i: ["arahide", "unt_arahide"] },
+  { w: "unt de arahide|pasta de arahide", i: ["unt_arahide"] },
+  { w: "migdala|migdale", i: ["migdale"] },
+  { w: "samanta|seminte", t: ["seminte"], m: ["paine", "chifle"] },
+  { w: "susan|sesam", t: ["susan"], m: BREAD },
+  { w: "tahini|pasta de susan", i: ["tahini"] },
+  { w: "chia|seminte de chia", i: ["chia"] },
+  { w: "seminte de dovleac", i: ["seminte_dovleac"] },
+  { w: "seminte de floarea soarelui", m: ["paine", "chifle"] },
+  // cereale
+  { w: "cereale", t: ["cereale"] },
+  { w: "orez", t: ["orez"] },
+  { w: "ovaz|fulgi de ovaz", t: ["ovaz"] },
+  { w: "paste|pasta|paste fainoase|macaroane|spaghete|spaghetti|penne|fusilli|tagliatelle", i: ["paste", "paste_fg"] },
+  { w: "taitei|taietei|noodles|taitei de orez", i: ["taitei_orez"] },
+  { w: "paine|piine|paini", i: ["paine", "paine_fg", "chifle", "chifle_fg", "pesmet", "pesmet_fg"] },
+  { w: "chifla|chifle", i: ["chifle", "chifle_fg"] },
+  { w: "pesmet", i: ["pesmet", "pesmet_fg"] },
+  { w: "lipie|lipii|tortilla|tortille|wrap|wraps", i: ["lipie", "lipie_fg"] },
+  { w: "faina|faina alba|faina de grau", i: ["faina", "faina_fg"] },
+  { w: "faina de naut", i: ["faina_naut"] },
+  { w: "gris", i: ["gris"] },
+  { w: "bulgur", i: ["bulgur"] },
+  { w: "malai|mamaliga|polenta", i: ["malai"] },
+  { w: "mei", i: ["mei"] },
+  { w: "hrisca", i: ["hrisca"] },
+  { w: "praf de copt", i: ["praf_copt", "praf_copt_fg"] },
+  // condimente, sosuri, uleiuri
+  { w: "condiment|condimente|mirodenii", t: ["condimente"] },
+  { w: "curry|pudra de curry", i: ["curry"] },
+  { w: "coriandru", m: ["curry"] },
+  { w: "ghimbir", i: ["ghimbir"], m: ["curry"] },
+  { w: "turmeric|curcuma", i: ["curcuma"], m: ["curry"] },
+  { w: "chimion|chimen", i: ["chimion"], m: ["curry"] },
+  { w: "scortisoara", i: ["scortisoara"] },
+  { w: "oregano", i: ["oregano"] },
+  { w: "busuioc", i: ["busuioc_uscat"] },
+  { w: "menta", i: ["menta"] },
+  { w: "mustar", i: ["mustar"], m: ["curry"] },
+  { w: "picant|picanta|picante|iute|iuti", m: ["chorizo", "curry"] },
+  { w: "otet", i: ["otet"] },
+  { w: "bors", i: ["bors"] },
+  { w: "sos|sosuri", t: ["sos"], i: ["sos_soia"] },
+  { w: "ulei|uleiuri", t: ["ulei"] },
+  { w: "ulei de masline", i: ["ulei_masline"] },
+  { w: "floarea soarelui|ulei de floare|ulei de floarea|ulei de floarea soarelui", i: ["ulei_fs"] },
+  { w: "ulei de susan", i: ["ulei_susan"] },
+  { w: "zahar", i: ["zahar"] },
+  { w: "miere", i: ["miere"] },
+  { w: "indulcitor|indulcitori", t: ["indulcitor"] },
+  { w: "conserva|conserve", t: ["conserva"] },
+  { w: "congelat|congelate", t: ["congelate"], i: ["mazare", "fructe_padure"] },
+  // de casă sau doar „dacă vrei” în pași: nu se cumpără
+  { w: "apa|sare|piper|cimbru|rozmarin|dafin|foaie de dafin|foi de dafin|frunze de dafin|ardei iute|ardei iuti", optional: true }
+];
+const FOOD_INDEX = new Map(FOODS.flatMap((food) => food.w.split("|").map((word) => [word, food])));
+
+// Formele fără articol ale primului cuvânt: „merele” → „mere”, „carnea de porc” → „carne de porc”
+const ARTICLE_ENDINGS = [["ului", ""], ["lor", ""], ["ul", ""], ["le", ""], ["ua", ""], ["ii", "i"], ["ia", "ie"], ["ea", "e"], ["a", ""]];
+
+function headForms(phrase) {
+  const [head, ...rest] = phrase.split(" ");
+  const cut = ARTICLE_ENDINGS.filter(([end]) => head.length > end.length + 1 && head.endsWith(end))
+    .map(([end, to]) => head.slice(0, -end.length) + to);
+  return [head, ...cut].map((h) => [h, ...rest].join(" "));
+}
+
+// Numele produsului (sau începutul lui), codul ori eticheta
+function idsByName(phrase) {
+  // „ulei de”, „lapte de” nu sunt nume: altfel ar prinde orice „Ulei de …”
+  if (phrase.length < 3 || EXCLUSION_NOISE.has(phrase.split(" ").pop())) return [];
+  return (appData?.ingredients || [])
+    .filter((ing) => {
+      const name = normalizeText(ing.name).replace(/\([^)]*\)/g, " ").replace(/[^a-z]+/g, " ").trim();
+      return name === phrase || name.startsWith(`${phrase} `) || ing.id.replace(/_/g, " ") === phrase ||
+        (ing.tags || []).some((t) => normalizeText(t) === phrase);
+    })
+    .map((ing) => ing.id);
+}
+
+function ingredientsOf({ i = [], t = [] }) {
+  const tagged = (appData?.ingredients || [])
+    .filter((ing) => (ing.tags || []).some((x) => t.includes(normalizeText(x))))
+    .map((ing) => ing.id);
+  return [...i, ...tagged];
+}
+
+// Ce înseamnă o expresie: un regim, un aliment sau nimic cunoscut
+function lookupFood(phrase) {
+  const forms = headForms(phrase);
+  for (const form of forms) {
+    if (DIET_WORDS.has(form)) return { diet: DIET_WORDS.get(form) };
+    if (FOOD_INDEX.has(form)) return { food: FOOD_INDEX.get(form) };
+  }
+  for (const form of forms) {
+    const ids = idsByName(form);
+    if (ids.length) return { food: { i: ids } };
+  }
+  return null;
+}
+
+// Un fragment („nu-mi place ceapa crudă”) → ce alimente conține; fără „diet” și „food” = necunoscut
+function parseExclusion(part) {
+  const tokens = part.replace(/[.!?:"'()„”«»%*\d]+/g, " ").split(/[\s-]+/).filter(Boolean);
+  const filler = tokens.map(normalizeText).join(" ").match(EXCLUSION_FILLER);
+  const words = tokens.slice(filler ? filler[0].trim().split(" ").length : 0);
+  const w = words.map(normalizeText);
+  const text = (from, to) => words.slice(from, to).join(" ");
+  if (!w.length) return [];
+
+  // 1. toată expresia, apoi fără adjectivele de la final („ciuperci deloc”, „ardei verzi”)
+  for (let end = w.length; end > 0; end--) {
+    const hit = lookupFood(w.slice(0, end).join(" "));
+    if (hit) return [{ ...hit, word: text(0, end) }];
+    if (!EXCLUSION_NOISE.has(w[end - 1]) || CONNECTORS.has(w[end - 2])) break;
+  }
+  // 2. „ulei de arahide” → arahide
+  if (CONNECTORS.has(w[1]) && headForms(w[0]).some((form) => CARRIERS.has(form))) {
+    const hit = lookupFood(w.slice(2).join(" "));
+    if (hit) return [{ ...hit, word: text(2) }];
+  }
+  // 3. mai multe alimente fără virgulă („ceapă usturoi ardei”)
+  const found = [];
+  const rest = [];
+  for (let i = 0; i < w.length; ) {
+    // „sfeclă roșie” nu înseamnă roșii: culoarea de după un cuvânt necunoscut ține de el
+    const color = ["rosie", "rosii", "rosu"].includes(w[i]) && rest.includes(i - 1);
+    let len = color ? 0 : Math.min(4, w.length - i);
+    let hit = null;
+    while (len > 0 && !(hit = lookupFood(w.slice(i, i + len).join(" ")))) len--;
+    if (hit) {
+      found.push({ ...hit, word: text(i, i + len), at: i, len });
+      i += len;
+    } else {
+      if (!EXCLUSION_NOISE.has(w[i])) rest.push(i);
+      i++;
+    }
+  }
+  // „supă de legume”, „pâine cu semințe”: o singură expresie, nu o listă
+  const content = [...rest, ...found.map((f) => f.at)];
+  const compound = w.some((t, k) =>
+    CONNECTORS.has(t) && !found.some((f) => k >= f.at && k < f.at + f.len) &&
+    content.some((at) => at < k) && content.some((at) => at > k));
+  if (compound) return [{ word: text(0) }];
+  const unknown = [];
+  rest.forEach((k, n) => {
+    if (n && rest[n - 1] === k - 1) unknown[unknown.length - 1] += ` ${words[k]}`;
+    else unknown.push(words[k]);
+  });
+  return [...found, ...unknown.map((word) => ({ word }))];
+}
 
 // Descrierile de mod pomenesc carne, ouă și brânză: cu un regim activ arătăm variante neutre
 const DIET_MODE_DESC = {
@@ -1516,40 +1778,44 @@ function blockedByDiet(ing, diet) {
   return meat || milk || tags.includes("oua") || ing.id === "miere"; // vegan
 }
 
-// Regimurile bifate plus cele scrise în câmp; restul cuvintelor rămân excluderi obișnuite
+// Regimurile bifate plus cele scrise în câmp, și produsele scoase de cuvintele scrise
 function exclusionRules(prefs) {
   const diets = new Set((prefs.diets || []).filter((d) => DIETS.includes(d)));
-  const terms = [];
-  const words = [];
+  const excluded = new Set();
+  const maybe = new Map(); // produs → cuvintele pentru care verifici eticheta
+  const unknown = [];
+  const optional = [];
   for (const part of String(prefs.exclusions || "").normalize("NFC").split(EXCLUSION_SPLIT)) {
-    const tokens = part.replace(/[.!?:"'()„”«»]+/g, " ").trim().split(/\s+/);
-    const filler = normalizeText(tokens.join(" ")).match(EXCLUSION_FILLER);
-    const word = tokens.slice(filler ? filler[0].trim().split(" ").length : 0).join(" ");
-    const term = normalizeText(word);
-    if (!term) continue;
-    if (DIET_WORDS.has(term)) diets.add(DIET_WORDS.get(term));
-    else {
-      terms.push(SYNONYMS.get(term) || term);
-      words.push(word);
+    for (const { diet, food, word } of parseExclusion(part)) {
+      if (diet) diets.add(diet);
+      else if (!food) unknown.push(word);
+      else if (food.optional) optional.push(word);
+      else {
+        ingredientsOf(food).forEach((id) => excluded.add(id));
+        (food.m || []).forEach((id) => {
+          if (!maybe.has(id)) maybe.set(id, []);
+          if (!maybe.get(id).includes(word)) maybe.get(id).push(word);
+        });
+      }
     }
   }
-  return { diets, terms, words };
+  return { diets, excluded, maybe, unknown, optional };
 }
 
 // Rețeta potrivită regimului (cu înlocuiri, dacă e cazul) sau null dacă nu se poate
 function adaptRecipe(recipe, rules) {
-  const { diets, terms } = rules;
+  const { diets, excluded } = rules;
   const blocked = (ing) => [...diets].some((d) => blockedByDiet(ing, d));
   const ingredients = [];
   const swaps = [];
   for (const item of recipe.ingredients) {
     const ing = ingById[item.id];
-    if (!ing || ingredientMatchesExclusion(ing, terms)) return null;
+    if (!ing || excluded.has(ing.id)) return null;
     let use = item;
     if (blocked(ing)) {
       const options = [...diets].flatMap((d) => SWAPS[d]?.[item.id] || []);
       const sub = options.find(
-        (id) => ingById[id] && !blocked(ingById[id]) && !ingredientMatchesExclusion(ingById[id], terms)
+        (id) => ingById[id] && !blocked(ingById[id]) && !excluded.has(id)
       );
       if (!sub) return null;
       // În loc de borș: o lămâie la 500 ml (în jumătăți de lămâie)
@@ -1565,9 +1831,12 @@ function adaptRecipe(recipe, rules) {
 
 // Doar avertismentul: un cuvânt care nu se potrivește cu niciun produs n-ar exclude nimic
 function describeExclusions(prefs) {
-  const { terms, words } = exclusionRules(prefs);
-  const unknown = words.filter((_, i) => !appData.ingredients.some((ing) => ingredientMatchesExclusion(ing, [terms[i]])));
-  return unknown.length ? `Nu am găsit niciun produs cu „${unknown.join("”, „")}” (verifică scrierea).` : "";
+  const { unknown, optional } = exclusionRules(prefs);
+  const quote = (list) => `„${list.join("”, „")}”`;
+  return [
+    unknown.length ? `Nu am găsit niciun produs cu ${quote(unknown)} (verifică scrierea).` : "",
+    optional.length ? `Nu sunt în lista de cumpărături: ${quote(optional)} — pui doar dacă vrei.` : ""
+  ].filter(Boolean).join(" ");
 }
 
 function updateDietNote() {
@@ -1597,6 +1866,16 @@ function breadNote(result) {
   if (!diets.has("gluten") || !(diets.has("ou") || diets.has("vegan"))) return "";
   const hasBread = result.daySchedule.some((d) => d.slots.some((s) => s.recipe.ingredients.some((i) => i.id === "paine_fg")));
   return hasBread ? "Alege pâine fără gluten și fără ou (marca Mega are ou); unele au și soia." : "";
+}
+
+// Compoziția diferă de la marcă la marcă: produsul rămâne în plan, spunem ce să verifici pe etichetă
+function maybeNote(result) {
+  const { maybe, excluded } = exclusionRules(result.prefs || {});
+  const used = new Set(result.daySchedule.flatMap((d) => d.slots.flatMap((s) => s.recipe.ingredients.map((i) => i.id))));
+  const lines = [...maybe]
+    .filter(([id]) => used.has(id) && !excluded.has(id))
+    .map(([id, words]) => `${ingById[id].name} – fără ${words.join(", ")}`);
+  return lines.length ? `Verifică eticheta (compoziția diferă între mărci): ${lines.join("; ")}.` : "";
 }
 
 function swapsNoteHtml(recipe, rules) {
@@ -2390,6 +2669,8 @@ function renderResults(result) {
   if (reminder) linesForCopy.push(reminder);
   const bread = breadNote(result);
   if (bread) linesForCopy.push(bread);
+  const variable = maybeNote(result);
+  if (variable) linesForCopy.push(variable);
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
     const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}`).join(" | ");
@@ -2566,6 +2847,7 @@ function renderResults(result) {
       </div>
       ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
       ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
+      ${variable ? `<p class="diet-reminder">⚠ ${escapeHtml(variable)}</p>` : ""}
       ${cartBarHtml}
       ${groupsHtml}
       ${pantryHtml(result)}
