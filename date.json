@@ -179,6 +179,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -218,6 +219,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -238,6 +240,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine", "malai"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -258,6 +261,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 18,
       "ingredients": [
@@ -295,6 +299,7 @@
       "cuisine": "mediteranean",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -354,6 +359,8 @@
       "cuisine": "spaniol",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -451,6 +458,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "mic_dejun",
+      "garnitura": ["paine"],
       "servings": 1,
       "timeMin": 12,
       "ingredients": [
@@ -536,6 +544,7 @@
       "cuisine": "italian",
       "tier": "complet",
       "mealType": "principal",
+      "garnitura": ["paine", "paste", "cartofi"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -557,6 +566,7 @@
       "cuisine": "mediteranean",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine", "orez"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -578,6 +588,7 @@
       "cuisine": "mediteranean",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -599,6 +610,8 @@
       "cuisine": "mediteranean",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["cartofi", "orez", "paine"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -621,6 +634,8 @@
       "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -714,6 +729,7 @@
       "cuisine": "turcesc",
       "tier": "mediu",
       "mealType": "mic_dejun",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 18,
       "ingredients": [
@@ -803,6 +819,7 @@
       "cuisine": "asiatic",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 1,
       "timeMin": 20,
       "ingredients": [
@@ -846,6 +863,7 @@
       "cuisine": "indian",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["orez", "lipie"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -869,6 +887,7 @@
       "cuisine": "mexican",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["orez", "lipie"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -892,6 +911,7 @@
       "cuisine": "mexican",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -939,6 +959,7 @@
       "cuisine": "american",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -983,6 +1004,7 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "mic_dejun",
+      "garnitura": ["paine"],
       "servings": 1,
       "timeMin": 12,
       "ingredients": [
@@ -1066,6 +1088,7 @@
       "cuisine": "rapid",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine", "lipie"],
       "servings": 1,
       "timeMin": 5,
       "ingredients": [
@@ -1168,6 +1191,7 @@
       "cuisine": "italian",
       "tier": "mediu",
       "mealType": "mic_dejun",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -1391,6 +1415,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine", "malai"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -1438,6 +1463,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -1553,6 +1579,7 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -1929,6 +1956,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -2063,6 +2091,7 @@
       "cuisine": "italian",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -2115,6 +2144,7 @@
       "cuisine": "mediteranean",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -2161,6 +2191,7 @@
       "cuisine": "grecesc",
       "tier": "complet",
       "mealType": "principal",
+      "garnitura": ["cartofi", "orez", "lipie"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -2207,6 +2238,7 @@
       "cuisine": "libanez",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -2491,6 +2523,8 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -2516,6 +2550,7 @@
       "cuisine": "spaniol",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -2541,6 +2576,7 @@
       "cuisine": "rapid",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -2609,6 +2645,7 @@
       "cuisine": "rapid",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -2654,6 +2691,7 @@
       "cuisine": "american",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -2736,6 +2774,7 @@
       "cuisine": "mediteranean",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -2819,6 +2858,7 @@
       "cuisine": "libanez",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["lipie", "paine"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -2921,6 +2961,7 @@
       "cuisine": "italian",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -2942,6 +2983,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -2964,6 +3006,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["malai", "paine", "cartofi"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -3030,6 +3073,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["cartofi", "paine", "malai"],
       "servings": 2,
       "timeMin": 50,
       "ingredients": [
@@ -3158,6 +3202,7 @@
       "cuisine": "italian",
       "tier": "complet",
       "mealType": "principal",
+      "garnitura": ["paste", "paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -3225,6 +3270,7 @@
       "cuisine": "italian",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["ovaz"],
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -3445,6 +3491,7 @@
       "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -3515,6 +3562,7 @@
       "cuisine": "grecesc",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["ovaz"],
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -3581,6 +3629,7 @@
       "cuisine": "libanez",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["lipie", "paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -3712,6 +3761,7 @@
       "cuisine": "turcesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["lipie", "paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -4157,6 +4207,7 @@
       "cuisine": "indian",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["ovaz"],
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -4270,6 +4321,8 @@
       "cuisine": "mexican",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["lipie", "orez"],
       "servings": 2,
       "timeMin": 15,
       "ingredients": [
@@ -4513,6 +4566,7 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["orez", "cartofi", "paine"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -4580,6 +4634,7 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -4716,6 +4771,7 @@
       "cuisine": "spaniol",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -4738,6 +4794,7 @@
       "cuisine": "spaniol",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -4801,6 +4858,7 @@
       "cuisine": "rapid",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 10,
       "ingredients": [
@@ -4843,6 +4901,7 @@
       "cuisine": "rapid",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 15,
       "ingredients": [
@@ -4887,6 +4946,7 @@
       "cuisine": "rapid",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -4948,6 +5008,8 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["paine", "malai"],
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -4991,6 +5053,7 @@
       "cuisine": "mediteranean",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -5036,6 +5099,7 @@
       "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["cartofi", "orez"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -5103,6 +5167,7 @@
       "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -5127,6 +5192,7 @@
       "cuisine": "grecesc",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -5169,6 +5235,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 60,
       "ingredients": [
@@ -5194,6 +5261,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 60,
       "ingredients": [
@@ -5219,6 +5287,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 50,
       "ingredients": [
@@ -5242,6 +5311,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -5288,6 +5358,7 @@
       "cuisine": "spaniol",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -5326,7 +5397,7 @@
         { "id": "ulei_masline", "qty": 15 }
       ],
       "steps": [
-        "Înmoaie o felie de pâine în puțină apă, stoarce-o și amestec-o cu carnea tocată, oul, usturoiul zdrobit, pătrunjelul tocat, sare și piper.",
+        "Înmoaie în puțină apă o felie de pâine. Stoarce pâinea și amestec-o cu carnea tocată, ou, usturoiul zdrobit, pătrunjelul tocat, sare și piper.",
         "Formează chiftele mici și rumenește-le în ulei de măsline 5 minute, întorcându-le; scoate-le pe o farfurie.",
         "În aceeași tigaie călește ceapa tocată 5 minute, apoi adaugă roșiile din conservă și un pahar de apă.",
         "Pune chiftelele în sos, acoperă și fierbe 15 minute, până sunt gătite complet (71°C în mijloc). Servește cu restul de pâine."
@@ -5338,6 +5409,7 @@
       "cuisine": "spaniol",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -5432,6 +5504,7 @@
       "cuisine": "spaniol",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -5458,6 +5531,7 @@
       "cuisine": "spaniol",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -5575,6 +5649,7 @@
       "cuisine": "italian",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -5618,6 +5693,7 @@
       "cuisine": "italian",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -5710,6 +5786,7 @@
       "cuisine": "italian",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -5799,6 +5876,7 @@
       "cuisine": "turcesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["orez", "paine"],
       "servings": 2,
       "timeMin": 60,
       "ingredients": [
@@ -5824,6 +5902,7 @@
       "cuisine": "turcesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 65,
       "ingredients": [
@@ -5849,6 +5928,7 @@
       "cuisine": "turcesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["lipie", "paine"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -5900,6 +5980,7 @@
       "cuisine": "turcesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -6147,6 +6228,7 @@
       "cuisine": "american",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -6242,6 +6324,7 @@
       "cuisine": "american",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -6286,6 +6369,7 @@
       "cuisine": "asiatic",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -6334,6 +6418,7 @@
       "cuisine": "asiatic",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -6438,6 +6523,7 @@
       "cuisine": "asiatic",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -6927,6 +7013,7 @@
       "cuisine": "libanez",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["lipie", "paine"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -7175,6 +7262,7 @@
       "cuisine": "mexican",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -7199,6 +7287,7 @@
       "cuisine": "mexican",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["lipie", "orez"],
       "servings": 2,
       "timeMin": 40,
       "ingredients": [
@@ -7252,6 +7341,7 @@
       "cuisine": "mexican",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["lipie", "paine"],
       "servings": 2,
       "timeMin": 50,
       "ingredients": [
@@ -7279,6 +7369,7 @@
       "cuisine": "mexican",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -7350,6 +7441,7 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -7375,6 +7467,7 @@
       "cuisine": "francez",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -7455,6 +7548,7 @@
       "cuisine": "francez",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -7740,6 +7834,7 @@
       "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "mic_dejun",
+      "garnitura": ["ovaz"],
       "servings": 2,
       "timeMin": 5,
       "ingredients": [
@@ -7761,6 +7856,7 @@
       "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 75,
       "ingredients": [
@@ -7817,6 +7913,7 @@
       "cuisine": "mediteranean",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 35,
       "ingredients": [
@@ -7870,6 +7967,7 @@
       "cuisine": "mediteranean",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 25,
       "ingredients": [
@@ -7897,6 +7995,7 @@
       "cuisine": "mediteranean",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -7944,6 +8043,7 @@
       "cuisine": "rapid",
       "tier": "economic",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -8015,6 +8115,7 @@
       "cuisine": "rapid",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 20,
       "ingredients": [
@@ -8148,6 +8249,7 @@
       "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 30,
       "ingredients": [
@@ -8353,6 +8455,7 @@
       "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["ovaz"],
       "servings": 2,
       "timeMin": 5,
       "ingredients": [
@@ -8377,6 +8480,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "mic_dejun",
+      "garnitura": ["ovaz"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -8400,6 +8504,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["malai", "paine"],
       "servings": 2,
       "timeMin": 120,
       "ingredients": [
@@ -8520,6 +8625,7 @@
       "cuisine": "mediteranean",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine", "lipie"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -8545,6 +8651,7 @@
       "cuisine": "mediteranean",
       "tier": "complet",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 55,
       "ingredients": [
@@ -8570,6 +8677,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -8595,6 +8703,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine", "malai"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -8752,6 +8861,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 150,
       "ingredients": [
@@ -8947,6 +9057,7 @@
       "cuisine": "rapid",
       "tier": "mediu",
       "mealType": "principal",
+      "proaspat": true,
       "servings": 2,
       "timeMin": 15,
       "ingredients": [
@@ -8996,6 +9107,7 @@
       "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
+      "garnitura": ["cartofi", "orez", "paine"],
       "servings": 2,
       "timeMin": 50,
       "ingredients": [
@@ -9051,6 +9163,7 @@
       "cuisine": "francez",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 45,
       "ingredients": [
@@ -9078,6 +9191,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 60,
       "ingredients": [
@@ -9105,6 +9219,7 @@
       "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
+      "garnitura": ["paine"],
       "servings": 2,
       "timeMin": 60,
       "ingredients": [
