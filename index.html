@@ -148,12 +148,6 @@
       color: var(--muted);
     }
 
-    .pills-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
     .diet-reminder {
       font-size: 12.5px;
       color: var(--warn-text);
@@ -1156,15 +1150,23 @@
       </div>
 
       <div class="field">
-        <span class="field-label">Regim și intoleranțe</span>
-        <div id="diets" class="pills-wrap">
-          <label class="pill"><input type="checkbox" name="diet" value="lactoza" /><span>Intoleranță la lactoză</span></label>
-          <label class="pill"><input type="checkbox" name="diet" value="lapte" /><span>Alergie la lapte</span></label>
-          <label class="pill"><input type="checkbox" name="diet" value="gluten" /><span>Fără gluten</span></label>
-          <label class="pill"><input type="checkbox" name="diet" value="ou" /><span>Fără ou</span></label>
-          <label class="pill"><input type="checkbox" name="diet" value="vegetarian" /><span>Vegetarian</span></label>
-          <label class="pill"><input type="checkbox" name="diet" value="vegan" /><span>Vegan</span></label>
+        <div class="field-head">
+          <div class="field-head-left">
+            <span class="field-label">Regim și intoleranțe</span>
+            <span id="dietsCount" class="count-pill"></span>
+          </div>
         </div>
+        <div class="carousel-wrap">
+          <div id="diets" class="pills-row">
+            <label class="pill"><input type="checkbox" name="diet" value="lactoza" /><span>Intoleranță la lactoză</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="lapte" /><span>Alergie la lapte</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="gluten" /><span>Fără gluten</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="ou" /><span>Fără ou</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="vegetarian" /><span>Vegetarian</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="vegan" /><span>Vegan</span></label>
+          </div>
+        </div>
+        <span class="hint">Glisează stânga–dreapta pentru toate opțiunile.</span>
       </div>
 
       <div class="field">

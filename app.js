@@ -1416,17 +1416,24 @@ function ingredientMatchesExclusion(ing, exclusions) {
 
 /* ----- Regimuri alimentare: ce nu are voie și cu ce se înlocuiește ----- */
 
-const DIET_NOTES = {
-  lactoza: "fără lactoză (folosesc lactate fără lactoză)",
-  lapte: "fără lapte și lactate (le înlocuiesc cu variante vegetale)",
-  gluten: "fără gluten (folosesc produse fără gluten)",
-  ou: "fără ou (scot rețetele cu ou)",
-  vegetarian: "vegetarian (fără carne și pește)",
-  vegan: "vegan (fără carne, pește, ou, lactate și miere)"
-};
+const DIETS = ["lactoza", "lapte", "gluten", "ou", "vegetarian", "vegan"];
 
-// „fără pește”, „alergie la nuci”, „intoleranță la lactoză” înseamnă „pește”, „nuci”, „lactoză”
-const EXCLUSION_PREFIX = /^(?:sunt\s+)?(?:(?:f[aă]r[aă]|nu(?:\s+vreau)?)\s+|(?:alergi|intoleran)\S*\s+(?:la\s+)?)?/i;
+// Mai multe lucruri scrise deodată: „lapte și ouă”, „gluten/lactoză”, „fără lactoză fără gluten”
+const EXCLUSION_SPLIT = /[,;\n\/+&]+|\.\s+|\s+(?:[sșş]i|sau|ori|dar|nici|plus)\s+|\s+(?=f[aă]r[aă]\s)/i;
+// Cuvintele de dinaintea alimentului: „am alergie la nuci”, „nu mănânc porc” (se aplică fără diacritice)
+const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|vreau|pot|sa|mananc|manca|consum|consuma|suport|voie|evit|nimic|orice|urme|de|din|cu|la|produse|produsele|mancare|alimente|retete|regim|dieta|probleme|boala|alergi\w*|intoleran\w*)(?:\s+|$))+/;
+// Cum mai spun oamenii unor produse
+const SYNONYMS = new Map(
+  Object.entries({
+    alune: "arahide",
+    "alune de pamant": "arahide",
+    "fructe cu coaja": "nuci",
+    "fructe cu coaja lemnoasa": "nuci",
+    "carne de porc": "porc",
+    "carne de vita": "vita",
+    "carne de pui": "pui"
+  })
+);
 
 // Descrierile de mod pomenesc carne, ouă și brânză: cu un regim activ arătăm variante neutre
 const DIET_MODE_DESC = {
@@ -1438,10 +1445,10 @@ const DIET_MODE_DESC = {
 // Cuvinte scrise în câmp care înseamnă un regim întreg; restul se caută în numele produselor
 const DIET_WORDS = new Map(
   Object.entries({
-    lactoza: ["lactoza"],
-    lapte: ["lapte", "lactate"],
-    gluten: ["gluten", "celiac", "celiachie", "grau"],
-    ou: ["ou", "oua"],
+    lactoza: ["lactoza", "lactose free"],
+    lapte: ["lapte", "laptele", "lactate", "lactatele", "lapte de vaca", "proteina din lapte", "proteina laptelui"],
+    gluten: ["gluten", "glutenul", "gluten free", "celiac", "celiaca", "celiachie", "grau"],
+    ou: ["ou", "oul", "oua", "ouale"],
     vegetarian: ["vegetarian", "vegetariana"],
     vegan: ["vegan", "vegana"]
   }).flatMap(([diet, words]) => words.map((word) => [word, diet]))
@@ -1491,8 +1498,9 @@ const SWAPS = {
   }
 };
 
-// Parmezanul maturat și produsele „fără lactoză” sunt bune la intoleranță
-const LACTOSE_FREE = new Set(["parmezan", ...Object.values(SWAPS.lactoza).flat()]);
+// Parmezanul maturat și produsele „fără lactoză” sunt bune la intoleranță.
+// Chiflele fără gluten au urme de lapte (și ou, deci etichetele „oua” și „lactate”), dar fără lactoză.
+const LACTOSE_FREE = new Set(["parmezan", "chifle_fg", ...Object.values(SWAPS.lactoza).flat()]);
 const ANIMAL_TAGS = ["carne", "peste", "porc", "pui", "vita", "fructe de mare"];
 
 function blockedByDiet(ing, diet) {
@@ -1510,16 +1518,18 @@ function blockedByDiet(ing, diet) {
 
 // Regimurile bifate plus cele scrise în câmp; restul cuvintelor rămân excluderi obișnuite
 function exclusionRules(prefs) {
-  const diets = new Set((prefs.diets || []).filter((d) => Object.prototype.hasOwnProperty.call(DIET_NOTES, d)));
+  const diets = new Set((prefs.diets || []).filter((d) => DIETS.includes(d)));
   const terms = [];
   const words = [];
-  for (const part of String(prefs.exclusions || "").split(/[,;\n]+/)) {
-    const word = part.normalize("NFC").trim().replace(EXCLUSION_PREFIX, "");
+  for (const part of String(prefs.exclusions || "").normalize("NFC").split(EXCLUSION_SPLIT)) {
+    const tokens = part.replace(/[.!?:"'()„”«»]+/g, " ").trim().split(/\s+/);
+    const filler = normalizeText(tokens.join(" ")).match(EXCLUSION_FILLER);
+    const word = tokens.slice(filler ? filler[0].trim().split(" ").length : 0).join(" ");
     const term = normalizeText(word);
     if (!term) continue;
     if (DIET_WORDS.has(term)) diets.add(DIET_WORDS.get(term));
     else {
-      terms.push(term);
+      terms.push(SYNONYMS.get(term) || term);
       words.push(word);
     }
   }
@@ -1553,17 +1563,11 @@ function adaptRecipe(recipe, rules) {
   return swaps.length ? { ...recipe, ingredients, swaps } : recipe;
 }
 
-// Spune ce a înțeles; un cuvânt care nu se potrivește cu niciun produs e semnalat (altfel n-ar exclude nimic)
+// Doar avertismentul: un cuvânt care nu se potrivește cu niciun produs n-ar exclude nimic
 function describeExclusions(prefs) {
-  const { diets, terms, words } = exclusionRules(prefs);
-  const dairyOff = diets.has("lapte") || diets.has("vegan");
-  const parts = [...diets].filter((d) => !(d === "lactoza" && dairyOff)).map((d) => DIET_NOTES[d]);
-  const known = terms.map((t) => appData.ingredients.some((ing) => ingredientMatchesExclusion(ing, [t])));
-  const found = words.filter((_, i) => known[i]);
-  const unknown = words.filter((_, i) => !known[i]);
-  if (found.length) parts.push(`fără nimic cu „${found.join("”, „")}”`);
-  if (unknown.length) parts.push(`nu am găsit niciun produs cu „${unknown.join("”, „")}” (verifică scrierea)`);
-  return parts.length ? `Am înțeles: ${parts.join("; ")}.` : "";
+  const { terms, words } = exclusionRules(prefs);
+  const unknown = words.filter((_, i) => !appData.ingredients.some((ing) => ingredientMatchesExclusion(ing, [terms[i]])));
+  return unknown.length ? `Nu am găsit niciun produs cu „${unknown.join("”, „")}” (verifică scrierea).` : "";
 }
 
 function updateDietNote() {
@@ -2621,6 +2625,11 @@ function updateSelectionCounters() {
   const cuisinesTotal = document.querySelectorAll('input[name="cuisine"]').length;
   const cuisinesCountEl = document.getElementById("cuisinesCount");
   if (cuisinesCountEl) cuisinesCountEl.textContent = `${cuisinesChecked}/${cuisinesTotal}`;
+
+  const dietsCountEl = document.getElementById("dietsCount");
+  if (dietsCountEl) {
+    dietsCountEl.textContent = `${document.querySelectorAll('input[name="diet"]:checked').length}/${DIETS.length}`;
+  }
 }
 
 function updateCarouselEdge(rowEl) {
@@ -2710,7 +2719,7 @@ function readFormPrefs() {
 function wireControls() {
   document.getElementById("stores")?.addEventListener("change", updateSelectionCounters);
   document.getElementById("cuisines")?.addEventListener("change", updateSelectionCounters);
-  document.getElementById("diets")?.addEventListener("change", updateDietNote);
+  document.getElementById("diets")?.addEventListener("change", updateSelectionCounters);
   document.getElementById("exclusions")?.addEventListener("input", updateDietNote);
 
   document.getElementById("toggleAllStoresBtn")?.addEventListener("click", () => {
