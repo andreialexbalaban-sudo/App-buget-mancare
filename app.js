@@ -1590,6 +1590,15 @@ function labelReminder(prefs) {
   return parts.join(" ");
 }
 
+// Pâinea fără gluten marca Mega are albuș de ou (verificat pe mega-image.ro), iar prețul de la Mega e al ei.
+// Rețetele rămân; doar spunem ce să alegi când nu ai voie ou.
+function breadNote(result) {
+  const { diets } = exclusionRules(result.prefs || {});
+  if (!diets.has("gluten") || !(diets.has("ou") || diets.has("vegan"))) return "";
+  const hasBread = result.daySchedule.some((d) => d.slots.some((s) => s.recipe.ingredients.some((i) => i.id === "paine_fg")));
+  return hasBread ? "Alege pâine fără gluten și fără ou (marca Mega are ou); unele au și soia." : "";
+}
+
 function swapsNoteHtml(recipe, rules) {
   const lines = (recipe.swaps || []).map(([from, to]) => {
     const extra = from === "bors" ? " (zeamă de lămâie și apă în loc de borș)" : "";
@@ -2379,6 +2388,8 @@ function renderResults(result) {
   const rules = exclusionRules(result.prefs || {});
   const reminder = labelReminder(result.prefs || {});
   if (reminder) linesForCopy.push(reminder);
+  const bread = breadNote(result);
+  if (bread) linesForCopy.push(bread);
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
     const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}`).join(" | ");
@@ -2554,6 +2565,7 @@ function renderResults(result) {
         <button type="button" id="copyListBtn" class="btn-secondary">Copiază</button>
       </div>
       ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
+      ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
       ${cartBarHtml}
       ${groupsHtml}
       ${pantryHtml(result)}
