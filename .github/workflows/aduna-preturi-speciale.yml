@@ -1,0 +1,476 @@
+name: Aduna preturi speciale
+
+# Produsele pentru retetele noi si cele fara lactoza / fara gluten / vegane, la toate cele 5 lanturi. Doar citeste.
+on:
+  push:
+    paths:
+      - ".github/workflows/aduna-preturi-speciale.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aduna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Aduna preturile speciale
+        run: |
+          python3 - <<'PY'
+          import json, os, re, socket, ssl, subprocess, sys, tempfile, textwrap, time, unicodedata
+          import urllib.error, urllib.parse, urllib.request
+          import xml.etree.ElementTree as ET
+          from collections import Counter
+
+          BASE = "https://monitorulpreturilor.info/pmonsvc/Retail"
+          AGENT = "Chibzuit/1.0 (+https://github.com/%s)" % os.environ.get("GITHUB_REPOSITORY", "local")
+
+          QUERIES = ("mei,pere,soia,prune,banane,arahide,dovleac,hrisca,naut,curmale,caise,pesmet,stafide,migdale,"
+                     "tomate,rosii,fasole,cartofi dulci,tofu,praz,telina,marar,taitei,noodle,pastrav,macrou,vita,susan,"
+                     "lactoza,f.lact,delact,gluten,vegan,vegetal,alpro,violife,margarina,tamari").split(",")
+
+          URL = urllib.parse.urlsplit(BASE)
+          PEM = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----\n?", re.S)
+          CTX = ssl.create_default_context()  # verificarea certificatului ramane PORNITA
+
+          def openssl(args, data=b""):
+              return subprocess.run(["openssl"] + args, input=data, capture_output=True, timeout=30)
+
+          def certs_in(raw):  # certificatele dintr-un raspuns PEM, DER sau PKCS7
+              out = raw.decode("latin-1")
+              if "BEGIN CERTIFICATE" not in out:
+                  for cmd in (["x509", "-inform", "DER"], ["pkcs7", "-inform", "DER", "-print_certs"]):
+                      r = openssl(cmd, raw)
+                      if r.returncode == 0:
+                          out = r.stdout.decode("latin-1")
+                          break
+              return PEM.findall(out)
+
+          def trusted(cert, helpers):  # duce la o autoritate in care sistemul are deja incredere?
+              return openssl(["verify", "-untrusted", helpers], cert.encode()).returncode == 0
+
+          def fix_chain():
+              """Monitorul trimite alt certificat intermediar decat cel care i-a semnat certificatul.
+              Safari il cauta singur, Python nu. Il luam de la adresa scrisa in certificat si il
+              acceptam doar daca duce la o autoritate in care sistemul are deja incredere."""
+              host, port = URL.hostname, URL.port or 443
+              try:
+                  with socket.create_connection((host, port), timeout=20) as s:
+                      with CTX.wrap_socket(s, server_hostname=host):
+                          return ""  # lantul e bun, nu schimbam nimic
+              except ssl.SSLCertVerificationError as e:
+                  why = e.verify_message
+              shown = openssl(["s_client", "-connect", "%s:%d" % (host, port), "-servername", host])
+              found = PEM.findall(shown.stdout.decode("latin-1"))
+              if not found:
+                  raise RuntimeError("nu am primit certificatul serverului; " + why)
+              leaf, got = found[0], []
+              current = leaf
+              folder = tempfile.mkdtemp()
+              helpers, good = os.path.join(folder, "helpers.pem"), os.path.join(folder, "good.pem")
+              for _ in range(4):
+                  info = openssl(["x509", "-noout", "-ext", "authorityInfoAccess"], current.encode())
+                  link = re.search(r"CA Issuers - URI:(http://\S+)", info.stdout.decode("latin-1"))
+                  if not link:
+                      break
+                  with urllib.request.urlopen(link.group(1), timeout=20) as r:
+                      new = certs_in(r.read(200000))
+                  if not new:
+                      break
+                  got += new
+                  current = new[0]
+                  with open(helpers, "w") as f:
+                      f.write("".join(got))
+                  if trusted(leaf, helpers):
+                      with open(good, "w") as f:  # doar cele verificate, nimic altceva din pachet
+                          f.write("".join(c for c in got if trusted(c, helpers)))
+                      CTX.load_verify_locations(cafile=good)
+                      return "Serverul trimite alt certificat intermediar; cel corect a fost luat si verificat."
+              raise RuntimeError("certificatul nu a putut fi verificat; " + why)
+
+          REF = re.compile(rb"&#(x[0-9a-fA-F]+|[0-9]+);")
+
+          def xml_root(data):  # Monitorul pune uneori in nume caractere pe care XML nu le accepta
+              def keep(m):
+                  code = m.group(1)
+                  n = int(code[1:], 16) if code[:1] == b"x" else int(code)
+                  return m.group(0) if n >= 32 or n in (9, 10, 13) else b""
+              return ET.fromstring(REF.sub(keep, data))
+
+          def tag(el):
+              return el.tag.rsplit("}", 1)[-1]
+
+          def child(el, name):
+              for c in el:
+                  if tag(c) == name:
+                      return c
+              return None
+
+          def text(el, *path):
+              for name in path:
+                  el = None if el is None else child(el, name)
+              return (el.text or "").strip() if el is not None else ""
+
+          FG = r"(?:fara gluten|f\.? ?gluten|gluten ?free|\bfg\b|bezgluten|\bf glut)"   # fara gluten
+          FL = r"(?:fara lactoza|\bf\.? ?lact|delact|lactose ?free|zymil|lactofree)"     # fara lactoza
+
+
+          def both(*parts):  # toate, in orice ordine
+              return "^" + "".join("(?=.*(?:%s))" % p for p in parts)
+
+
+          RULES = {
+              # --- ingrediente noi ---
+              "mei": (r"\bmei\b", r"mei tai|pasar|perus|canar|papagal|furaj|colivi|biscuit|pufulet|baton|morcov|\bsos\b", 200, 1100),
+              "pere": (r"^(?:bio )?pere\b|\bpere (?:williams|conference|abate|packham|carmen|import|kg|vrac)", r"suc|nectar|compot|piure|gem|dulceat|sirop|uscat|deshidrat|chips|conserva|gerber|hipp|iaurt|jeleu", 300, 2100),
+              "bautura_soia": (both(r"\bsoia\b|\bsoy\b|\bsoya\b", r"bautur|\bbaut\b|drink|lapte|milk"), r"iaurt|desert|budinca|\bsos\b|crema|gatit|pudra|inghet|ciocolat|cacao|vanil|capsun|cafea|mango|biscuit|tofu|taitei", 200, 2100),
+              "bautura_vegetala": (both(r"migdal|\bovaz\b|\borez\b|cocos", r"bautur|\bbaut\b|drink"), r"iaurt|desert|\bsos\b|crema|gatit|pudra|inghet|ciocolat|cacao|capsun|cafea|biscuit|energiz|carbo|suc|nectar|aloe", 200, 2100),
+              "prune_uscate": (both(r"\bprune\b", r"uscat|\busc\b|deshidr|samb"), r"dulceat|gem|magiun|silvoiz|sirop|tuica|palinca|ciocolat|compot|conserva|iaurt|biscuit|suc|nectar|baton|piure|rulou|turta|strudel", 80, 1100),
+              "banane": (r"^(?:bio )?banan[ae]\b|\bbanane (?:kg|vrac)", r"chips|suc|nectar|iaurt|lapte|piure|biscuit|baton|bomboan|uscat|deshidrat|sirop|inghet|gerber|hipp|aroma|cereale|budinca|shake|spuma", 300, 2100),
+              "unt_arahide": (both(r"arahide|peanut", r"\bunt(?:ul)?\b|crema|\bpasta\b|butter"), r"ciocolat|cacao|biscuit|baton|inghet|napolit|cereale|covrig|pufulet|curmal|rondele|clif|flakes|iaurt", 100, 1100),
+              "arahide": (r"\barahide\b", r"\bunt|crema|\bpasta\b|ciocolat|snack|chips|pufulet|biscuit|baton|inghet|crusta|glazur|wasabi|chili|amestec|\bmix\b|invelite|aroma|napolit|cereale|covrig|flakes|nuga|curmal|halva|clif|drajeu|usturoi", 80, 1100),
+              "seminte_dovleac": (both(r"dovleac", r"seminte|samburi"), r"coaja|pastaie|\bulei\b|paine|biscuit|baton|covrig|snack|faina|protein", 80, 1100),
+              "dovleac": (r"\bdovleac\b", r"seminte|samburi|\bulei\b|crema|supa|conserva|paine|biscuit|piure|\bsos\b|dulceat|\bgem\b|\bplacint[ae]\b|latte|baut|suc|nectar|iaurt|branza|paste|ravioli|gnocchi|turta|budinca|cozonac|chips|faina|protein|pufulet|morcov", 300, 3100),
+              "hrisca": (r"\bhrisc[ao]\b", r"faina|paine|biscuit|paste|taitei|fulgi|baton|pufulet|crackers|gofre|rondele|expandat|covrig|\brond\b|\bmini\b|orez", 200, 2100),
+              "faina_naut": (both(r"faina", r"naut"), r"paste|chips|snack", 200, 2100),
+              "naut_uscat": (r"\bnaut\b", r"faina|conserva|borcan|hummus|humus|salata|snack|crocant|chips|paste|pate|fiert|saramur|[0-9] ?ml|supa|\bsos\b|bisc|fusilli|penne|prajit|sticks|falafel|crema|rondele|baton|covrig|pufulet", 300, 2100),
+              "curmale": (r"\bcurmal[ei]\b", r"baton|batoane|biscuit|ciocolat|sirop|pasta|umplut|migdal|\bnuc[ai]\b|\bgem\b|crema|inghet|\barh|arahide|\bgst\b", 80, 1100),
+              "caise_uscate": (both(r"\bcais[ae]\b", r"uscat|\busc\b|deshidr|samb"), r"dulceat|gem|sirop|compot|conserva|suc|nectar|iaurt|biscuit|ciocolat|baton|piure|gerber|hipp|jeleu|cornulet", 80, 1100),
+              "pesmet": (r"\bpesmet", r"gluten|\bfg\b|sticks|biscuit|covrig|snitel|\bmix\b|\bpane\b|condiment|boia|usturoi|verdeat", 200, 1100),
+              "iaurt_soia": (both(r"iaurt|yog|skyr|alternativa|sojade|soyog|alpro", r"\bsoia\b|\bsoy\b|\bsoya\b|vegetal|vegan|soja"), r"crema|baut|drink|gatit|\bsos\b|tofu|inghet|pudra|budinca|desert|capsun|vanil|afine|mango|piersic|mure|fructe|ciocolat|cafea|bautur", 100, 1100),
+              "stafide": (r"\bstafide\b", r"ciocolat|bisc|branza|cozonac|paine|baton|iaurt|cereale|napolit|inghet|crema|strud|mini cu|chec|prajitur|covrig|pasca|gogos", 80, 1100),
+              "migdale": (r"\bmigdale\b|miez.*migdal", r"baut|lapte|drink|ciocolat|inghet|biscuit|baton|\bulei\b|\bunt\b|crema|masline|aroma|esent|napolit|cereale|granola|mousse|pasta|martipan|amestec|\bmix\b|menta|curmale|stafide|fulgi|iaurt|miere|cozonac|strudel|musli|flakes|masl", 80, 1100),
+              "pasta_tomate": (both(r"pasta|concentrat|bulion", r"tomat|rosii"), r"\bpaste\b|\bsos\b|uscat|masline|pesto|ardei|vinete|zacusca|condiment|supa|ciorba|\bton\b|peste|sardin|macrou|tartinabil|vegetal|cuburi|pasat|passata|decojit|fasole|hering|scrumb|sprot", 60, 900),
+              "rosii_pasate": (r"passata|pasata|rosii pasate|pomodor\w* pasat|tomate pasate", r"pesto|ciorba|pizza|\bpaste\b", 300, 1100),
+              "soia_texturata": (both(r"\bsoia\b|\bsoy\b", r"textur|tocat|cuburi|granul|fasii|schnit|snit|bucati|fleic|protein|medalion"), r"\bsos\b|lapte|baut|tofu|pate|crema|pastai|iaurt|drink|desert", 100, 1100),
+              "fasole_neagra": (both(r"fasole|beans?", r"neagr|negra|black"), r"\bsos\b|chili|salata|supa|ceai", 200, 1100),
+              "cartofi_dulci": (r"cartofi? dulci|\bbatat", r"congelat|prajit|\bpai\b|chips|piure|supa|crochet|wedges|fries|snack|gnocchi|gerber|hipp|edenia", 200, 2100),
+              "tofu_afumat": (both(r"tofu", r"afumat|\bfum\b|\bafum|smoked"), r"pate|\bsos\b|salata|crema", 100, 600),
+              "praz": (r"\bpraz\b", r"supa|crema|\bsos\b|chips|paine|branza|uscat|deshidrat|condiment|amestec|\bmix\b|salata|placint|quiche|piure|masline|legume", 100, 2100),
+              "telina": (r"\btelina\b", r"apio|suc|\bsare\b|condiment|uscat|deshidrat|praf|seminte|supa|salata|piure|chips|conserva|borcan|amestec|\bmix\b|legume|ciorba|zarzavat|bors|muraturi|frunze", 100, 2100),
+              "marar": (r"\bmarar\b", r"uscat|condiment|\bsare\b|\bsos\b|cartofi|branza|br\.|muraturi|castrave|salata|amestec|\bmix\b|supa|borcan|ulei|maruntit|plic|kamis|kotanyi|fuchs|galeo|cosmin|kania|congelat|biscuit|crema|\bunt|iaurt|smantana|tofu|pate|conserva|peste|\bton\b|usturoi|chips|covrig|\bcas\b|urda|telemea|varza|murat|tocat", 1, 2),
+              "taitei_orez": (both(r"taitei|taietei|noodle|vermicelli|fidea", r"orez|rice"), r"supa|\bsos\b|instant|ramen|\bcup\b|\bmix\b|legume", 100, 1100),
+              "pastrav": (r"pastrav", r"afumat|\baf\b|\bfum\b|pate|salata|\bsos\b|conserva|icre|crema|pasta|\bton\b", 150, 1500),
+              "macrou": (r"macrou|scrumbie albastra", r"conserva|ulei|\bsos\b|tomat|rosii|pate|salata|afumat|\baf\b|in suc|marinat|sardin|mustar|crema|pasta", 200, 2100),
+              "vita_bucati": (both(r"\bvita\b", r"pulpa|rasol|gulas|tocana|cub|bucati|antricot|spata|piept|muschi|vrabioara|ceafa|macra|ciorba"), r"toc|burger|mici|chiftel|conserva|pate|\bsos\b|afumat|salam|carnat|pastrama|supa|concentrat|knorr|maggi|delikat|condiment|bulion|instant|fidea|parizer|sunca|cren|bors|gustare|snack|mortadela|sunculita|pufulet|piure", 200, 2100),
+              "ulei_susan": (both(r"ulei", r"susan|sesam"), r"\bsos\b|taitei|paste|biscuit|ardei|iute|\bchili\b", 80, 1100),
+              # --- fara lactoza ---
+              "lapte_fl": (both(r"\blapte\b", FL), r"iaurt|\bunt|smantana|branza|cascaval|telemea|mozzar|crema|inghet|biscuit|ciocolat|baton|praf|formula|bebe|aptamil|\bnan\b|cafea|vanil|capsun|cacao|desert|budinca|orez|kefir|sana", 200, 2100),
+              "iaurt_fl": (both(r"iaurt|kefir|sana|skyr", FL), r"inghet|biscuit|baton|desert", 100, 1100),
+              "smantana_fl": (both(r"smantana", FL), r"inghet|chips|snack", 100, 1100),
+              "unt_fl": (both(r"\bunt(?:ul)?\b", FL), r"arahide|cacao|corp|biscuit|croissant|crema", 100, 600),
+              "branza_fl": (both(r"telemea|branza|\bcas\b|urda|ricotta|feta|halloumi", FL), r"crema|\bcr\b|tartinabil|topit|mozzar|cascaval|inghet|biscuit|covrig|pufoasa", 100, 1100),
+              "cascaval_fl": (both(r"cascaval|gouda|emmental|edam|cheddar|trappist|felii", FL), r"crema|chips|covrig|sunca|salam", 80, 1100),
+              "mozzarella_fl": (both(r"mozzar", FL), r"pizza|salata|paste", 80, 700),
+              "crema_branza_fl": (both(r"crema|\bcr\b|tartinabil|pufoasa", r"branza|\bbr\b|cheese", FL), r"smantana|gatit|ciocolat|\bunt\b", 100, 400),
+              # --- fara lapte ---
+              "branza_vegetala": (r"violife|simply v\b|" + both(r"branza|cascaval|mozzar|telemea|feta|cheddar|gouda|felii|alternativa|specialitate", r"vegan|vegetal"), r"pate|pasta|sunca|salam|carn|crenv|mici|burger|snitel|nugget|carnat|lipii|inghet|desert|biscuit|paine|margarin|\bunt|iaurt|drink|baut|maionez|zacusca|ciuperci|ardei|\bsos\b|\bpui\b|ulei", 80, 600),
+              "crema_vegetala": (both(r"crema|cuisine|creme", r"gatit|gatire|cuisine|alpro", r"\bsoia\b|\bsoya\b|\bsoy\b|ovaz|\borez\b|migdal|vegetal|cocos"), r"inghet|desert|biscuit|ciocolat|cacao|\bunt\b|margarin|pate|pasta vegetal|\bulei\b|bebe|hipp|gerber|nestle|cerelac|sinlac|copii", 100, 1100),
+              "margarina": (r"\bmargarin|unt veg|tartinabil vegetal|(?:\bunt\b|tartinabil).*vegan|vegan.*\bunt\b", r"pate|pasta vegetal|biscuit|croissant|ciocolat|arahide|cacao|migdal|pesto|zacusca|masline|ciuperci|ardei|cu unt", 100, 1100),
+              # --- fara gluten ---
+              "paine_fg": (both(r"paine|toast|franzel|bagheta", FG) + r"|vemondo.*paine|tastino.*(?:paine|feliat)", r"pesmet|crouton|crutoan|chifl|lipi|faina|paste|\bmix\b|premix|biscuit|prajit|crackers|covrig", 150, 1100),
+              "paste_fg": (both(r"paste\b|spaghet|penne|fusilli|spirale|macaroan|farfalle|tagliatel|rigatoni|lasagn", FG + r"|\borez\b|porumb|\bnaut\b|linte|mazare"), r"pasta de|pasta vegetal|\bsos\b|supa|faina|paine|biscuit|pate|\bcu (?:orez|porumb|naut|linte|mazare)", 150, 1100),
+              "lipie_fg": (both(r"lipi|tortill|wrap", FG), r"chips|nacho|snack|\bsos\b|umplut|\bkit\b|crocant|rondele", 100, 600),
+              "chifle_fg": (both(r"chifl|hamburger|burger bun|kaiser", FG + r"|schar"), r"carne|vita|porc|\bpui\b|burger vegan|\bsos\b|crochet|lipi", 1, 8),
+              "ovaz_fg": (both(r"ovaz|avena|\boat|\bov\b", FG), r"baut|drink|lapte|biscuit|baton|granola|musli|cereale cu|ciocolat|fructe|cacao|crema|faina", 150, 1100),
+              "faina_fg": (both(r"faina|\bmix\b", FG), r"pesmet|paste|paine|biscuit|chec|prajitur|cookies|pizza|clatite|gofre|lipi|tortill|chifl|ciorb|supa|legume", 200, 2100),
+              "pesmet_fg": (both(r"pesmet|panko|crumbs", FG), r"snitel|carne", 100, 1100),
+              "sos_soia_fg": (both(r"\bsoia\b|\bsoy\b", FG) + r"|\btamari\b", r"supa|taitei|paste", 100, 1100),
+              "praf_copt_fg": (both(r"praf", r"copt", FG) + r"|biovegan.*praf", r"cacao|vanil", 5, 100),
+          }
+          COUNT = ("chifle_fg", "lipie_fg", "marar", "praz", "telina")
+          NON_FOOD = 'caine|caini|pisic|hrana|animale|sampon|sapun|detergent|gel de|lotiune|balsam|odorizant|lumanar|jucar|cosmetic|crema de maini|deodorant|parfum|servetel'
+
+
+          def plain(s):
+              s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+              return re.sub(r"\s+", " ", s.replace("~", " ").replace("_", " ")).strip()
+
+
+          NUM = r"(\d+(?:[.,]\d+)?)"
+          UNIT = r"(kg|gr|g|ml|cl|l|litri|litru)(?![a-z])"
+          MULT = {"kg": 1000, "g": 1, "gr": 1, "ml": 1, "cl": 10, "l": 1000, "litri": 1000, "litru": 1000}
+
+
+          def num(x):
+              return float(x.replace(",", "."))
+
+
+          def weight(t):
+              vals = []
+              for c, v, u in re.findall(r"(\d+)\s*[x*]\s*" + NUM + r"\s*" + UNIT, t):
+                  vals.append(int(c) * num(v) * MULT[u])
+              for v, u, c in re.findall(NUM + r"\s*" + UNIT + r"\s*[x*]\s*(\d+)\b", t):
+                  vals.append(int(c) * num(v) * MULT[u])
+              for v, u in re.findall(r"(?<![0-9%.,])" + NUM + r"\s*" + UNIT, t):
+                  vals.append(num(v) * MULT[u])
+              return max(vals) if vals else None
+
+
+          # de la cel mai mic catalog la cel mai mare: daca ceva se opreste, avem cat mai multe lanturi complete
+          CHAINS = [("lidl", "Lidl", "4055329000008"), ("penny", "Penny", "PENNY"), ("mega", "Mega Image", "5940475870003"),
+                    ("kaufland", "Kaufland", "KAUFLAND"), ("carrefour", "Carrefour", "5940475006709")]
+          PLACE = {"lat": "44.4355", "lon": "26.1025", "buffer": "5000"}  # centrul Bucurestiului, 5 km
+          CHUNK = 100   # produse pe o cerere de preturi
+          PAUSE = 2     # secunde intre cereri
+          BREAK = 120   # asteptare inainte de a doua trecere
+          LIMIT = 50 * 60
+          OUT = "preturi-speciale.json"
+          START = time.monotonic()
+          errors = []
+
+
+          def write(lines):
+              out = "\n".join(lines) + "\n"
+              print(out, flush=True)
+              path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if path:
+                  with open(path, "a", encoding="utf-8") as f:
+                      f.write(out)
+
+
+          def fetch(url):  # reincearca de doua ori la erori de retea, 429 sau 5xx
+              req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/xml"})
+              for wait in (5, 15, None):
+                  time.sleep(PAUSE)
+                  try:
+                      with urllib.request.urlopen(req, timeout=90, context=CTX) as r:
+                          return r.status, r.read()
+                  except urllib.error.HTTPError as e:
+                      status = e.code
+                  except Exception as e:
+                      status = 0
+                      print("eroare:", e, flush=True)
+                  if wait is None or (status and status < 500 and status != 429):
+                      return status, b""
+                  time.sleep(wait)
+
+
+          def get_xml(url, what, splittable=False):  # daca serverul nu raspunde, face pauza si incearca iar
+              for cool in (60, 120, None):
+                  if time.monotonic() - START > LIMIT:
+                      return None, -2
+                  status, body = fetch(url)
+                  if status == 200:
+                      try:
+                          return xml_root(body), 200
+                      except ET.ParseError:
+                          status = -1
+                  if splittable and status in (400, 413, 414):
+                      return None, status
+                  errors.append({"sec": int(time.monotonic() - START), "cerere": what, "cod": status})
+                  print("eroare", what, status, flush=True)
+                  if cool is None or status in (400, 404, 413, 414):
+                      return None, status
+                  time.sleep(cool)
+
+
+          def catalog(query, what):
+              root, _ = get_xml(BASE + "/GetCatalogProductsByNameNetwork?" + query, what)
+              if root is None:
+                  return None
+              return [(text(e, "Id"), text(e, "Name")) for e in root.iter() if tag(e) == "CatalogProduct"]
+
+
+          searched, done_queries, query_fails = {}, set(), Counter()
+
+
+          def search_all():  # rezerva: cautare dupa nume; reia doar cautarile care nu au reusit inca
+              queries = set(QUERIES)
+              fails = 0
+              for q in sorted(queries - done_queries, key=lambda q: (query_fails[q], q)):  # cele cazute, la coada
+                  found = catalog("prodname=" + urllib.parse.quote(q), "cautare " + q)
+                  if found is None:
+                      query_fails[q] += 1
+                      fails += 1
+                      if fails >= 3:  # serverul nu raspunde: nu mai insistam acum
+                          break
+                      continue
+                  fails = 0
+                  done_queries.add(q)
+                  searched.update(found)
+              return list(searched.items()), len(queries - done_queries)
+
+
+          # produse marcate "fara lactoza / fara gluten / vegan": se iau si daca nicio regula nu le prinde, ca sa le vedem
+          MARK = r"lactoz|\bf\.? ?lact|delact|lactose|zymil|gluten|\bfg\b|\bvegan|vegetal|\bsoia\b|\bsoy|k-free|violife|vemondo|alpro|tamari|schar"
+          NOT_MARK = r"ulei vegetal|pasta vegetal|pate vegetal|pateu|zacusca|cosmetic"
+
+
+          def wanted(name):  # ingredientele pentru care produsul ar putea fi ales
+              n = plain(name)
+              if re.search(NON_FOOD, n):
+                  return []
+              w = weight(n)
+              found = [ing for ing, (must, ban, lo, hi) in RULES.items()
+                       if re.search(must, n) and not re.search(ban, n) and (ing in COUNT or not w or lo <= w <= hi)]
+              if not found and re.search(MARK, n) and not re.search(NOT_MARK, n):
+                  return ["_marcat"]
+              return found
+
+
+          def absorb(root, net, stores, seen):
+              for store in root.iter():
+                  if tag(store) != "RetailStore":
+                      continue
+                  if net not in (text(store, "Retailnetwork", "Id"), text(store, "Retailnetwork", "Name")):
+                      continue
+                  sid = text(store, "Id")
+                  stores.add(sid)
+                  products = child(store, "Products")
+                  for p in (products if products is not None else []):
+                      try:
+                          price = float(text(p, "Price") or 0)
+                      except ValueError:
+                          price = 0
+                      key = (sid, text(p, "Catprod", "Id"))
+                      if price > 0 and (key not in seen or price < seen[key][0]):
+                          seen[key] = (price, text(p, "Promo"), text(p, "Name"), text(p, "Pricedate")[:10])
+
+
+          def price_query(ids, net, what, stores, seen, lost):  # True daca serverul a raspuns
+              query = urllib.parse.urlencode(dict(PLACE, csvnetworkids=net, csvprodids=",".join(ids), OrderBy="price"), safe=",")
+              root, status = get_xml(BASE + "/GetStoresForProductsByLatLon?" + query, what, splittable=len(ids) > 1)
+              if root is not None:
+                  absorb(root, net, stores, seen)
+                  return True
+              if status in (400, 413, 414) and len(ids) > 1:  # prea multe odata: injumatatim
+                  half = len(ids) // 2
+                  a = price_query(ids[:half], net, what, stores, seen, lost)
+                  b = price_query(ids[half:], net, what, stores, seen, lost)
+                  return a or b
+              lost.extend(ids)
+              return False
+
+
+          def is_promo(value):
+              return value.strip().lower() not in ("", "0", "false", "nu")
+
+
+          def most_common(values):  # la egalitate, cea mai mica valoare
+              return sorted(Counter(values).items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if values else None
+
+
+          def day(d):
+              return d[6:10] + d[3:5] + d[0:2]
+
+
+          def build_rows(cand, seen):
+              by_pid = {}
+              for (sid, pid), rec in seen.items():
+                  by_pid.setdefault(pid, []).append(rec)
+              rows = []
+              for pid, recs in sorted(by_pid.items()):
+                  if pid not in cand:
+                      continue
+                  normal = [r[0] for r in recs if not is_promo(r[1])]
+                  promo = [r[0] for r in recs if is_promo(r[1])]
+                  rows.append({"id": pid, "ing": cand[pid][1], "nume": cand[pid][0],
+                               "magazin": most_common([r[2] for r in recs if r[2]]) or "",
+                               "pret": most_common(normal), "nr": len(normal),
+                               "promo": most_common(promo), "nr_promo": len(promo),
+                               "semn_promo": next((r[1] for r in recs if is_promo(r[1])), ""),
+                               "data": max((r[3] for r in recs), key=day)})
+              return rows
+
+
+          def save():
+              with open(OUT + ".tmp", "w", encoding="utf-8") as f:
+                  json.dump(result, f, ensure_ascii=False, separators=(",", ":"))
+              os.replace(OUT + ".tmp", OUT)
+
+
+          progress = {}  # ce stim despre fiecare lant, pastrat intre cele doua treceri
+
+
+          def collect(key, label, net, size):
+              st = progress.setdefault(key, {"cand": {}, "stores": set(), "seen": {}, "done": set(),
+                                             "source": "lant", "missing": None, "in_catalog": 0})
+
+              def publish():
+                  result["lanturi"][key] = {"catalog": st["source"], "cautare_incompleta": st["missing"],
+                                            "in_catalog": st["in_catalog"], "candidati": len(st["cand"]),
+                                            "magazine": len(st["stores"]), "nepreluate": len(set(st["cand"]) - st["done"]),
+                                            "produse": build_rows(st["cand"], st["seen"])}
+                  save()
+
+              if st["missing"] != 0:  # prima trecere, sau cautarea nu a fost completa
+                  products, source, missing = catalog("chain=" + urllib.parse.quote(net), label + " catalog"), "lant", 0
+                  if not products:
+                      (products, missing), source = search_all(), "cautare"
+                  st.update(source=source, missing=missing, in_catalog=max(st["in_catalog"], len(products)))
+                  for pid, name in products:
+                      ings = wanted(name)
+                      if ings:
+                          st["cand"][pid] = (name, ings)
+              ids = sorted(set(st["cand"]) - st["done"])
+              publish()
+              fails = 0
+              for i in range(0, len(ids), size):
+                  batch, lost = ids[i:i + size], []
+                  ok = price_query(batch, net, label + " preturi", st["stores"], st["seen"], lost)
+                  st["done"].update(set(batch) - set(lost))
+                  fails = 0 if ok else fails + 1
+                  publish()
+                  print(label, "preturi", i + len(batch), "/", len(ids), flush=True)
+                  if fails >= 3:  # trei cereri la rand fara raspuns: trecem mai departe, revenim la final
+                      break
+
+
+          def incomplete(key):
+              d = result["lanturi"][key]
+              return d["nepreluate"] > 0 or d["cautare_incompleta"] > 0
+
+
+          try:
+              note = fix_chain()
+          except Exception as e:
+              write(["## ❌ Nu pot citi Monitorul", "", "```", "\n".join(textwrap.wrap(str(e), 40)), "```"])
+              sys.exit(1)
+
+
+          result = {"generat": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "zona": PLACE, "lanturi": {}, "erori": errors}
+          for key, label, net in CHAINS:
+              collect(key, label, net, CHUNK)
+          again = [c for c in CHAINS if incomplete(c[0])]
+          if again and time.monotonic() - START < LIMIT - 300:
+              print("Mai incerc o data:", ", ".join(c[1] for c in again), flush=True)
+              time.sleep(BREAK)
+              for key, label, net in again:
+                  collect(key, label, net, CHUNK // 2)  # bucati mai mici: un produs cu probleme pierde mai putine
+
+          table, total, bad = [], 0, False
+          for key, label, net in CHAINS:
+              info = result["lanturi"][key]
+              covered = {i for row in info["produse"] for i in row["ing"]} - {"_marcat"}
+              total += len(info["produse"])
+              bad = bad or not info["produse"] or incomplete(key)
+              table.append("| %s%s | %d din %d | %d | %d din %d |" % (label, " *" if info["catalog"] == "cautare" else "",
+                           len(covered), len(RULES), len(info["produse"]), info["nepreluate"], info["candidati"]))
+          if not os.path.exists(OUT):
+              save()
+
+          head = "❌ Nu am adunat nimic" if not total else ("⚠️ Preturi adunate partial" if bad else "✅ Preturi adunate")
+          report = ["## " + head, ""]
+          report += ["🔒 " + note, ""] if note else []
+          report += ["| Lant | Tipuri gasite | Produse | Fara raspuns |", "|---|---|---|---|"] + table
+          if any(d["catalog"] == "cautare" for d in result["lanturi"].values()):
+              report += ["", "\\* am cautat dupa nume"]
+          short = [label for key, label, _ in CHAINS if result["lanturi"][key]["cautare_incompleta"]]
+          if short:
+              report += ["", "⚠️ Cautare incompleta la: " + ", ".join(short)]
+          if errors:
+              codes = Counter(str(e["cod"]) for e in errors)
+              report += ["", "Erori: " + ", ".join("%d x cod %s" % (n, c) for c, n in codes.most_common())]
+          report += ["", "Marime fisier: %d KB, %d minute" % (os.path.getsize(OUT) // 1024, (time.monotonic() - START) // 60)]
+          if total:
+              report += ["", "**Acum:** la **Artifacts**, apasa **preturi-speciale**, asteapta sa se descarce si trimite fisierul in chat."]
+          write(report)
+          sys.exit(0 if total else 1)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preturi-speciale
+          path: preturi-speciale.json
