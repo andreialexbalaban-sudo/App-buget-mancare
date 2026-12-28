@@ -11,6 +11,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - La buget mic (mod automat), dacă o rețetă ar ieși de prea multe ori, alege un plan mai variat cu rețete ieftine, până la 90% din buget. Dacă nici așa nu se poate, îți spune de câte ori se repetă.
 - Obiectivul „Automat” (implicit): sub 7,50 lei pe porție pune proteinele pe primul loc, altfel „Echilibrat” (mult mai multe fibre). Dacă proteinele ies sub 50 g pe zi de persoană (la 2 sau 3 mese), apare un avertisment.
 - La regimuri înlocuiește produsele nepotrivite (ex. variante fără lactoză, vegetale sau fără gluten); dacă nu există înlocuitor, scoate rețeta. Rețetele cu alimente scrise la „de evitat” sunt scoase (înțelege și „fructe oleaginoase”, „proteina din lapte”, „albuș de ou” etc.). Ce nu recunoaște apare într-un avertisment deasupra planului; pentru afecțiuni (ex. diabet) cere alimentele de evitat. Unde e cazul, îți amintește să verifici eticheta.
+- „Rapid” bifat singur, fără alte bucătării, alege din toate rețetele de cel mult 30 de minute. Bifat împreună cu altele, e o bucătărie ca ele.
 - „De post” scoate carnea, peștele, lactatele și ouăle (mierea rămâne); „Post cu pește” lasă și peștele și pune cel puțin o masă cu pește pe săptămână, dacă încape în buget. Zilele fără ulei nu sunt tratate.
 - La unele rețete adaugă garnitură (pâine, orez, paste, mămăligă etc.), iar porțiile sărace în calorii le mărește (cel mult de 1,5 ori).
 - Gătit o dată pentru 2 mese (se poate alege „La fiecare masă”): ce gătești seara mănânci și a doua zi la prânz, iar cu o singură masă gătită pe zi, o mănânci și a doua zi. Micul dejun și unele rețete se gătesc mereu proaspăt.
@@ -28,8 +29,11 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Planul rămâne salvat pe telefon până apeși „Calculează planul” sau „Alt meniu”; la redeschidere se actualizează doar prețurile și ce mai e în cămară. Dacă o rețetă din plan nu mai e permisă de filtre, face plan nou.
 - „Alt meniu” face alt plan cu aceleași setări. Aplicația ține minte ultimele 3 meniuri (cele schimbate cu „Alt meniu”, cele cumpărate, după 2 zile, și cele ale căror zile au trecut) și le evită, fără să piardă mese sau să repete mai mult. La buget mic schimbă doar rețetele pe care le poate înlocui.
 - Pe net slab pornește din copia salvată dacă rețeaua nu răspunde în 3 secunde; versiunea nouă apare la următoarea deschidere.
-- „Copie de siguranță” salvează într-un fișier planul, bifele, cămara și preferințele și le încarcă înapoi (și pe alt telefon). Pe iPhone, un îndemn explică de ce merită pusă pe ecranul principal.
-- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la gătitul pentru 2 mese se schimbă ambele); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” face planul din nou. „Schimbă rețeta” propune întâi rețete care n-au fost în meniurile recente.
+- „Copie de siguranță” salvează într-un fișier planul, bifele, cămara, preferințele, favoritele, rețetele ascunse și bonurile și le încarcă înapoi (și pe alt telefon). Pe iPhone, un îndemn explică de ce merită pusă pe ecranul principal.
+- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la gătitul pentru 2 mese se schimbă ambele); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” face planul din nou. „Schimbă rețeta” propune întâi o favorită, apoi rețete care n-au fost în meniurile recente.
+- „♡ Favorită” (sub rețetă): în planurile următoare ia locul unei rețete de același fel, chiar dacă ai gătit-o de curând, cât încape în buget și filtre. Intră o singură dată, fără repetări în plus.
+- „✕ Nu-mi place” (sub rețetă): rețeta se înlocuiește pe loc în toate mesele și nu mai e aleasă. O readuci din lista „Rețete favorite și ascunse” de jos din „Meniu” (de unde scoți și favoritele) sau cu „Revino la inițială”.
+- „Suma de pe bon” (sub „Am făcut cumpărăturile”): scrii suma și alegi „Doar mâncare” sau „Și produse pentru casă”. La „Doar mâncare” arată diferența față de estimare și cât rămâne din buget; bonurile aceluiași plan se adună. Ultimele 20 rămân într-o listă, doar pe telefon.
 - Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
 - Arată „Autonomie maximă”: câte zile ai putea acoperi cu același buget în mod economie (până la 30, apoi „peste 30 de zile”).
 - Rezultatele au două file, „Cumpărături” și „Meniu”. Zilele au dată (de la ziua în care ai făcut planul sau, dacă apeși mai târziu „Am făcut cumpărăturile”, de atunci), iar ziua de azi e evidențiată și deschisă.
@@ -61,9 +65,10 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
          prețurilor comune, sesiunea de editare sau de admin,
          propunerile în așteptare, bifele, produsele din casă,
          cămara, ultimele cumpărături, ultimele meniuri,
-         produsele proprii și lista curentă). Bifele, cămara și
-         lista nu se sincronizează între telefoane; se pot muta
-         cu „Copie de siguranță”.
+         produsele proprii, lista curentă, rețetele favorite și
+         ascunse și sumele de pe bon). Acestea nu se
+         sincronizează între telefoane; se pot muta cu „Copie
+         de siguranță”.
                   │
                   ▼ (trimite rezultatul)
     4. RECEPTOR (Zona de rezultate din index.html)

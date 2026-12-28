@@ -268,6 +268,8 @@ const STOCK_KEY = "cos_retete_camara_v1";
 const RECENT_KEY = "cos_retete_cumparat_v1"; // ultimele cumpărături, cât mai întrebăm dacă ai gătit
 const HISTORY_KEY = "cos_retete_istoric_v1"; // rețetele ultimelor meniuri
 const OWN_KEY = "cos_retete_proprii_v1"; // produse adăugate de tine pe listă
+const TASTE_KEY = "cos_retete_gusturi_v1"; // rețetele favorite și cele ascunse cu „Nu-mi place”
+const RECEIPTS_KEY = "cos_retete_bonuri_v1"; // sumele de pe bon
 let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
 let pantry = new Map(); // produse pe care le ai deja în casă → ziua în care le-ai marcat
 let pantryAsk = new Set(); // marcate altă dată: la planul nou întrebăm dacă mai sunt
@@ -277,6 +279,9 @@ let planStock = {}; // { id: cantitate } pe care calculul coșului o scade din n
 let dataStamp = ""; // se schimbă când se schimbă date.json
 let lastSwapKey = ""; // ultima masă schimbată: acolo arătăm totalul nou
 let noAltKey = ""; // masa pentru care nu există altă rețetă
+let tasteNote = ""; // masa unde tocmai ai apăsat „Favorită”
+let receiptDraft = ""; // ce ai scris în caseta de bon, ca să nu se piardă la redesenare
+let pendingReceipt = 0; // suma din fereastra de bon deschisă
 let budgetInfoOpen = false; // textul de la butonul „i”
 const FREE_BUDGET_MIN = 20; // de la câți lei rămași vorbim de „buget liber”
 
@@ -485,7 +490,9 @@ function redraw() {
   // cardurile deja afișate își păstrează starea; cele noi apar cu starea implicită (azi: deschise)
   const recipeOpen = new Map([...box.querySelectorAll("details.recipe-card")].map((d) => [d.dataset.key, d.open]));
   const stockOpen = Boolean(box.querySelector("details.stock-box[open]"));
+  const kept = new Set([...box.querySelectorAll("details[data-keep][open]")].map((d) => d.dataset.keep));
   renderResults(lastResult);
+  box.querySelectorAll("details[data-keep]").forEach((d) => (d.open = kept.has(d.dataset.keep)));
   const stockBox = box.querySelector("details.stock-box");
   if (stockBox) stockBox.open = stockOpen;
   box.querySelectorAll("details.shop-cat").forEach((d) => (d.open = !closedCats.has(d.dataset.key)));
@@ -723,6 +730,13 @@ function wireShoppingMarks() {
   });
 
   box.addEventListener("click", (e) => {
+    const unmark = e.target.closest(".taste-remove");
+    if (unmark) {
+      setTaste(unmark.dataset.id);
+      if (lastResult) redrawAt("#planCard");
+      else unmark.closest("li").remove();
+      return;
+    }
     if (!lastResult) return;
     const home = e.target.closest(".home-btn");
     const gone = e.target.closest(".stock-gone");
@@ -1082,6 +1096,119 @@ function shoppedHtml(result) {
     <p class="muted shopped-hint">Notez ce îți rămâne, ca data viitoare să nu cumperi din nou.</p>`;
 }
 
+/* ----- Suma de pe bon ----- */
+
+const RECEIPTS_SIZE = 20; // câte bonuri ținem minte
+const RECEIPT_KIND = { mancare: "doar mâncare", casa: "cu produse pentru casă" };
+
+const readReceipts = () => {
+  const list = readStored(RECEIPTS_KEY);
+  return Array.isArray(list) ? list.filter((r) => Number.isFinite(r?.sum)) : [];
+};
+
+// „236,40”, „236.40” sau „1.236,40 lei”; null dacă nu e o sumă
+function parseLei(text) {
+  let t = String(text).toLowerCase().replace(/lei|ron|\s/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  return /^\d{1,5}(\.\d{1,2})?$/.test(t) && Number(t) > 0 ? Number(t) : null;
+}
+
+// Bonurile planului de acum se adună (poate ai cumpărat din două magazine)
+function receiptSummaryHtml(result) {
+  const mine = readReceipts().filter((r) => r.planAt === (result.at ?? null));
+  if (!mine.length) return "";
+  const paid = mine.reduce((sum, r) => sum + r.sum, 0);
+  const label = mine.length > 1 ? `Pe cele ${mine.length} bonuri` : "Pe bon";
+  if (mine.some((r) => r.kind !== "mancare")) {
+    return `<p class="receipt-summary">${label}: <strong>${formatLei(paid)}</strong>, cu tot cu produse pentru casă, așa că nu compar cu estimarea.</p>`;
+  }
+  const estimate = mine[mine.length - 1].estimate;
+  const diff = Math.round((paid - estimate) * 100) / 100;
+  const left = Math.round((result.budget - paid) * 100) / 100;
+  const against = diff
+    ? `cu ${formatLei(Math.abs(diff))} mai ${diff > 0 ? "mult" : "puțin"} decât estimarea (${formatLei(estimate)})`
+    : "exact cât estimarea";
+  return `<p class="receipt-summary">${label}: <strong>${formatLei(paid)}</strong>, ${against}.<br>
+    Din bugetul de ${formatLei(result.budget)} ${left >= 0 ? `îți rămân <strong>${formatLei(left)}</strong>` : `ai depășit cu <strong>${formatLei(-left)}</strong>`}.</p>`;
+}
+
+function receiptHistoryHtml() {
+  const list = readReceipts();
+  if (!list.length) return "";
+  const day = (at) => new Date(at).toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit" });
+  const rows = list
+    .map(
+      (r, i) => `<li class="stock-row"><span class="stock-name">${day(r.at)} · ${formatLei(r.sum)}
+        <span class="muted">${RECEIPT_KIND[r.kind] || ""}</span></span>
+        <button type="button" class="link-btn receipt-remove" data-i="${i}">Șterge</button></li>`
+    )
+    .reverse()
+    .join("");
+  return `<details class="receipt-history" data-keep="receipts"><summary>Ultimele bonuri (${list.length})</summary><ul>${rows}</ul></details>`;
+}
+
+function receiptHtml(result) {
+  return `<div class="receipt-box">
+    <label for="receiptInput">Suma de pe bon (lei)</label>
+    <div class="receipt-field">
+      <input id="receiptInput" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 236,40" value="${escapeHtml(receiptDraft)}" />
+      <button type="button" id="receiptSendBtn" aria-label="Trimite suma de pe bon">➤</button>
+    </div>
+    <p class="receipt-error" hidden>Scrie suma în lei, de exemplu 236,40.</p>
+    ${receiptSummaryHtml(result)}
+    ${receiptHistoryHtml()}
+  </div>`;
+}
+
+function openReceiptDialog() {
+  const dialog = document.getElementById("receiptDialog");
+  const input = document.getElementById("receiptInput");
+  const sum = parseLei(input.value);
+  input.closest(".receipt-box").querySelector(".receipt-error").hidden = sum !== null;
+  // index.html mai vechi (din cache) nu are fereastra
+  if (sum === null || !dialog) return input.focus();
+  pendingReceipt = sum;
+  dialog.querySelector("#receiptDialogSum").textContent = `Bon de ${formatLei(sum)}.`;
+  dialog.showModal();
+}
+
+function saveReceipt(kind) {
+  const list = readReceipts();
+  list.push({ at: Date.now(), planAt: lastResult.at ?? null, sum: pendingReceipt, kind, estimate: lastResult.totalCost });
+  writeStored(RECEIPTS_KEY, list.slice(-RECEIPTS_SIZE));
+  receiptDraft = "";
+  redrawAt(".receipt-box");
+}
+
+function wireReceipts() {
+  const box = document.getElementById("results");
+  box.addEventListener("input", (e) => {
+    if (e.target.id === "receiptInput") receiptDraft = e.target.value;
+  });
+  box.addEventListener("keydown", (e) => {
+    if (e.target.id !== "receiptInput" || e.key !== "Enter") return;
+    e.preventDefault();
+    openReceiptDialog();
+  });
+  box.addEventListener("click", (e) => {
+    if (!lastResult) return;
+    const remove = e.target.closest(".receipt-remove");
+    if (e.target.closest("#receiptSendBtn")) openReceiptDialog();
+    else if (remove) {
+      const list = readReceipts();
+      list.splice(Number(remove.dataset.i), 1);
+      writeStored(RECEIPTS_KEY, list.length ? list : null);
+      redrawAt(".receipt-box");
+    }
+  });
+  document.getElementById("receiptDialog")?.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-kind]");
+    if (!button) return;
+    e.currentTarget.close();
+    if (button.dataset.kind && lastResult) saveReceipt(button.dataset.kind);
+  });
+}
+
 // Produsele pentru „Adaugă în cămară”, pe categorii
 function stockOptionsHtml() {
   const groups = new Map();
@@ -1186,6 +1313,43 @@ function recentRecipes(now = Date.now()) {
   };
 }
 
+/* ----- Favorite și „Nu-mi place” ----- */
+
+function readTaste() {
+  const saved = readStored(TASTE_KEY);
+  const list = (x) => (Array.isArray(x) ? x : []);
+  return { fav: list(saved?.fav), hidden: list(saved?.hidden) };
+}
+
+// Pune rețeta la „fav” sau „hidden” (nu poate fi în amândouă); fără listă, o scoate de peste tot
+function setTaste(id, kind) {
+  const taste = readTaste();
+  for (const key of ["fav", "hidden"]) taste[key] = taste[key].filter((x) => x !== id);
+  if (kind) taste[kind].push(id);
+  writeStored(TASTE_KEY, taste.fav.length || taste.hidden.length ? taste : null);
+}
+
+// Lista din care poți scoate favoritele sau readuce rețetele ascunse
+function tasteBoxHtml() {
+  const taste = readTaste();
+  const names = new Map(appData.recipes.map((r) => [r.id, r.name]));
+  const fav = taste.fav.filter((id) => names.has(id));
+  const hidden = taste.hidden.filter((id) => names.has(id));
+  if (!fav.length && !hidden.length) return "";
+  const rows = (ids, kind, label) =>
+    `<ul>${ids
+      .map(
+        (id) => `<li class="stock-row"><span class="stock-name">${escapeHtml(names.get(id))}</span>
+          <button type="button" class="link-btn taste-remove" data-id="${escapeHtml(id)}" data-kind="${kind}">${label}</button></li>`
+      )
+      .join("")}</ul>`;
+  return `<details class="taste-box" data-keep="taste">
+    <summary>Rețete favorite (${fav.length}) și ascunse (${hidden.length})</summary>
+    ${fav.length ? `<p class="muted">♥ Favorite: au prioritate în planurile următoare.</p>${rows(fav, "fav", "Scoate")}` : ""}
+    ${hidden.length ? `<p class="muted">Rețete ascunse cu „Nu-mi place”: nu mai sunt alese.</p>${rows(hidden, "hidden", "Arată din nou")}` : ""}
+  </details>`;
+}
+
 const wrongInResult = (r) => wrongMeals({ selectedSlots: planSlots(r) }, r.mealsPerDay);
 
 // Meniul fără rețetele recente e bun dacă acoperă aceleași mese, nu repetă mai mult și folosește bugetul la fel
@@ -1256,7 +1420,7 @@ function showOtherMenu(previous) {
     batch: previous.batch ? "2" : "1"
   };
   if (previous.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
-  lastSwapKey = noAltKey = "";
+  lastSwapKey = noAltKey = tasteNote = "";
   budgetInfoOpen = false;
   askAboutPantry(Boolean(previous.shopped));
   const next = planWithMemory(prefs);
@@ -3009,6 +3173,64 @@ function addFish(plan, { candidates, budget, people, storeIds, mealsPerDay, days
   }
 }
 
+/* ----- Favorite: au prioritate în planurile următoare, cât încap în buget și filtre ----- */
+
+const compareRanks = (a, b) => a.reduce((diff, x, i) => diff || x - b[i], 0);
+
+// Fiecare favorită permisă de filtre ia locul unei găteli de același fel, o singură dată: unde nu pune
+// același ingredient principal de două ori pe zi, întâi în locul unei rețete repetate, cu cât mai puțină
+// schimbare de preț. Cele gătite de curând vin la urmă
+function addFavorites(plan, { candidates, budget, people, storeIds, mealsPerDay, days, avoid, keepFish }) {
+  const marked = readTaste().fav;
+  const late = (c) => Number(Boolean(avoid?.has(c.id)));
+  const favorites = candidates
+    .filter((c) => marked.includes(c.id))
+    .sort((a, b) => late(a) - late(b) || marked.indexOf(b.id) - marked.indexOf(a.id));
+  if (!favorites.length) return;
+  const types = Object.fromEntries(getSlotDefinitions(mealsPerDay).map((d) => [d.label, d.mealType]));
+  const slots = plan.selectedSlots;
+  const cap = Math.max(budget * SPEND_MAX, plan.totalCost);
+  const floor = Math.min(plan.totalCost, budget * SPEND_MIN) * 0.95;
+
+  for (const fav of favorites) {
+    const usage = countRecipes(slots);
+    if (usage[fav.id]) continue;
+    const groups = cookings(slots);
+    const mains = groups.filter((g) => types[g[0].slotLabel] === "principal");
+    const fishNow = mains.filter((g) => hasFish(g[0].recipe)).length;
+    const fishNeeded = keepFish ? Math.min(Math.ceil(days / 7), mains.length) : 0;
+    const kind = mainIngredient(fav);
+    const kinds = new Map(slots.map((s) => [s, mainIngredient(s.recipe)]));
+    let best = null;
+    for (const group of groups) {
+      const old = group[0].recipe;
+      if (types[group[0].slotLabel] !== (fav.mealType || "principal") || marked.includes(old.id)) continue;
+      if (group.length > 1 && fav.proaspat) continue;
+      if (hasFish(old) && !hasFish(fav) && fishNow <= fishNeeded) continue;
+      const counts = slotCounts(slots.map((s) => (group.includes(s) ? { ...s, recipe: fav } : s)), people);
+      const basket = calcBasket(null, counts, storeIds, people, new Set());
+      if (basket.totalCost > budget + 0.001) continue;
+      const clash = kind && slots.some((s) => !group.includes(s) && kinds.get(s) === kind && group.some((g) => g.day === s.day));
+      const rank = [
+        basket.totalCost > cap + 0.001 ? 1 : 0,
+        basket.totalCost < floor ? 1 : 0,
+        clash ? 1 : 0,
+        -usage[old.id],
+        Math.abs(basket.totalCost - plan.totalCost)
+      ];
+      if (!best || compareRanks(rank, best.rank) < 0) best = { group, counts, basket, rank };
+    }
+    if (!best) continue;
+    for (const s of best.group) s.recipe = fav;
+    Object.assign(plan, {
+      counts: best.counts,
+      totalCost: best.basket.totalCost,
+      assignments: best.basket.assignments,
+      usageCount: countRecipes(slots)
+    });
+  }
+}
+
 /* ----- Bugetul: folosim cam 80–90% din el, cu cât mai puține repetări ----- */
 
 const SPEND_MIN = 0.8; // sub atât mai urcăm spre rețete mai bogate
@@ -3358,11 +3580,20 @@ function prepareRecipe(recipe, rules) {
   return ready && scalePortion(ready);
 }
 
-// Rețetele care trec de filtre (bucătării, regimuri și excluderi), cu înlocuirile făcute
+const QUICK_MIN = 30; // „Rapid” bifat singur: doar rețete gata în atâtea minute, din orice bucătărie
+
+// „Rapid” singur nu e o bucătărie, ci un filtru de timp; bifat cu altele, rămâne o bucătărie ca ele
+function inChosenCuisines(recipe, cuisines) {
+  if (cuisines.length === 1 && cuisines[0] === "rapid") return recipe.timeMin <= QUICK_MIN;
+  return cuisines.includes(recipe.cuisine);
+}
+
+// Rețetele care trec de filtre (bucătării, regimuri și excluderi, fără cele ascunse), cu înlocuirile făcute
 function buildCandidates(prefs, nutritionGoal, people) {
   const rules = exclusionRules(prefs);
+  const hidden = new Set(readTaste().hidden);
   return appData.recipes
-    .filter((r) => prefs.cuisines.includes(r.cuisine))
+    .filter((r) => inChosenCuisines(r, prefs.cuisines) && !hidden.has(r.id))
     .map((r) => prepareRecipe(r, rules))
     .filter(Boolean)
     .map((r) => enrichRecipe(r, nutritionGoal, prefs.storeIds, people));
@@ -3535,8 +3766,10 @@ function runPlanner(prefs, avoid) {
     const helped = withStock(have, () => buildPlanSlots({ ...planInput, mode }));
     if (helped.selectedSlots.length > plan.selectedSlots.length) plan = helped;
   }
-  const noFish = exclusionRules(prefs).diets.has("post_peste") &&
-    !addFish(plan, { candidates: choices, budget, people, storeIds: prefs.storeIds, mealsPerDay, days });
+  const fishDiet = exclusionRules(prefs).diets.has("post_peste");
+  let noFish = fishDiet && !addFish(plan, { candidates: choices, budget, people, storeIds: prefs.storeIds, mealsPerDay, days });
+  addFavorites(plan, { candidates, budget, people, storeIds: prefs.storeIds, mealsPerDay, days, avoid, keepFish: fishDiet });
+  noFish = noFish && !plan.selectedSlots.some((s) => hasFish(s.recipe));
   let { assignments, totalCost } = plan;
   if (stocked) {
     const preferred = new Set(Object.values(assignments).map((a) => a.storeId).filter(Boolean));
@@ -3692,8 +3925,10 @@ function swapRecipe(result, slot, mealType) {
   const best = (list) => (list.length ? withStock(result.stock, () => chooseSlotCandidate(list, ctx)) : null);
   const seen = new Set(slot.seen || []);
   const recent = recentRecipes().all;
-  // Întâi rețete nevăzute la masa asta, de preferat care nu sunt deja în plan
+  const fav = new Set(readTaste().fav);
+  // Întâi o favorită, apoi rețete nevăzute la masa asta, de preferat care nu sunt deja în plan
   let pick =
+    best(pool.filter((c) => fav.has(c.id) && !seen.has(c.id) && !usage[c.id])) ||
     best(pool.filter((c) => !seen.has(c.id) && !usage[c.id] && !recent.has(c.id))) ||
     best(pool.filter((c) => !seen.has(c.id) && !usage[c.id])) ||
     best(pool.filter((c) => !seen.has(c.id)));
@@ -3719,6 +3954,7 @@ function revertRecipe(result, slot) {
   const found = appData.recipes.find((r) => r.id === slot.original);
   const recipe = found && prepareRecipe(found, exclusionRules(result.prefs));
   if (!recipe) return;
+  if (readTaste().hidden.includes(slot.original)) setTaste(slot.original); // anulează și „Nu-mi place”
   const back = enrichRecipe(recipe, result.nutritionGoal, result.prefs.storeIds, result.people);
   for (const s of cookingOf(result, slot)) {
     s.recipe = back;
@@ -3726,6 +3962,19 @@ function revertRecipe(result, slot) {
     delete s.seen;
   }
   recomputePlan(result);
+}
+
+// „Nu-mi place”: rețeta iese din toate mesele și nu mai e aleasă. false dacă vreo masă n-are altceva
+function hideRecipe(result, slot) {
+  const id = slot.recipe.id;
+  setTaste(id, "hidden");
+  const types = Object.fromEntries(getSlotDefinitions(result.mealsPerDay).map((d) => [d.label, d.mealType]));
+  const stuck = new Set();
+  let next;
+  while ((next = planSlots(result).find((s) => s.recipe.id === id && !stuck.has(s)))) {
+    if (!swapRecipe(result, next, types[next.slotLabel] || "principal")) cookingOf(result, next).forEach((s) => stuck.add(s));
+  }
+  return !stuck.size;
 }
 
 // Rețetele păstrate arată la fel cu regulile de acum (excluderi, regim, porții)?
@@ -3763,7 +4012,7 @@ function rebuildPlan(result) {
 
 function wireRecipeSwap() {
   document.getElementById("results").addEventListener("click", (e) => {
-    const btn = e.target.closest(".swap-btn, .revert-btn");
+    const btn = e.target.closest(".swap-btn, .revert-btn, .fav-btn, .hide-btn");
     if (!btn || !lastResult) return;
     const day = Number(btn.dataset.day);
     const index = Number(btn.dataset.slot);
@@ -3773,8 +4022,15 @@ function wireRecipeSwap() {
     const top = document.querySelector(anchor).getBoundingClientRect().top;
     const key = `${day}-${index}`;
     lastResult.prefs = lastResult.prefs || readFormPrefs();
-    lastSwapKey = noAltKey = "";
-    if (btn.classList.contains("revert-btn")) {
+    lastSwapKey = noAltKey = tasteNote = "";
+    if (btn.classList.contains("fav-btn")) {
+      const on = !readTaste().fav.includes(slot.recipe.id);
+      setTaste(slot.recipe.id, on ? "fav" : null);
+      if (on) tasteNote = key;
+    } else if (btn.classList.contains("hide-btn")) {
+      if (hideRecipe(lastResult, slot)) lastSwapKey = key;
+      else noAltKey = key;
+    } else if (btn.classList.contains("revert-btn")) {
       revertRecipe(lastResult, slot);
       lastSwapKey = key;
     } else if (swapRecipe(lastResult, slot, getSlotDefinitions(lastResult.mealsPerDay).find((d) => d.label === slot.slotLabel)?.mealType || "principal")) {
@@ -4031,6 +4287,8 @@ function renderResults(result) {
     container.innerHTML = result.tooSmall
       ? tooSmallHtml(result.emptyReason)
       : `<div class="card notice">${escapeHtml(result.emptyReason)}</div>`;
+    // fără rețete din cauza celor ascunse: le poți readuce de aici
+    if (readTaste().hidden.length) container.innerHTML += `<div class="card">${tasteBoxHtml()}</div>`;
     return;
   }
 
@@ -4140,6 +4398,7 @@ function renderResults(result) {
     )
     .join("");
 
+  const taste = readTaste();
   const scheduleHtml = result.daySchedule
     .map((d) => {
       const today = isToday(dayDate(result, d.day));
@@ -4183,9 +4442,11 @@ function renderResults(result) {
               const key = `${d.day}-${slotIndex}`;
               const target = `data-day="${d.day}" data-slot="${slotIndex}"`;
               const original = slot.original && appData.recipes.find((x) => x.id === slot.original);
+              const isFav = taste.fav.includes(r.id);
               const note = [
                 noAltKey === key ? "Nu există altă rețetă care să încapă în buget și filtre." : "",
-                original ? `În loc de „${escapeHtml(original.name)}”` : "",
+                tasteNote === key ? "Favorită: are prioritate în planurile următoare." : "",
+                original ? `În loc de „${escapeHtml(original.name)}”${taste.hidden.includes(original.id) ? " (ascunsă)" : ""}` : "",
                 lastSwapKey === key ? `total listă ${formatLei(result.totalCost)}` : ""
               ]
                 .filter(Boolean)
@@ -4210,6 +4471,8 @@ function renderResults(result) {
               </details>
               <div class="swap-row">
                 <button type="button" class="link-btn swap-btn" ${target}>↻ Schimbă rețeta${double ? " (ambele mese)" : ""}</button>
+                <button type="button" class="link-btn fav-btn" ${target} aria-pressed="${isFav}">${isFav ? "♥" : "♡"} Favorită</button>
+                <button type="button" class="link-btn hide-btn" ${target}>✕ Nu-mi place</button>
                 ${original ? `<button type="button" class="link-btn revert-btn" ${target}>Revino la inițială</button>` : ""}
                 ${note ? `<div class="muted swap-note">${note}</div>` : ""}
               </div>
@@ -4320,13 +4583,14 @@ function renderResults(result) {
       ${pantryHtml(result)}
       ${ownHtml()}
       ${shoppedHtml(result)}
+      ${receiptHtml(result)}
       ${stockBoxHtml()}
       <p class="muted footnote">${
         result.multiStoreSelected
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. Bifele, „Am deja în casă”, cămara și rețetele schimbate rămân doar pe telefonul tău.${
+      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
@@ -4341,6 +4605,7 @@ function renderResults(result) {
       </div>
       ${menuNote ? `<p class="muted menu-note">${escapeHtml(menuNote)}</p>` : ""}
       <div class="days-wrap">${scheduleHtml}</div>
+      ${tasteBoxHtml()}
     </div>
     </div>
   `;
@@ -4542,7 +4807,7 @@ function wireControls() {
 /* ----- Copia de siguranță și îndemnul „pe ecranul principal” ----- */
 
 // Doar datele tale: parolele, sesiunile, codul telefonului și cache-ul de prețuri nu intră în copie
-const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY];
+const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY, TASTE_KEY, RECEIPTS_KEY];
 const HINT_KEY = "cos_retete_indemn_v1"; // îndemnul de instalare a fost închis
 let pendingBackup = null; // copia aleasă, până confirmi încărcarea
 
@@ -4706,6 +4971,7 @@ async function init() {
   wireAdmin();
   wireShoppingMarks();
   wireRecipeSwap();
+  wireReceipts();
   wireBudgetInfo();
   wireTabs();
 
@@ -4722,7 +4988,7 @@ async function init() {
     }
     // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
     if (lastResult?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
-    lastSwapKey = noAltKey = "";
+    lastSwapKey = noAltKey = tasteNote = "";
     budgetInfoOpen = false;
     askAboutPantry(Boolean(lastResult?.shopped));
     menuNote = "";
