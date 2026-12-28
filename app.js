@@ -3305,6 +3305,14 @@ function updateSelectionCounters() {
   const storesCountEl = document.getElementById("storesCount");
   if (storesCountEl) storesCountEl.textContent = `${storesChecked}/${storesTotal}`;
 
+  // Peste 3 magazine apare doar un sfat; bifatul rămâne liber
+  const storeWarning = document.getElementById("storeWarning");
+  if (storeWarning) {
+    storeWarning.hidden = storesChecked <= 3;
+    const warningCount = document.getElementById("storeWarningCount");
+    if (warningCount) warningCount.textContent = storesChecked;
+  }
+
   const cuisinesChecked = document.querySelectorAll('input[name="cuisine"]:checked').length;
   const cuisinesTotal = document.querySelectorAll('input[name="cuisine"]').length;
   const cuisinesCountEl = document.getElementById("cuisinesCount");
