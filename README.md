@@ -18,7 +18,9 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.
 - Modul „Admin”: adminul vede propunerile și le aprobă sau le respinge. Butonul „Admin” e ascuns; apare jos după ce scrii codul tău la buget și apeși „Calculează planul”. Codul doar arată butonul, protecția rămâne parola.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total). La un plan nou în altă zi sau după cumpărături, întreabă „Mai ai în casă?”; până confirmi, produsul rămâne pe listă.
-- Cămara: după „✓ Am făcut cumpărăturile” ține minte ce rămâne din produsele care rezistă (ouă, legume tari, mere și lămâi 14 zile; uscate, uleiuri, conserve nedesfăcute și congelate 90 de zile) și scade cantitățile din lista următoare. Lactatele, pâinea, carnea, peștele proaspăt și legumele perisabile nu se țin minte. Dacă ceva s-a terminat sau s-a stricat, apeși „Nu mai am” sau corectezi în „Cămara ta”.
+- Cămara: după „✓ Am făcut cumpărăturile” ține minte ce rămâne din produsele care rezistă (ouă, legume tari, mere și lămâi 14 zile; uscate, uleiuri, conserve nedesfăcute și congelate 90 de zile) și scade cantitățile din lista următoare. Lactatele, pâinea, carnea, peștele proaspăt și legumele perisabile nu se țin minte după cumpărături. Dacă ceva s-a terminat sau s-a stricat, apeși „Nu mai am” sau corectezi în „Cămara ta”.
+- Tot în „Cămara ta” poți adăuga ce ai deja, cu cantitate („Adaugă ce ai deja”); carnea, lactatele și legumele perisabile adăugate așa se țin minte 7 zile.
+- La un plan nou în primele 2 zile după cumpărături întreabă dacă ai gătit din ele; cu „Nu, le am încă” scoate de pe listă ce ai deja.
 - Planul rămâne salvat pe telefon până apeși „Calculează planul”; la redeschidere se actualizează doar prețurile și ce mai e în cămară. Dacă o rețetă din plan nu mai e permisă de filtre, face plan nou.
 - Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la gătitul pentru 2 mese se schimbă ambele); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
 - Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
@@ -48,8 +50,8 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        + localStorage pe telefon (preferințele, o copie a
          prețurilor comune, sesiunea de editare sau de admin,
          propunerile în așteptare, bifele, produsele din casă,
-         cămara și lista curentă). Bifele, cămara și lista
-         nu se sincronizează între telefoane.
+         cămara, ultimele cumpărături și lista curentă). Bifele,
+         cămara și lista nu se sincronizează între telefoane.
                   │
                   ▼ (trimite rezultatul)
     4. RECEPTOR (Zona de rezultate din index.html)
@@ -62,9 +64,9 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        Fără parolă: se trimite o propunere, iar adminul o
        aprobă (devine preț comun) sau o respinge.
 
-    6. CĂMARA (din 4, „Am făcut cumpărăturile”)
-       Ce rămâne se salvează pe telefon și se scade din
-       lista următoare (înapoi la pasul 2).
+    6. CĂMARA (din 4, „Am făcut cumpărăturile” sau „Adaugă”)
+       Ce rămâne și ce adaugi tu se salvează pe telefon și se
+       scade din lista următoare (înapoi la pasul 2).
 
 ## Fișierele proiectului
 - `README.md` — această schiță și regulile aplicației.

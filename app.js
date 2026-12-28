@@ -255,10 +255,12 @@ const CART_KEY = "cos_retete_bife_v1";
 const PANTRY_KEY = "cos_retete_in_casa_v1";
 const PLAN_KEY = "cos_retete_lista_v1";
 const STOCK_KEY = "cos_retete_camara_v1";
+const RECENT_KEY = "cos_retete_cumparat_v1"; // ultimele cumpărături, cât mai întrebăm dacă ai gătit
 let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
 let pantry = new Map(); // produse pe care le ai deja în casă → ziua în care le-ai marcat
 let pantryAsk = new Set(); // marcate altă dată: la planul nou întrebăm dacă mai sunt
 let stock = {}; // cămara: { id produs: { qty, at } } = ce îți rămâne după cumpărături
+let recent = null; // { at, before, bought, manual } de la ultimul „Am făcut cumpărăturile”
 let planStock = {}; // { id: cantitate } pe care calculul coșului o scade din necesar
 let dataStamp = ""; // se schimbă când se schimbă date.json
 let lastSwapKey = ""; // ultima masă schimbată: acolo arătăm totalul nou
@@ -666,6 +668,10 @@ function wireShoppingMarks() {
   const box = document.getElementById("results");
 
   box.addEventListener("change", (e) => {
+    if (e.target.id === "stockAddId") {
+      box.querySelector("#stockAddUnit").textContent = ingById[e.target.value]?.unit || "";
+      return;
+    }
     const qtyInput = e.target.closest(".stock-qty");
     if (qtyInput && lastResult) {
       const typed = qtyInput.value.trim().replace(",", "."); // tastatura românească scrie virgulă
@@ -692,6 +698,12 @@ function wireShoppingMarks() {
     if (home || yes) {
       togglePantry((home || yes).dataset.ing);
       redraw();
+    } else if (e.target.closest(".recent-keep")) {
+      keepRecent(lastResult);
+      redraw();
+    } else if (e.target.closest(".recent-cooked")) {
+      forgetRecent();
+      redraw();
     } else if (no) {
       pantryAsk.delete(no.dataset.ing);
       savePantry();
@@ -705,6 +717,14 @@ function wireShoppingMarks() {
     } else if (removed) {
       editStock(lastResult, removed.dataset.ing, 0);
       redrawAt(".stock-box");
+    } else if (e.target.closest("#stockAddBtn")) {
+      const id = box.querySelector("#stockAddId").value;
+      const qty = Number(box.querySelector("#stockAddQty").value.trim().replace(",", ".")); // virgula românească
+      const valid = Boolean(ingById[id]) && qty >= 0.1 && Number.isFinite(qty);
+      box.querySelector("#stockAddError").hidden = valid;
+      if (!valid) return;
+      addStock(lastResult, id, qty);
+      redrawAt(".stock-add");
     } else if (e.target.closest("#shoppedBtn")) {
       markShopped(lastResult);
       redrawAt("#shoppedBtn, .shopped-note");
@@ -734,6 +754,8 @@ const KEEP_ALSO = new Set([
   "pesmet", "pesmet_fg", "soia_texturata", "prune_uscate", "curmale", "caise_uscate", "stafide", "ton_conserva", "creveti"
 ]);
 const DAY_MS = 86400000;
+const FRESH_DAYS = 7; // atât ținem minte ce se strică repede și e totuși în cămară
+const RECENT_DAYS = 2; // atât după cumpărături mai întrebăm dacă ai gătit
 
 function keepDays(id) {
   const ing = ingById[id];
@@ -750,11 +772,14 @@ function keptQty(id, qty, packSize) {
   return left >= (ing.unit === "buc" ? 0.5 : 5) ? Math.round(left * 10) / 10 : 0;
 }
 
-// Doar resturile încă bune
+// Doar ce mai e bun. `until` îl are doar ce se strică repede, pus în cămară la cererea ta
 function freshStock() {
   const now = Date.now();
   return Object.fromEntries(
-    Object.entries(stock).filter(([id, e]) => e?.qty > 0 && keepDays(id) > 0 && now - e.at <= keepDays(id) * DAY_MS)
+    Object.entries(stock).filter(([id, e]) => {
+      if (!ingById[id] || !(e?.qty > 0)) return false;
+      return now <= (e.until || (keepDays(id) ? e.at + keepDays(id) * DAY_MS : 0));
+    })
   );
 }
 
@@ -765,6 +790,8 @@ function stockQty() {
 function loadStock() {
   const saved = readStored(STOCK_KEY);
   stock = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  const shopping = readStored(RECENT_KEY);
+  recent = shopping?.bought ? shopping : null;
 }
 
 function saveStock() {
@@ -804,15 +831,16 @@ function applyShopping(result) {
   const listed = new Map(listItems(result).map((i) => [i.id, i]));
   for (const id of new Set([...Object.keys(before), ...Object.keys(bought), ...Object.keys(need)])) {
     // ce ai corectat de mână sau ai marcat „în casă” rămâne cum e
-    if (manual[id] || pantry.has(id) || !keepDays(id)) continue;
+    const until = before[id]?.until; // se strică repede, dar l-ai pus tu în cămară
+    if (manual[id] || pantry.has(id) || (!keepDays(id) && !until)) continue;
     const used = need[id] || 0;
-    const got = bought[id] || 0;
+    const got = until ? 0 : bought[id] || 0; // din ce se strică repede nu ținem minte ce cumperi
     if (!used && !got) {
       if (before[id]) stock[id] = before[id];
       continue;
     }
     const left = keptQty(id, (before[id]?.qty || 0) + got - used, listed.get(id)?.packSize || ingById[id].packSize);
-    if (left) stock[id] = { qty: left, at: got ? at : before[id].at };
+    if (left) stock[id] = { qty: left, at: got ? at : before[id].at, ...(until && { until }) };
     else delete stock[id];
   }
   saveStock();
@@ -829,6 +857,8 @@ function markShopped(result) {
   // ce ai cumpărat ține de cămară de acum, nu mai întrebăm de el
   bought.forEach(([id]) => pantryAsk.delete(id));
   savePantry();
+  recent = { ...result.shopped, before: { ...result.shopped.before }, manual: {} };
+  saveRecent();
   applyShopping(result);
 }
 
@@ -842,6 +872,7 @@ function undoShopped(result) {
   }
   stock = next;
   saveStock();
+  forgetRecent();
   delete result.shopped;
   if (Object.keys(manual).length) {
     result.stock = stockQty();
@@ -855,14 +886,14 @@ function stockGone(result, id) {
   saveStock();
   delete result.stock?.[id];
   delete result.shopped?.before[id];
+  noteByHand(id);
   recomputePlan(result);
 }
 
-// Cantitate corectată în „Cămara ta” (0 = șterge)
-function editStock(result, id, qty) {
-  if (qty > 0) stock[id] = { qty, at: stock[id]?.at || Date.now() };
-  else delete stock[id];
+// Ai spus tu cât ai din ceva: lista de acum (sau cămara de după cumpărături) ține cont
+function stockSetByHand(result, id) {
   saveStock();
+  noteByHand(id);
   if (result.shopped) {
     result.shopped.manual[id] = true; // după cumpărături, în cămară e ce spui tu
   } else {
@@ -871,11 +902,99 @@ function editStock(result, id, qty) {
   }
 }
 
+// Cantitate corectată în „Cămara ta” (0 = șterge)
+function editStock(result, id, qty) {
+  if (qty > 0) stock[id] = { ...stock[id], qty, at: stock[id]?.at || Date.now() };
+  else delete stock[id];
+  stockSetByHand(result, id);
+}
+
+// „Adaugă în cămară”: se adună la ce aveai deja
+function addStock(result, id, qty) {
+  const at = Date.now();
+  stock[id] = { qty: Math.round(((freshStock()[id]?.qty || 0) + qty) * 10) / 10, at };
+  // carnea, lactatele și legumele proaspete nu țin cât restul
+  if (!keepDays(id)) stock[id].until = at + FRESH_DAYS * DAY_MS;
+  // cantitatea spune mai mult decât „Am deja în casă”
+  if (!result.shopped) pantry.delete(id);
+  pantryAsk.delete(id);
+  savePantry();
+  stockSetByHand(result, id);
+}
+
 function clearStock(result) {
   stock = {};
   saveStock();
+  forgetRecent();
   delete result.shopped;
   result.stock = {};
+  recomputePlan(result);
+}
+
+/* ----- „Ai gătit ce ai cumpărat?” (plan nou în primele zile după cumpărături) ----- */
+
+function saveRecent() {
+  writeStored(RECENT_KEY, recent);
+}
+
+function forgetRecent() {
+  recent = null;
+  saveRecent();
+}
+
+// Ce spui tu despre un produs rămâne: nu-l mai refacem din ultimele cumpărături
+function noteByHand(id) {
+  if (!recent) return;
+  recent.manual[id] = true;
+  saveRecent();
+}
+
+// Cât ar fi acum în casă dacă n-ai fi gătit nimic
+function uncookedQty(id) {
+  return Math.round(((recent.before[id]?.qty || 0) + (recent.bought[id] || 0)) * 10) / 10;
+}
+
+// Ce cere din nou lista, deși l-ai avea dacă n-ai fi gătit (ce se strică repede, primul)
+function askedAgain(result) {
+  if (result.shopped || !recent || Date.now() - recent.at >= RECENT_DAYS * DAY_MS) return [];
+  const have = stockQty();
+  return groupsToBuy(result)
+    .flatMap((g) => g.categories.flatMap((c) => c.items))
+    .filter((i) => !recent.manual[i.id] && uncookedQty(i.id) > (have[i.id] || 0))
+    .sort((a, b) => Boolean(keepDays(a.id)) - Boolean(keepDays(b.id)));
+}
+
+function recentAskHtml(result) {
+  const names = askedAgain(result).map((i) => i.name);
+  if (!names.length) return "";
+  const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0);
+  const daysAgo = Math.round((startOfDay(Date.now()) - startOfDay(recent.at)) / DAY_MS);
+  const when = ["azi", "ieri"][daysAgo] || "alaltăieri";
+  const more = names.length > 8 ? ` și încă ${names.length - 8}` : "";
+  return `
+    <div class="recent-ask">
+      <strong>Ai gătit din cumpărăturile de ${when}?</strong>
+      <p>Dacă nu, scot de pe listă ce ai deja: ${escapeHtml(names.slice(0, 8).join(", "))}${more}.</p>
+      <button type="button" class="link-btn recent-keep">Nu, le am încă</button>
+      <button type="button" class="link-btn recent-cooked">Da, am gătit</button>
+    </div>`;
+}
+
+// „Nu, le am încă”: nimic n-a intrat în mâncare, deci cămara = ce aveai + ce ai luat
+function keepRecent(result) {
+  const { at, before, bought, manual } = recent;
+  for (const id of new Set([...Object.keys(before), ...Object.keys(bought)])) {
+    if (manual[id] || pantry.has(id) || !ingById[id]) continue;
+    if (!bought[id]) {
+      stock[id] = before[id];
+      continue;
+    }
+    const until = keepDays(id) ? 0 : at + FRESH_DAYS * DAY_MS;
+    stock[id] = { qty: uncookedQty(id), at, ...(until && { until }) };
+  }
+  saveStock();
+  forgetRecent();
+  result.stock = stockQty();
   recomputePlan(result);
 }
 
@@ -909,9 +1028,24 @@ function shoppedHtml(result) {
     <p class="muted shopped-hint">Notez ce îți rămâne, ca data viitoare să nu cumperi din nou.</p>`;
 }
 
+// Produsele pentru „Adaugă în cămară”, pe categorii
+function stockOptionsHtml() {
+  const groups = new Map();
+  Object.values(ingById)
+    .sort((a, b) => a.name.localeCompare(b.name, "ro"))
+    .forEach((ing) => {
+      const category = getIngredientCategory(ing);
+      if (!groups.has(category)) groups.set(category, []);
+      groups.get(category).push(`<option value="${escapeHtml(ing.id)}">${escapeHtml(ing.name)}</option>`);
+    });
+  return [...groups]
+    .sort(([a], [b]) => CATEGORY_META[a].order - CATEGORY_META[b].order)
+    .map(([category, options]) => `<optgroup label="${escapeHtml(CATEGORY_META[category].name)}">${options.join("")}</optgroup>`)
+    .join("");
+}
+
 function stockBoxHtml() {
   const ids = Object.keys(freshStock()).sort((a, b) => ingById[a].name.localeCompare(ingById[b].name, "ro"));
-  if (!ids.length) return "";
   const rows = ids
     .map((id) => {
       const ing = ingById[id];
@@ -925,12 +1059,28 @@ function stockBoxHtml() {
         </li>`;
     })
     .join("");
+  const list = ids.length
+    ? `<p class="muted">Corectează cantitatea sau șterge ce nu mai ai. Ouăle și legumele de păstrat le uit după 2 săptămâni, restul după 3 luni.</p>
+      <ul>${rows}</ul>
+      <button type="button" id="clearStockBtn" class="link-btn">Golește cămara</button>`
+    : "";
   return `
     <details class="stock-box">
-      <summary><strong>Cămara ta</strong> <span class="muted">· ${countWord(ids.length, "produs", "produse")}</span></summary>
-      <p class="muted">Corectează cantitatea sau șterge ce nu mai ai. Ouăle și legumele de păstrat le uit după 2 săptămâni, restul după 3 luni.</p>
-      <ul>${rows}</ul>
-      <button type="button" id="clearStockBtn" class="link-btn">Golește cămara</button>
+      <summary><strong>Cămara ta</strong> <span class="muted">· ${ids.length ? countWord(ids.length, "produs", "produse") : "goală"}</span></summary>
+      ${list}
+      <div class="stock-add">
+        <strong>Adaugă ce ai deja</strong>
+        <select id="stockAddId" aria-label="Produsul pe care îl ai">
+          <option value="">Alege produsul…</option>${stockOptionsHtml()}
+        </select>
+        <div class="stock-add-row">
+          <input type="text" id="stockAddQty" inputmode="decimal" autocomplete="off" placeholder="Cât ai" aria-label="Cât ai" />
+          <span id="stockAddUnit" class="stock-unit"></span>
+          <button type="button" id="stockAddBtn" class="btn-secondary">Adaugă</button>
+        </div>
+        <div id="stockAddError" class="stock-add-error" hidden>Alege produsul și scrie o cantitate mai mare ca 0.</div>
+        <p class="muted">Carnea, lactatele și legumele proaspete adăugate aici le țin minte o săptămână.</p>
+      </div>
     </details>`;
 }
 
@@ -3688,6 +3838,7 @@ function renderResults(result) {
       ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
       ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
       ${variable ? `<p class="diet-reminder">⚠ ${escapeHtml(variable)}</p>` : ""}
+      ${recentAskHtml(result)}
       ${pantryAskHtml(result)}
       ${cartBarHtml}
       ${fromStockHtml(result)}
