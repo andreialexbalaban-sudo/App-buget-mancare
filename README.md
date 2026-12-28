@@ -5,14 +5,22 @@
 Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gratuit pe GitHub Pages. Prețurile actualizate din aplicație sunt comune tuturor, printr-o bază de date Firebase.
 
 ## Ce face aplicația
-- Primește bugetul în lei, numărul de persoane, zile și mese pe zi, magazinele alese, tipurile de bucătărie preferate (ex. mediteranean, asiatic, românesc), alimentele de evitat și prioritatea nutrițională (mai multe proteine, mai multe fibre sau echilibrat).
+- Primește bugetul în lei, numărul de persoane, zile și mese pe zi, magazinele alese, tipurile de bucătărie preferate (ex. mediteranean, asiatic, românesc), modul de buget (automat, economie maximă, echilibrat sau confort), prioritatea nutrițională (mai multe proteine, mai multe fibre sau echilibrat), regimurile (intoleranță la lactoză, alergie la lapte, fără gluten, fără ou, vegetarian, vegan) și alimentele de evitat.
 - Propune rețete care se potrivesc filtrelor și încap în buget, încercând să refolosească ingredientele comune.
+- Când bugetul permite, folosește cam 80–90% din el, cu rețete mai bogate și mai puține repetări. „Economie maximă” rămâne la cel mai ieftin.
+- La regimuri înlocuiește produsele nepotrivite (ex. variante fără lactoză, vegetale sau fără gluten); dacă nu există înlocuitor, scoate rețeta. Rețetele cu alimente scrise la „de evitat” sunt scoase. Unde e cazul, îți amintește să verifici eticheta.
+- La unele rețete adaugă garnitură (pâine, orez, paste, mămăligă etc.), iar porțiile sărace în calorii le mărește (cel mult de 1,5 ori).
+- Gătit o dată pentru 2 mese (se poate alege „La fiecare masă”): ce gătești seara mănânci și a doua zi la prânz, iar cu o singură masă gătită pe zi, o mănânci și a doua zi. Micul dejun și unele rețete se gătesc mereu proaspăt.
+- Cantitățile din pașii rețetei sunt calculate pentru numărul de persoane ales.
 - Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu buton de copiere, și costul total estimat în lei.
+- Dacă bifezi mai mult de 3 magazine, te avertizează că drumul poate costa mai mult decât diferența de preț.
 - Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.
 - Modul „Admin”: adminul vede propunerile și le aprobă sau le respinge. Butonul „Admin” e ascuns; apare jos după ce scrii codul tău la buget și apeși „Calculează planul”. Codul doar arată butonul, protecția rămâne parola.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total și nu se numără în buget la planurile următoare).
-- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării și excluderi, care încape în buget; lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
+- Cămara: după „✓ Am făcut cumpărăturile” ține minte ce rămâne din produsele care rezistă (ouă, legume tari, mere și lămâi 14 zile; uscate, uleiuri, conserve nedesfăcute și congelate 90 de zile) și scade cantitățile din lista următoare. Lactatele, pâinea, carnea, peștele proaspăt și legumele perisabile nu se țin minte. Dacă ceva s-a terminat sau s-a stricat, apeși „Nu mai am” sau corectezi în „Cămara ta”.
+- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la gătitul pentru 2 mese se schimbă ambele); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
 - Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
+- Arată „Autonomie maximă”: câte zile ai putea acoperi cu același buget în mod economie.
 - Prânzul și cina nu folosesc rețete de mic dejun (doar dacă filtrele nu lasă niciun fel principal).
 - Dacă bugetul acoperă mai puțin de jumătate din mesele cerute, sus apare „Buget prea mic”, cu cât se poate acoperi; lista rămâne dedesubt. Dacă nu ajunge nici pentru o masă, apare doar mesajul.
 - Butonul „i” de lângă „Rămas din buget” explică suma rămasă: de la 20 lei în sus apare „Buget liber” (gustări, pofte, mici diferențe de preț la raft); sub 20 lei, sau dacă planul nu acoperă toate mesele, apare doar nota că pot exista diferențe de preț la raft.
@@ -20,13 +28,16 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 ## Arhitectura (cum circulă informația)
 
     1. EMIȚĂTOR (Formularul din index.html)
-       Utilizatorul alege bugetul, persoanele, zilele, magazinele,
-       bucătăriile, excluderile și prioritatea nutrițională.
+       Utilizatorul alege bugetul, persoanele, zilele, mesele,
+       magazinele, bucătăriile, modul de buget, prioritatea
+       nutrițională, gătitul, regimurile și excluderile.
                   │
                   ▼ (trimite cererea)
     2. MOTOR DE CALCUL / INTEROGARE (app.js)
-       Elimină ce e de evitat, sortează după proteine/fibre,
-       combină rețetele și calculează încadrarea în buget.
+       Elimină ce e de evitat și face înlocuirile de regim,
+       adaugă garnituri și ajustează porțiile, alege rețetele
+       după buget și proteine/fibre, apoi face lista pe
+       magazine, scăzând ce ai în casă și în cămară.
                   │ ▲
        (citește)  ▼ │ (întoarce datele)
     3. DEPOZIT DE DATE
@@ -34,13 +45,14 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        + Firebase (prețurile și gramajele actualizate, comune)
        + localStorage pe telefon (preferințele, o copie a
          prețurilor comune, sesiunea de editare sau de admin,
-         propunerile în așteptare, bifele, produsele din casă
-         și lista curentă)
+         propunerile în așteptare, bifele, produsele din casă,
+         cămara și lista curentă). Bifele, cămara și lista
+         nu se sincronizează între telefoane.
                   │
                   ▼ (trimite rezultatul)
     4. RECEPTOR (Zona de rezultate din index.html)
        Afișează rețetele alese, lista de cumpărături
-       grupată și suma totală estimată în lei.
+       grupată, ce iei din cămară și suma totală în lei.
                   │
                   ▼ (apăsare pe un preț)
     5. EDITARE PREȚ (fereastra din index.html + app.js)
@@ -48,17 +60,24 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        Fără parolă: se trimite o propunere, iar adminul o
        aprobă (devine preț comun) sau o respinge.
 
+    6. CĂMARA (din 4, „Am făcut cumpărăturile”)
+       Ce rămâne se salvează pe telefon și se scade din
+       lista următoare (înapoi la pasul 2).
+
 ## Fișierele proiectului
 - `README.md` — această schiță și regulile aplicației.
 - `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul, fereastra de editare a prețurilor, lista de propuneri (admin) și ecranul de deschidere.
 - `app.js` — logica aplicației: conectează formularul, Motorul de calcul, datele, prețurile comune și afișarea.
 - `date.json` — baza de date editabilă manual:
-  - **magazine:** identificator și nume
+  - **magazine** și **bucătării:** identificator și nume
   - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, kcal, proteine, fibre, etichete de excludere (alergeni/tip produs). `kcal`, `protein` și `fiber` sunt per 100 g sau 100 ml (la `buc`, per bucată); `kcal` e aproximativ, pentru produsul crud sau uscat (carnea cu os include osul, la conserve se numără doar partea scursă). Dacă lipsește `kcal` la un ingredient, rețeta nu afișează kcal.
-  - **rețete:** nume, tip de bucătărie, timp de gătire, ingrediente cu gramaje, pași scurți
+  - **rețete:** nume, tip de bucătărie, nivel de buget, tip de masă, porții, timp de gătire, ingrediente cu gramaje, pași scurți; opțional `garnitura` (ce se poate pune alături) și `proaspat` (nu se gătește pentru 2 mese)
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
 - `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline (Service Worker).
 - `icon-192.png` / `icon-512.png` — iconițele aplicației (ecranul principal și fila din browser).
+- `logo-*.png.png` — siglele magazinelor.
+- `Retete noi Chibzuit.md` — rețetele fără lapte și ouă adăugate, cu sursele lor.
+- `.github/workflows/` — unelte care adună prețuri din Monitorul Prețurilor într-un fișier de descărcat; nu schimbă nimic în aplicație. Se pornesc din tab-ul Actions.
 
 ## Ce păstrăm pentru versiuni viitoare (în creion)
 - Comparație de preț între două magazine.
