@@ -1,0 +1,113 @@
+name: Verifică fișierele
+
+# Rulează singură la fiecare încărcare a fișierelor aplicației. Dacă ceva e stricat, apare un X roșu
+# în Actions și primești e-mail de la GitHub.
+on:
+  push:
+    paths:
+      - "app.js"
+      - "date.json"
+      - "index.html"
+      - "sw.js"
+      - "manifest.json"
+      - ".github/workflows/verifica.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Codul se încarcă
+        run: |
+          node --check app.js
+          node --check sw.js
+      - name: Datele și fișierele aplicației
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, sys
+
+          errors = []
+
+
+          def load(name):
+              try:
+                  return json.loads(pathlib.Path(name).read_text(encoding="utf-8"))
+              except Exception as e:
+                  errors.append(f"{name}: {e}")
+                  return None
+
+
+          def positive(x):
+              return isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+
+
+          data = load("date.json")
+          manifest = load("manifest.json")
+
+          for name in ("index.html", "app.js", "sw.js"):
+              if not pathlib.Path(name).is_file():
+                  errors.append(f"lipsește {name}")
+          if pathlib.Path("sw.js").is_file() and not re.search(r'CACHE_NAME = "[\w-]+-v\d+"', pathlib.Path("sw.js").read_text(encoding="utf-8")):
+              errors.append("sw.js: nu găsesc CACHE_NAME")
+          for icon in (manifest or {}).get("icons", []):
+              if not pathlib.Path(icon.get("src", "")).is_file():
+                  errors.append(f"manifest.json: lipsește {icon.get('src')}")
+
+          if data is not None:
+              if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(data.get("pricesDate", ""))):
+                  errors.append("date.json: lipsește pricesDate (AAAA-LL-ZZ)")
+              stores = {s.get("id") for s in data.get("stores", [])}
+              cuisines = {c.get("id") for c in data.get("cuisines", [])}
+              ingredients = {}
+              for i in data.get("ingredients", []):
+                  iid = i.get("id")
+                  if iid in ingredients:
+                      errors.append(f"ingredient dublat: {iid}")
+                  ingredients[iid] = i
+                  if i.get("unit") not in ("g", "ml", "buc"):
+                      errors.append(f"{iid}: unitate necunoscută {i.get('unit')}")
+                  if not positive(i.get("packSize")):
+                      errors.append(f"{iid}: gramaj greșit")
+                  prices = i.get("prices") or {}
+                  if not prices:
+                      errors.append(f"{iid}: fără prețuri")
+                  for store, price in prices.items():
+                      if store not in stores:
+                          errors.append(f"{iid}: magazin necunoscut {store}")
+                      elif not positive(price):
+                          errors.append(f"{iid}: preț greșit la {store}: {price}")
+              seen = set()
+              for r in data.get("recipes", []):
+                  rid = r.get("id")
+                  if rid in seen:
+                      errors.append(f"rețetă dublată: {rid}")
+                  seen.add(rid)
+                  if not r.get("name") or not r.get("steps") or not r.get("ingredients"):
+                      errors.append(f"{rid}: lipsesc numele, pașii sau ingredientele")
+                  if r.get("cuisine") not in cuisines:
+                      errors.append(f"{rid}: bucătărie necunoscută {r.get('cuisine')}")
+                  if r.get("mealType", "principal") not in ("mic_dejun", "principal"):
+                      errors.append(f"{rid}: tip de masă necunoscut {r.get('mealType')}")
+                  if r.get("tier") not in (None, "economic", "mediu", "complet"):
+                      errors.append(f"{rid}: nivel necunoscut {r.get('tier')}")
+                  if not positive(r.get("servings", 1)):
+                      errors.append(f"{rid}: porții greșite")
+                  for item in r.get("ingredients") or []:
+                      if item.get("id") not in ingredients:
+                          errors.append(f"{rid}: ingredient necunoscut {item.get('id')}")
+                      elif not positive(item.get("qty")):
+                          errors.append(f"{rid}: cantitate greșită la {item.get('id')}")
+                  for side in r.get("garnitura", []):
+                      if side not in ingredients:
+                          errors.append(f"{rid}: garnitură necunoscută {side}")
+
+          if errors:
+              for e in errors[:50]:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print(f"Totul e în regulă: {len(data['recipes'])} rețete, {len(data['ingredients'])} ingrediente.")
+          PY
