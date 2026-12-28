@@ -651,10 +651,58 @@
       margin: 10px 0 0;
     }
 
+    /* Filele „Cumpărături” / „Meniu”: rămân sus când derulezi */
+    .tabs {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .tabs [role="tab"] {
+      padding: 10px 8px;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+      background: none;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tabs [role="tab"][aria-selected="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+
     .days-wrap {
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+
+    /* Ziua de azi */
+    .day-block.today {
+      background: var(--accent-soft);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+
+    .today-badge {
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
     }
 
     .day-head {
@@ -1328,7 +1376,8 @@
       <div class="field">
         <label for="nutritionGoal">Obiectiv nutrițional</label>
         <select id="nutritionGoal">
-          <option value="proteine" selected>Mai multe proteine</option>
+          <option value="auto" selected>Automat (după buget)</option>
+          <option value="proteine">Mai multe proteine</option>
           <option value="fibre">Mai multe fibre</option>
           <option value="echilibrat">Echilibrat (proteine + fibre)</option>
         </select>

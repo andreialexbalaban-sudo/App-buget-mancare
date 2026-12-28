@@ -1,4 +1,5 @@
 {
+  "pricesDate": "2026-12-27",
   "stores": [
     { "id": "lidl", "name": "Lidl" },
     { "id": "kaufland", "name": "Kaufland" },
@@ -820,7 +821,7 @@
       "tier": "complet",
       "mealType": "principal",
       "proaspat": true,
-      "servings": 1,
+      "servings": 2,
       "timeMin": 20,
       "ingredients": [
         { "id": "somon", "qty": 250 },
@@ -9234,6 +9235,383 @@
         "Taie cartofii cuburi, ciupercile în sferturi și ceapa felii.",
         "Amestecă-le în tavă cu uleiul, usturoiul zdrobit, boiaua, cimbru, sare și piper.",
         "Coace la 200°C, 40–45 de minute, amestecând o dată, până cartofii sunt rumeni."
+      ]
+    },
+    {
+      "id": "oua_benedict",
+      "name": "Ouă Benedict cu șuncă și sos olandez",
+      "cuisine": "american",
+      "tier": "complet",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "chifle", "qty": 2 },
+        { "id": "sunca", "qty": 80 },
+        { "id": "oua", "qty": 6 },
+        { "id": "unt", "qty": 60 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "otet", "qty": 15 }
+      ],
+      "steps": [
+        "Separă gălbenușurile de la o treime din ouă pentru sos; restul ouălor rămân întregi, pentru poșat.",
+        "Sos olandez: bate gălbenușurile cu o lingură de apă într-un bol pus peste o cratiță cu apă fierbinte, până se îngroașă ușor. Toarnă untul topit în fir subțire, bătând continuu, apoi adaugă zeamă de lămâie și sare.",
+        "Poșează ouăle întregi în apă cu oțet, abia clocotită, 3–4 minute, și scoate-le pe un șervet.",
+        "Taie chiflele în două, rumenește-le și încălzește șunca în tigaie.",
+        "Pune pe fiecare jumătate de chiflă șuncă, un ou poșat și sos olandez. Servește imediat."
+      ]
+    },
+    {
+      "id": "jumari_somon_afumat",
+      "name": "Ouă jumări cremoase cu somon afumat pe pâine prăjită",
+      "cuisine": "rapid",
+      "tier": "complet",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        { "id": "oua", "qty": 4 },
+        { "id": "lapte", "qty": 100 },
+        { "id": "unt", "qty": 15 },
+        { "id": "somon_afumat", "qty": 100 },
+        { "id": "paine", "qty": 100 },
+        { "id": "ceapa_verde", "qty": 0.5 }
+      ],
+      "steps": [
+        "Bate ouăle cu laptele, puțină sare și piper.",
+        "Topește untul la foc mic, toarnă ouăle și amestecă încet 3–4 minute, până sunt cremoase. Ia-le de pe foc cât încă sunt moi.",
+        "Prăjește pâinea.",
+        "Pune ouăle pe pâine, cu somonul afumat și ceapa verde tocată deasupra."
+      ]
+    },
+    {
+      "id": "oua_cocotte_somon",
+      "name": "Ouă cocotte cu somon afumat și smântână (Franța)",
+      "cuisine": "francez",
+      "tier": "complet",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "oua", "qty": 4 },
+        { "id": "somon_afumat", "qty": 80 },
+        { "id": "smantana_gatit", "qty": 100 },
+        { "id": "unt", "qty": 10 },
+        { "id": "marar", "qty": 0.5 },
+        { "id": "paine", "qty": 80 }
+      ],
+      "steps": [
+        "Încinge cuptorul la 180°C. Unge 4 boluri mici termorezistente cu unt.",
+        "Împarte în boluri somonul tăiat fâșii, mărarul tocat și smântâna, apoi sparge câte un ou în fiecare.",
+        "Pune bolurile într-o tavă cu apă fierbinte până la jumătatea lor și coace 10–12 minute, până albușul e închegat și gălbenușul încă moale.",
+        "Sărează, piperează și servește cu pâine prăjită."
+      ]
+    },
+    {
+      "id": "mic_dejun_american",
+      "name": "Mic dejun cu bacon, ouă ochiuri, ciuperci și roșii",
+      "cuisine": "american",
+      "tier": "complet",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "bacon", "qty": 80 },
+        { "id": "oua", "qty": 4 },
+        { "id": "ciuperci", "qty": 200 },
+        { "id": "rosii", "qty": 200 },
+        { "id": "paine", "qty": 80 },
+        { "id": "unt", "qty": 10 }
+      ],
+      "steps": [
+        "Rumenește baconul într-o tigaie mare, 5–6 minute, și pune-l deoparte.",
+        "În grăsimea rămasă, călește ciupercile feliate 5 minute, apoi adaugă roșiile tăiate în jumătăți și mai gătește 3 minute.",
+        "Fă ouăle ochiuri în unt, la foc mic, 3–4 minute.",
+        "Servește totul cu pâine prăjită."
+      ]
+    },
+    {
+      "id": "french_toast_fructe",
+      "name": "French toast cu iaurt, fructe de pădure și nuci",
+      "cuisine": "american",
+      "tier": "complet",
+      "mealType": "mic_dejun",
+      "servings": 2,
+      "timeMin": 20,
+      "ingredients": [
+        { "id": "paine", "qty": 160 },
+        { "id": "oua", "qty": 2 },
+        { "id": "lapte", "qty": 120 },
+        { "id": "scortisoara", "qty": 1 },
+        { "id": "unt", "qty": 20 },
+        { "id": "fructe_padure", "qty": 150 },
+        { "id": "iaurt_grecesc", "qty": 150 },
+        { "id": "nuci", "qty": 20 },
+        { "id": "miere", "qty": 20 }
+      ],
+      "steps": [
+        "Bate ouăle cu laptele și scorțișoara într-o farfurie adâncă.",
+        "Înmoaie feliile de pâine 20–30 de secunde pe fiecare parte.",
+        "Prăjește-le în unt, la foc mediu, 2–3 minute pe parte, până se rumenesc.",
+        "Încălzește fructele de pădure într-o crăticioară 3–4 minute.",
+        "Pune pe pâine iaurtul, fructele calde, nucile rupte și mierea."
+      ]
+    },
+    {
+      "id": "penne_somon_afumat",
+      "name": "Penne al salmone: penne cu somon afumat și smântână",
+      "cuisine": "italian",
+      "tier": "complet",
+      "mealType": "principal",
+      "proaspat": true,
+      "servings": 2,
+      "timeMin": 25,
+      "ingredients": [
+        { "id": "paste", "qty": 180 },
+        { "id": "somon_afumat", "qty": 125 },
+        { "id": "smantana_gatit", "qty": 150 },
+        { "id": "ceapa", "qty": 50 },
+        { "id": "ulei_masline", "qty": 10 },
+        { "id": "patrunjel", "qty": 0.5 }
+      ],
+      "steps": [
+        "Fierbe pastele în apă cu sare cu un minut mai puțin decât scrie pe pachet și păstrează un polonic din apa lor.",
+        "Călește ceapa tocată mărunt în ulei de măsline, la foc mic, 5 minute.",
+        "Adaugă somonul tăiat fâșii, gătește un minut, apoi toarnă smântâna și încălzește 2 minute.",
+        "Amestecă pastele cu sosul și puțină apă de la fiert, presară pătrunjel și piper."
+      ]
+    },
+    {
+      "id": "chicken_parmigiana",
+      "name": "Chicken parmigiana: șnițel de pui cu sos de roșii și mozzarella",
+      "cuisine": "american",
+      "tier": "complet",
+      "mealType": "principal",
+      "garnitura": ["paste", "cartofi", "paine"],
+      "servings": 2,
+      "timeMin": 50,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 300 },
+        { "id": "faina", "qty": 20 },
+        { "id": "oua", "qty": 1 },
+        { "id": "pesmet", "qty": 40 },
+        { "id": "parmezan", "qty": 25 },
+        { "id": "ulei_fs", "qty": 30 },
+        { "id": "ceapa", "qty": 40 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "rosii_pasate", "qty": 150 },
+        { "id": "busuioc_uscat", "qty": 1 },
+        { "id": "mozzarella", "qty": 60 }
+      ],
+      "steps": [
+        "Taie fiecare piept pe lat, în câte 2 felii, și sărează-le.",
+        "Treci carnea prin făină, apoi prin ou bătut și la final prin pesmet amestecat cu jumătate din parmezan.",
+        "Sos: călește ceapa și usturoiul tocate într-o lingură de ulei, adaugă roșiile pasate și busuiocul și fierbe 10 minute.",
+        "Prăjește șnițelele în restul uleiului, 2 minute pe fiecare parte, și așază-le într-o tavă.",
+        "Pune peste ele sos, mozzarella și restul de parmezan și coace la 200°C, 12–15 minute, până brânza se topește și puiul e gătit (74°C)."
+      ]
+    },
+    {
+      "id": "stroganoff_vita",
+      "name": "Stroganoff de vită cu ciuperci",
+      "cuisine": "american",
+      "tier": "complet",
+      "mealType": "principal",
+      "garnitura": ["paste", "cartofi", "orez"],
+      "servings": 2,
+      "timeMin": 150,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 360 },
+        { "id": "ciuperci", "qty": 200 },
+        { "id": "ceapa", "qty": 80 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "unt", "qty": 20 },
+        { "id": "faina", "qty": 20 },
+        { "id": "mustar", "qty": 20 },
+        { "id": "smantana_20", "qty": 100 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Taie carnea cuburi, sărează-o și rumenește-o în ulei, în 2 tranșe. Pune-o deoparte.",
+        "În aceeași oală, călește ceapa și usturoiul în jumătate din unt, 3 minute, apoi adaugă făina și muștarul.",
+        "Toarnă treptat 400 ml apă, amestecând, pune carnea la loc și fierbe acoperit, la foc mic, 1 oră și 30 de minute până la 2 ore, până e fragedă.",
+        "Rumenește ciupercile felii în restul de unt și adaugă-le în oală.",
+        "Stinge focul, amestecă smântâna cu puțin sos, pune-o în oală și condimentează cu sare și piper."
+      ]
+    },
+    {
+      "id": "vita_broccoli_soia",
+      "name": "Beef and broccoli: vită cu broccoli în sos de soia",
+      "cuisine": "asiatic",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 300 },
+        { "id": "broccoli", "qty": 300 },
+        { "id": "sos_soia", "qty": 40 },
+        { "id": "faina", "qty": 5 },
+        { "id": "zahar", "qty": 8 },
+        { "id": "ghimbir", "qty": 10 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "ceapa_verde", "qty": 0.5 },
+        { "id": "ulei_susan", "qty": 5 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "orez", "qty": 130 }
+      ],
+      "steps": [
+        "Taie vita foarte subțire, de-a latul fibrelor (e mai ușor dacă o ții 20 de minute la congelator).",
+        "Amestecă carnea cu o lingură de sos de soia și făina și las-o 30 de minute.",
+        "Fierbe orezul cu apă dublă și un praf de sare, acoperit, 12–15 minute.",
+        "Amestecă restul de sos de soia cu zahărul, uleiul de susan și 3 linguri de apă.",
+        "Gătește broccoli buchețele într-o tigaie încinsă, cu puțin ulei și un strop de apă, acoperit, 2–3 minute, și scoate-l.",
+        "Rumenește carnea în 2 tranșe, câte 1–2 minute, în restul de ulei.",
+        "Adaugă ghimbirul, usturoiul și ceapa verde, apoi broccoli și sosul; amestecă 1 minut și servește cu orez."
+      ]
+    },
+    {
+      "id": "hunkar_begendi",
+      "name": "Hünkar beğendi: tocană de vită pe piure de vinete (Turcia)",
+      "cuisine": "turcesc",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 110,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 350 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "rosii", "qty": 150 },
+        { "id": "pasta_tomate", "qty": 20 },
+        { "id": "oregano", "qty": 1 },
+        { "id": "vinete", "qty": 600 },
+        { "id": "unt", "qty": 30 },
+        { "id": "faina", "qty": 25 },
+        { "id": "lapte", "qty": 200 },
+        { "id": "cascaval", "qty": 40 },
+        { "id": "ulei_fs", "qty": 10 }
+      ],
+      "steps": [
+        "Rumenește carnea cuburi în ulei, apoi adaugă ceapa și usturoiul tocate și călește 5 minute.",
+        "Pune roșiile cuburi, pasta de roșii, oregano, sare, piper și 200 ml apă. Fierbe acoperit, la foc mic, 1 oră și 30 de minute, până carnea e fragedă.",
+        "Înțeapă vinetele, coace-le la 220°C, 35–40 de minute, apoi curăță-le și toacă miezul.",
+        "Topește untul, adaugă făina și amestecă 2 minute, apoi toarnă laptele treptat, până se leagă un sos gros.",
+        "Amestecă vinetele și cașcavalul ras în sos și condimentează.",
+        "Pune în farfurie piureul de vinete și deasupra tocana."
+      ]
+    },
+    {
+      "id": "kafta_tahini_cartofi",
+      "name": "Kafta cu cartofi în sos de tahini la cuptor (Liban)",
+      "cuisine": "libanez",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 300 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "patrunjel", "qty": 1 },
+        { "id": "cartofi", "qty": 400 },
+        { "id": "tahini", "qty": 50 },
+        { "id": "iaurt_grecesc", "qty": 100 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "ulei_masline", "qty": 15 },
+        { "id": "chimion", "qty": 2 }
+      ],
+      "steps": [
+        "Încinge cuptorul la 200°C. Taie cartofii felii subțiri, amestecă-i cu uleiul și sare și coace-i 20 de minute.",
+        "Frământă carnea cu ceapa și pătrunjelul tocate foarte mărunt, chimion, sare și piper.",
+        "Formează 8 chifteluțe turtite și așază-le peste cartofi.",
+        "Amestecă tahini cu iaurtul, zeama de lămâie, usturoiul zdrobit și puțină apă, până e un sos curgător.",
+        "Coace 10 minute, toarnă sosul și mai coace 10–15 minute, până carnea e gătită (71°C)."
+      ]
+    },
+    {
+      "id": "pastrav_malai_mujdei",
+      "name": "Păstrăv în crustă de mălai cu mujdei",
+      "cuisine": "romanesc",
+      "tier": "complet",
+      "mealType": "principal",
+      "proaspat": true,
+      "garnitura": ["malai", "cartofi"],
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "pastrav", "qty": 600 },
+        { "id": "faina", "qty": 15 },
+        { "id": "malai", "qty": 30 },
+        { "id": "ulei_fs", "qty": 40 },
+        { "id": "usturoi", "qty": 15 },
+        { "id": "lamaie", "qty": 0.5 },
+        { "id": "patrunjel", "qty": 0.5 }
+      ],
+      "steps": [
+        "Spală păstrăvii, șterge-i bine și sărează-i pe dinăuntru și pe dinafară.",
+        "Trece-i prin făina amestecată cu mălaiul și scutură surplusul.",
+        "Prăjește-i în ulei încins, la foc mediu, 5–7 minute pe fiecare parte, până crusta e rumenă și carnea se desprinde de os (63°C).",
+        "Mujdei: pisează usturoiul cu sare, adaugă puțin ulei și 3 linguri de apă.",
+        "Servește peștele cu mujdei, lămâie și pătrunjel."
+      ]
+    },
+    {
+      "id": "tochitura_moldoveneasca",
+      "name": "Tochitură moldovenească cu mămăligă, telemea și ou",
+      "cuisine": "romanesc",
+      "tier": "complet",
+      "mealType": "principal",
+      "garnitura": ["malai"],
+      "servings": 2,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "muschi_porc", "qty": 300 },
+        { "id": "bacon", "qty": 75 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "usturoi", "qty": 8 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "pasta_tomate", "qty": 15 },
+        { "id": "ulei_fs", "qty": 10 },
+        { "id": "oua", "qty": 2 },
+        { "id": "telemea", "qty": 60 }
+      ],
+      "steps": [
+        "Taie carnea cuburi și baconul fâșii.",
+        "Rumenește baconul în ulei, apoi adaugă carnea și prăjește-o până prinde culoare.",
+        "Pune ceapa tocată și călește 5 minute, apoi boiaua, pasta de roșii, un pahar de apă, sare și piper.",
+        "Fierbe acoperit, la foc mic, 30–35 de minute, adăugând puțină apă dacă se prinde. La final pune usturoiul zdrobit.",
+        "Fă ouăle ochiuri și servește tochitura cu ou și telemea rasă."
+      ]
+    },
+    {
+      "id": "orez_prajit_creveti",
+      "name": "Orez prăjit cu creveți și bacon",
+      "cuisine": "asiatic",
+      "tier": "complet",
+      "mealType": "principal",
+      "servings": 2,
+      "timeMin": 30,
+      "ingredients": [
+        { "id": "orez", "qty": 130 },
+        { "id": "creveti", "qty": 150 },
+        { "id": "bacon", "qty": 60 },
+        { "id": "oua", "qty": 2 },
+        { "id": "ceapa", "qty": 60 },
+        { "id": "usturoi", "qty": 6 },
+        { "id": "ghimbir", "qty": 6 },
+        { "id": "sos_soia", "qty": 25 },
+        { "id": "ulei_susan", "qty": 5 },
+        { "id": "ulei_fs", "qty": 20 },
+        { "id": "ceapa_verde", "qty": 0.5 }
+      ],
+      "steps": [
+        "Fierbe orezul din timp și lasă-l să se răcească bine (ideal, de cu seară în frigider).",
+        "Bate ouăle și fă-le jumări într-o lingură de ulei; scoate-le din tigaie.",
+        "La foc mare, rumenește baconul, apoi scurge grăsimea în plus.",
+        "Adaugă restul de ulei, usturoiul, ghimbirul și ceapa și călește până se rumenesc.",
+        "Pune creveții dezghețați și amestecă 2 minute, apoi orezul, sosul de soia, uleiul de susan, jumările și ceapa verde.",
+        "Prăjește totul 2–3 minute, până orezul e fierbinte."
       ]
     }
   ]

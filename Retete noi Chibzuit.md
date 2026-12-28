@@ -59,3 +59,26 @@ Aplicația nu are categorii separate pentru prânz și cină: ambele aleg din ac
 
 Neconfirmate la sursă, deci **neadăugate** în aplicație: ciorbă de ciuperci cu legume, supă cremă de dovlecel, tocăniță de ardei copți, pad thai vegan cu tofu.
 
+## Confort (14 rețete)
+
+Cantitățile sunt ajustate de noi la 2 porții. Unde am înlocuit ceva din sursă, scrie în paranteză.
+
+Mic dejun:
+
+1. Ouă Benedict cu șuncă și sos olandez: [Waitrose](https://www.waitrose.com/ecom/recipe/the-best-eggs-benedict)
+2. Ouă jumări cremoase cu somon afumat: [GoodTo](https://www.goodto.com/recipes/scrambled-eggs-with-smoked-salmon)
+3. Ouă cocotte cu somon afumat și smântână: [Jardiner Malin](https://www.jardiner-malin.fr/recettes/oeuf-cocotte-au-saumon.html)
+4. Mic dejun cu bacon, ouă, ciuperci și roșii: [Food.com](https://www.food.com/recipe/bacon-and-eggs-with-tomatoes-and-mushrooms-484030)
+5. French toast cu iaurt, fructe de pădure și nuci: [RecipeTin Eats](https://www.recipetineats.com/french-toast/) (iaurtul și nucile sunt adaosul nostru)
+
+Prânz și cină:
+
+1. Penne al salmone: [GialloZafferano](https://blog.giallozafferano.it/clapfood/ricetta-penne-salmone-affumicato-cremose/)
+2. Chicken parmigiana: [RecipeTin Eats](https://www.recipetineats.com/chicken-parmigiana/)
+3. Stroganoff de vită: [RecipeTin Eats](https://www.recipetineats.com/slow-cooker-beef-stroganoff/) (varianta la aragaz)
+4. Beef and broccoli: [Once Upon a Chef](https://www.onceuponachef.com/recipes/beef-and-broccoli.html) (vită de tocană tăiată subțire, fără sos de stridii)
+5. Hünkar beğendi: [Give Recipe](https://www.giverecipe.com/wprm_print/hunkar-begendi) (cu vită în loc de miel, plus cașcaval)
+6. Kafta cu cartofi în sos de tahini: [Foodtasia](https://www.foodtasia.com/middle-eastern-kufta-baked-with-potatoes-and-tahini-sauce)
+7. Păstrăv în crustă de mălai cu mujdei: [EVZ](https://evz.ro/reteta-cu-pastrav-prajit-in-crusta-de-malai-pe-care-nu-trebuie-s-o-ratezi-cum-obtii-crusta-rumena-si-crocanta-fara-sa-usuci-carnea.html)
+8. Tochitură moldovenească: [Jurnalul](https://jurnalul.ro/timp-liber/culinar/tochitura-moldoveneasca-preparat-traditional-romanesc-celebru-967985.html) (bacon în loc de cârnați afumați)
+9. Orez prăjit cu creveți: [RecipeTin Eats](https://www.recipetineats.com/chinese-fried-rice-with-shrimp-prawns/) (sos de soia în loc de sos de stridii)

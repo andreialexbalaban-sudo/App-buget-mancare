@@ -25,7 +25,7 @@ const MODE_META = {
   economic: {
     label: "Economie maximă · limită nutrienți",
     cls: "mode-economic",
-    desc: "Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, paste, fasole, linte, varză, mălai, ouă) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite; sursele mai scumpe (pește, vită, brânzeturi maturate) sunt substituite."
+    desc: "Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, paste, fasole, linte, varză, mălai, ouă) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite; sursele mai scumpe (pește, vită, brânzeturi maturate) sunt evitate."
   },
   mediu: {
     label: "Buget mediu · echilibrat",
@@ -33,10 +33,20 @@ const MODE_META = {
     desc: "Combină surse accesibile de proteine (pui, ouă, leguminoase) cu cereale și legume, menținând varietate bună la un cost controlat."
   },
   complet: {
-    label: "Buget confort · nutrienți completi",
+    label: "Buget confort · nutrienți compleți",
     cls: "mode-complet",
     desc: "Bugetul permite ingrediente variate și surse mai complete de nutrienți (pește, vită, mozzarella, parmezan, avocado), cu repetare minimă între zile."
   }
+};
+
+// Sub atât pe porție bugetul e mic: „automat” alege economie (și obiectivul „Mai multe proteine”)
+const CHEAP_PORTION = 7.5;
+
+// „Automat” poate urca la rețete mai bogate ca să nu rămână banii nefolosiți; la buget mic nu spunem „mediu”
+const LOW_SPEND_META = {
+  label: "Buget mic · meniu mai variat",
+  cls: "mode-economic",
+  desc: "Cele mai ieftine rețete nu l-ar folosi tot, așa că am ales și feluri mai hrănitoare, cu mai puține repetări."
 };
 
 const NUTRITION_LABELS = {
@@ -386,18 +396,22 @@ function formatDate(iso) {
     : d.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function storeLastUpdate(storeId) {
-  let latest = "";
-  for (const ing of appData.ingredients) {
-    const at = getOverride(storeId, ing.id)?.at || "";
-    if (at > latest) latest = at;
-  }
-  return latest;
+// Data la care au fost luate prețurile din date.json (se schimbă la actualizarea lunară)
+function basePricesText() {
+  const date = formatDate(appData.pricesDate);
+  return date ? `Prețuri de bază din ${date}` : "";
 }
 
-function storeUpdatedHtml(storeId) {
-  const date = formatDate(storeLastUpdate(storeId));
-  return date ? `<span class="store-updated">Prețuri actualizate ultima dată: ${date}</span>` : "";
+function basePricesHtml() {
+  const text = basePricesText();
+  return text ? `<span class="store-updated">${text}</span>` : "";
+}
+
+// Un preț editat de peste două luni trebuie verificat din nou
+function isOldPrice(at) {
+  const limit = new Date();
+  limit.setMonth(limit.getMonth() - 2);
+  return Boolean(at) && new Date(at) < limit;
 }
 
 function updatedPriceHtml(storeId, ingId) {
@@ -408,8 +422,10 @@ function updatedPriceHtml(storeId, ingId) {
   const otherSize = o.bulk || (o.size != null && o.size !== ing.packSize);
   const initialSize = otherSize ? ` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
   const initial = o.base === null ? "" : ` (inițial ${formatLei(o.base)}${initialSize})`;
+  const old = !mine && isOldPrice(o.at);
   const label = mine ? "Propunerea ta · așteaptă aprobare" : `Preț actualizat ${formatDate(o.at)}`;
-  return `<div class="updated-note${mine ? " pending" : ""}">${label}${initial}</div>`;
+  const warning = old ? " · are peste 2 luni, verifică la raft" : "";
+  return `<div class="updated-note${mine || old ? " pending" : ""}">${label}${initial}${warning}</div>`;
 }
 
 // Întoarce true dacă trebuie reafișată lista
@@ -466,13 +482,14 @@ function redraw() {
   if (!lastResult) return;
   const box = document.getElementById("results");
   const closedCats = new Set([...box.querySelectorAll("details.shop-cat:not([open])")].map((d) => d.dataset.key));
-  const openRecipes = new Set([...box.querySelectorAll("details.recipe-card[open]")].map((d) => d.dataset.key));
+  // cardurile deja afișate își păstrează starea; cele noi apar cu starea implicită (azi: deschise)
+  const recipeOpen = new Map([...box.querySelectorAll("details.recipe-card")].map((d) => [d.dataset.key, d.open]));
   const stockOpen = Boolean(box.querySelector("details.stock-box[open]"));
   renderResults(lastResult);
   const stockBox = box.querySelector("details.stock-box");
   if (stockBox) stockBox.open = stockOpen;
   box.querySelectorAll("details.shop-cat").forEach((d) => (d.open = !closedCats.has(d.dataset.key)));
-  box.querySelectorAll("details.recipe-card").forEach((d) => (d.open = openRecipes.has(d.dataset.key)));
+  box.querySelectorAll("details.recipe-card").forEach((d) => (d.open = recipeOpen.get(d.dataset.key) ?? d.open));
 }
 
 // Totalurile numără doar ce ai de cumpărat (fără ce ai deja în casă)
@@ -1235,7 +1252,7 @@ function showOtherMenu(previous) {
     days: previous.days,
     mealsPerDay: previous.mealsPerDay,
     budgetMode: previous.budgetMode,
-    nutritionGoal: previous.nutritionGoal,
+    nutritionGoal: previous.goalChoice || previous.nutritionGoal,
     batch: previous.batch ? "2" : "1"
   };
   if (previous.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
@@ -1249,7 +1266,7 @@ function showOtherMenu(previous) {
     ? `Meniu nou: ${countWord(fresh, "rețetă", "rețete")} din ${ids.length} ${fresh === 1 ? "e alta" : "sunt altele"} decât înainte.`
     : "Nu există alt meniu la fel de bun cu aceste setări. Mărește bugetul sau bifează mai multe bucătării.";
   renderResults(next);
-  document.getElementById("planCard")?.scrollIntoView({ block: "start" });
+  scrollUnderTabs(document.getElementById("panelMenu"), true);
 }
 
 // Planul rămâne cel salvat până apeși „Calculează planul” sau „Alt meniu”; la redeschidere se actualizează doar prețurile
@@ -1964,7 +1981,12 @@ function hideError() {
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const prefs = JSON.parse(raw);
+      // „Mai multe proteine” era implicit până acum: trece o singură dată pe „Automat”
+      if (!prefs.goalV && prefs.nutritionGoal === "proteine") prefs.nutritionGoal = "auto";
+      return prefs;
+    }
 
     const v3Raw = localStorage.getItem(V3_PREFS_KEY);
     if (v3Raw) {
@@ -1976,7 +1998,7 @@ function loadPrefs() {
         days: v3.days ?? 3,
         mealsPerDay: v3.mealsPerDay ?? 2,
         budgetMode: v3.priority === "pret" ? "economic" : "auto",
-        nutritionGoal: validGoals.includes(v3.priority) ? v3.priority : "proteine",
+        nutritionGoal: validGoals.includes(v3.priority) ? v3.priority : "auto",
         storeIds: v3.storeIds ?? ["lidl"],
         exclusions: v3.exclusions ?? "",
         cuisines: v3.cuisines ?? null
@@ -1993,7 +2015,7 @@ function loadPrefs() {
         days: 3,
         mealsPerDay: 2,
         budgetMode: "auto",
-        nutritionGoal: validGoals.includes(v2.priority) ? v2.priority : "proteine",
+        nutritionGoal: validGoals.includes(v2.priority) ? v2.priority : "auto",
         storeIds: v2.storeIds ?? ["lidl"],
         exclusions: v2.exclusions ?? "",
         cuisines: v2.cuisines ?? null
@@ -2009,7 +2031,7 @@ function loadPrefs() {
         days: 3,
         mealsPerDay: 2,
         budgetMode: "auto",
-        nutritionGoal: "proteine",
+        nutritionGoal: "auto",
         storeIds: old.storeId ? [old.storeId] : ["lidl"],
         exclusions: old.exclusions ?? "",
         cuisines: null
@@ -3178,7 +3200,7 @@ function buildSpendingPlan({ budget, people, targetMeals, mealsPerDay, storeIds,
 }
 
 function estimateMaxEconomicDays({ budget, people, mealsPerDay, storeIds, candidates, batch }) {
-  const maxDaysCap = 21;
+  const maxDaysCap = 31; // cel mai lung plan e de 30 de zile
   const maxMeals = maxDaysCap * mealsPerDay;
   const ecoRun = buildPlanSlots({
     budget,
@@ -3437,9 +3459,9 @@ function runPlanner(prefs, avoid) {
   const budgetMode = ["auto", "economic", "mediu", "complet"].includes(prefs.budgetMode)
     ? prefs.budgetMode
     : "auto";
-  const nutritionGoal = ["proteine", "fibre", "echilibrat"].includes(prefs.nutritionGoal)
+  const goalChoice = ["auto", "proteine", "fibre", "echilibrat"].includes(prefs.nutritionGoal)
     ? prefs.nutritionGoal
-    : "proteine";
+    : "auto";
 
   if (!Number.isFinite(budget) || budget <= 0) {
     return { error: "Introdu un buget valid în lei (mai mare decât 0)." };
@@ -3460,6 +3482,9 @@ function runPlanner(prefs, avoid) {
     return { error: "Bifează cel puțin un tip de bucătărie." };
   }
 
+  // „Automat”: la buget mic mai multe proteine, altfel „Echilibrat” (mult mai multe fibre, proteine destule)
+  const budgetPerPortion = budget / (people * days * mealsPerDay);
+  const nutritionGoal = goalChoice !== "auto" ? goalChoice : budgetPerPortion < CHEAP_PORTION ? "proteine" : "echilibrat";
   const candidates = buildCandidates(prefs, nutritionGoal, people);
 
   if (!candidates.length) {
@@ -3475,9 +3500,8 @@ function runPlanner(prefs, avoid) {
 
   const targetMeals = days * mealsPerDay;
   const budgetPerPersonDay = budget / (people * days);
-  const budgetPerPortion = budget / (people * targetMeals);
 
-  const autoMode = budgetPerPortion < 7.5 ? "economic" : budgetPerPortion >= 14 ? "complet" : "mediu";
+  const autoMode = budgetPerPortion < CHEAP_PORTION ? "economic" : budgetPerPortion >= 14 ? "complet" : "mediu";
   let mode = budgetMode === "auto" ? autoMode : budgetMode;
 
   const batch = prefs.batch !== "1"; // implicit: o gătire pentru 2 mese
@@ -3584,6 +3608,7 @@ function runPlanner(prefs, avoid) {
     mode,
     budgetMode,
     nutritionGoal,
+    goalChoice,
     batch,
     maxEco,
     multiStoreSelected: prefs.storeIds.length > 1,
@@ -3813,6 +3838,65 @@ function formatCoverageShort(days, extraMeals) {
   return [countWord(days, "zi", "zile"), meals].filter(Boolean).join(" + ");
 }
 
+/* ----- Datele zilelor: „Ziua 1” e ziua în care ai făcut planul sau, dacă ai apăsat după, „Am făcut cumpărăturile” ----- */
+
+function dayDate(result, day) {
+  const start = result.shopped?.at ?? result.at;
+  if (!start) return null; // planurile salvate mai demult nu au dată: rămân „Ziua 1”
+  const date = new Date(start);
+  date.setHours(12, 0, 0, 0); // la prânz, ca schimbarea orei să nu mute ziua
+  date.setDate(date.getDate() + day - 1);
+  return date;
+}
+
+// „Luni, 29 dec.”
+function dayName(result, day) {
+  const date = dayDate(result, day);
+  if (!date) return `Ziua ${day}`;
+  const text = date.toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "short" });
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+const isToday = (date) => Boolean(date) && date.toDateString() === new Date().toDateString();
+
+/* ----- Filele „Cumpărături” și „Meniu” ----- */
+
+let activeTab = "shop";
+let shownDay = ""; // ziua pentru care e pus „Azi”
+
+const TAB_IDS = { shop: ["tabShop", "panelShop"], menu: ["tabMenu", "panelMenu"] };
+
+function tabButtonHtml(name, label) {
+  const [tabId, panelId] = TAB_IDS[name];
+  return `<button type="button" role="tab" id="${tabId}" aria-controls="${panelId}" aria-selected="${activeTab === name}">${label}</button>`;
+}
+
+function showTab(name) {
+  activeTab = name;
+  for (const [key, [tabId, panelId]] of Object.entries(TAB_IDS)) {
+    document.getElementById(tabId)?.setAttribute("aria-selected", String(key === name));
+    const panel = document.getElementById(panelId);
+    if (panel) panel.hidden = key !== name;
+  }
+  // în „Meniu” mergi direct la ziua de azi (dacă nu e prima); altfel, la începutul filei dacă ai trecut de el
+  const today = name === "menu" ? document.querySelector("#results .day-block.today:not(:first-child)") : null;
+  scrollUnderTabs(today || document.getElementById(TAB_IDS[name][1]), Boolean(today));
+}
+
+function scrollUnderTabs(element, always) {
+  const tabs = document.querySelector("#results .tabs");
+  if (!tabs || !element) return;
+  const gap = element.getBoundingClientRect().top - tabs.offsetHeight - 8;
+  if (always || gap < 0) window.scrollBy(0, gap);
+}
+
+function wireTabs() {
+  document.getElementById("results").addEventListener("click", (e) => {
+    const tab = e.target.closest("[role=tab]");
+    if (tab) showTab(tab.id === TAB_IDS.menu[0] ? "menu" : "shop");
+  });
+}
+
 // „gătit aseară” / „gătit ieri” pentru a doua porție
 function leftoverText(result, slot) {
   const [cook] = cookingOf(result, slot);
@@ -3950,27 +4034,29 @@ function renderResults(result) {
     return;
   }
 
-  const meta = MODE_META[result.mode];
+  const lowSpend = result.budgetMode === "auto" && result.mode === "mediu" &&
+    result.budget / (result.people * result.targetMeals) < CHEAP_PORTION;
+  const meta = lowSpend ? LOW_SPEND_META : MODE_META[result.mode];
   const modeOrigin = result.budgetMode === "auto" ? "ales automat" : "ales manual";
-  const goalLabel = NUTRITION_LABELS[result.nutritionGoal] || result.nutritionGoal;
+  const goalLabel = (NUTRITION_LABELS[result.nutritionGoal] || result.nutritionGoal) +
+    (result.goalChoice === "auto" ? " · ales automat" : "");
   const persLabel = result.people === 1 ? "1 pers." : `${result.people} pers.`;
   const isShort = result.coveredMeals < result.targetMeals;
-  const maxEcoText = result.maxEco.capped
-    ? "21+ zile"
-    : formatCoverageShort(result.maxEco.days, result.maxEco.extraMeals);
+  const maxEcoText = !result.maxEco.capped
+    ? formatCoverageShort(result.maxEco.days, result.maxEco.extraMeals)
+    : result.maxEco.days > 30 ? "peste 30 de zile" : `${result.maxEco.days}+ zile`; // planurile vechi se opreau la 21
 
   const linesForCopy = [
     `Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
     `Mod buget: ${meta.label} (${modeOrigin})`,
     `Obiectiv: ${goalLabel}`,
-    `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`
+    `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`,
+    ...(basePricesText() ? [basePricesText()] : [])
   ];
   dropOldOwn();
   const toBuy = groupsToBuy(result);
   for (const g of toBuy) {
     linesForCopy.push("", `🛒 ${g.storeName} (${formatLei(g.subtotal)})`);
-    const updatedOn = formatDate(storeLastUpdate(g.storeId));
-    if (updatedOn) linesForCopy.push(`  Prețuri actualizate ultima dată: ${updatedOn}`);
     for (const c of g.categories) {
       linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
       for (const i of c.items) {
@@ -4006,7 +4092,7 @@ function renderResults(result) {
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
     const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}${s.leftover ? ` (${leftoverText(result, s)})` : ""}`).join(" | ");
-    linesForCopy.push(`- Ziua ${d.day}: ${dayStr}`);
+    linesForCopy.push(`- ${dayName(result, d.day)}: ${dayStr}`);
   }
   lastShoppingText = linesForCopy.join("\n");
 
@@ -4026,7 +4112,7 @@ function renderResults(result) {
         <div class="store-group-head">
           <div class="store-name-wrap">
             ${getStoreLogo(g.storeId)}
-            <span>${escapeHtml(g.storeName)}${storeUpdatedHtml(g.storeId)}</span>
+            <span>${escapeHtml(g.storeName)}${basePricesHtml()}</span>
           </div>
           <span class="store-subtotal">${formatLei(g.subtotal)}</span>
         </div>
@@ -4055,10 +4141,11 @@ function renderResults(result) {
     .join("");
 
   const scheduleHtml = result.daySchedule
-    .map(
-      (d) => `
-      <div class="day-block">
-        <div class="day-head">Ziua ${d.day}</div>
+    .map((d) => {
+      const today = isToday(dayDate(result, d.day));
+      return `
+      <div class="day-block${today ? " today" : ""}">
+        <div class="day-head">${dayName(result, d.day)}${today ? ` <span class="today-badge">Azi</span>` : ""}</div>
         <div class="recipes-wrap">
           ${d.slots
             .map((slot, slotIndex) => {
@@ -4086,8 +4173,9 @@ function renderResults(result) {
                 .filter(Boolean)
                 .join(", ");
               const stepsHtml = r.steps.map((st) => `<li>${escapeHtml(scaleStep(st, scale))}</li>`).join("");
+              const cookedOn = dayDate(result, d.day) ? dayName(result, cooking[0].day).toLowerCase() : `în Ziua ${cooking[0].day}`;
               const body = slot.leftover
-                ? `<p>A doua porție din ce ai gătit în Ziua ${cooking[0].day} (${escapeHtml(cooking[0].slotLabel.toLowerCase())}). O scoți din frigider și o încălzești, dacă se mănâncă caldă.</p>`
+                ? `<p>A doua porție din ce ai gătit ${cookedOn} (${escapeHtml(cooking[0].slotLabel.toLowerCase())}). O scoți din frigider și o încălzești, dacă se mănâncă caldă.</p>`
                 : `<p><strong>Ingrediente (${persLabel}${double ? ` × ${meals} mese` : ""}):</strong> ${ingList}</p>
                   ${double ? `<p class="muted">Porția pentru ${cooking[1].slotLabel === "Prânz" ? "mâine la prânz" : "mâine"} pune-o la frigider în cel mult 2 ore.</p>` : ""}
                   ${swapsNoteHtml(r, rules)}
@@ -4105,7 +4193,7 @@ function renderResults(result) {
 
               return `
               <div class="recipe-slot">
-              <details class="recipe-card" data-key="${key}">
+              <details class="recipe-card" data-key="${key}"${today ? " open" : ""}>
                 <summary>
                   <div class="slot-label">${escapeHtml(slot.slotLabel)}${pill ? ` · <span class="repeat-pill">${pill}</span>` : ""}</div>
                   <div class="recipe-head">
@@ -4129,8 +4217,8 @@ function renderResults(result) {
             })
             .join("")}
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
 
   const tooSmall = tooSmallText(result);
@@ -4144,8 +4232,12 @@ function renderResults(result) {
       ? `<div class="shortfall-note">${result.swapped ? "Cu rețetele alese" : "Cu prețurile actualizate"}, lista depășește bugetul cu <strong>${formatLei(overBudget)}</strong>. Apasă „Calculează planul” pentru rețete care încap.</div>`
       : "";
 
+  const lowProtein = result.mealsPerDay >= 2 && result.avgProteinPerDay < 50;
+  const proteinWarnHtml = lowProtein
+    ? `<div class="shortfall-note">Proteinele sunt sub 50 g pe zi de persoană (reperul de pe etichete). Ajută un buget mai mare${result.nutritionGoal === "proteine" ? "" : " sau obiectivul „Mai multe proteine”"}.</div>`
+    : "";
   const nutriHint =
-    result.mealsPerDay >= 2 && (result.avgProteinPerDay < 45 || result.avgFiberPerDay < 18)
+    result.mealsPerDay >= 2 && result.avgFiberPerDay < 18
       ? "Aport estimat sub pragul optim — tipic pentru bugetele foarte strânse."
       : "Aport estimat pe mesele planificate.";
 
@@ -4167,9 +4259,10 @@ function renderResults(result) {
         <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
         <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
       </div>
-      <p class="mode-desc">${escapeHtml(rules.diets.size ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
+      <p class="mode-desc">${escapeHtml(rules.diets.size && !lowSpend ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
       ${shortfallHtml}
       ${overBudgetHtml}
+      ${proteinWarnHtml}
       <div class="mode-meta-row">
         <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
         <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
@@ -4202,7 +4295,12 @@ function renderResults(result) {
       ${oneStoreHtml(result)}
     </div>
 
-    <div class="card">
+    <div class="tabs" role="tablist" aria-label="Alege ce vezi">
+      ${tabButtonHtml("shop", "Cumpărături")}
+      ${tabButtonHtml("menu", "Meniu")}
+    </div>
+
+    <div class="card" id="panelShop" role="tabpanel" aria-labelledby="tabShop"${activeTab === "shop" ? "" : " hidden"}>
       <div class="card-header">
         <h2>Listă de cumpărături</h2>
         <div class="header-actions">
@@ -4235,6 +4333,7 @@ function renderResults(result) {
       }</p>
     </div>
 
+    <div id="panelMenu" role="tabpanel" aria-labelledby="tabMenu"${activeTab === "menu" ? "" : " hidden"}>
     <div class="card" id="planCard">
       <div class="card-header">
         <h2>Plan pe zile (${persLabel})</h2>
@@ -4243,7 +4342,9 @@ function renderResults(result) {
       ${menuNote ? `<p class="muted menu-note">${escapeHtml(menuNote)}</p>` : ""}
       <div class="days-wrap">${scheduleHtml}</div>
     </div>
+    </div>
   `;
+  shownDay = new Date().toDateString();
 
   document.getElementById("copyListBtn")?.addEventListener("click", copyShoppingList);
   document.getElementById("sendListBtn")?.addEventListener("click", shareList);
@@ -4366,7 +4467,7 @@ function populateForm(prefs) {
   document.getElementById("days").value = prefs?.days ?? 3;
   document.getElementById("mealsPerDay").value = String(prefs?.mealsPerDay ?? 2);
   document.getElementById("budgetMode").value = prefs?.budgetMode ?? "auto";
-  document.getElementById("nutritionGoal").value = prefs?.nutritionGoal ?? "proteine";
+  document.getElementById("nutritionGoal").value = prefs?.nutritionGoal ?? "auto";
   const batchSelect = document.getElementById("batch");
   if (batchSelect) batchSelect.value = prefs?.batch ?? "2";
   document.getElementById("exclusions").value = prefs?.exclusions ?? "";
@@ -4394,6 +4495,7 @@ function readFormPrefs() {
     mealsPerDay: document.getElementById("mealsPerDay").value,
     budgetMode: document.getElementById("budgetMode").value,
     nutritionGoal: document.getElementById("nutritionGoal").value,
+    goalV: 2, // de aici încolo „proteine” salvat înseamnă că l-ai ales
     batch: document.getElementById("batch")?.value ?? "2",
     storeIds,
     exclusions: document.getElementById("exclusions").value,
@@ -4605,6 +4707,7 @@ async function init() {
   wireShoppingMarks();
   wireRecipeSwap();
   wireBudgetInfo();
+  wireTabs();
 
   document.getElementById("plannerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -4623,6 +4726,7 @@ async function init() {
     budgetInfoOpen = false;
     askAboutPantry(Boolean(lastResult?.shopped));
     menuNote = "";
+    activeTab = "shop";
     renderResults(planWithMemory(prefs));
     refreshAdmin();
   });
@@ -4639,6 +4743,11 @@ async function init() {
   // Când revii în aplicație, preia prețurile schimbate între timp
   document.addEventListener("visibilitychange", async () => {
     if (document.visibilityState !== "visible") return;
+    if (lastResult && shownDay !== new Date().toDateString()) {
+      redraw();
+      // altă zi: deschise rămân doar rețetele de azi
+      document.querySelectorAll("#results details.recipe-card").forEach((d) => (d.open = Boolean(d.closest(".day-block.today"))));
+    }
     if (await syncSharedPrices()) refreshDisplayedPrices();
     refreshAdmin();
   });
