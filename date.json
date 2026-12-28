@@ -2689,7 +2689,7 @@
     {
       "id": "varza_cartofi_tigaie",
       "name": "Varză cu cartofi la tigaie",
-      "cuisine": "american",
+      "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
       "garnitura": ["paine"],
@@ -2731,7 +2731,7 @@
     {
       "id": "malai_fasole_ceapa",
       "name": "Mămăligă cu fasole și ceapă",
-      "cuisine": "mexican",
+      "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
       "servings": 2,
@@ -2751,7 +2751,7 @@
     {
       "id": "cartofi_ou_ceapa",
       "name": "Cartofi fierți cu ou și ceapă",
-      "cuisine": "grecesc",
+      "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
       "servings": 2,
@@ -2794,7 +2794,7 @@
     {
       "id": "orez_mazare_morcov",
       "name": "Orez cu mazăre și morcov",
-      "cuisine": "indian",
+      "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
       "servings": 2,
@@ -2815,7 +2815,7 @@
     {
       "id": "ovaz_sarat_ou_ceapa",
       "name": "Terci sărat de ovăz cu ou și ceapă",
-      "cuisine": "turcesc",
+      "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
       "servings": 2,
@@ -2898,7 +2898,7 @@
     {
       "id": "oua_mazare_ceapa",
       "name": "Ouă cu mazăre și ceapă",
-      "cuisine": "francez",
+      "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
       "servings": 2,
@@ -2919,7 +2919,7 @@
     {
       "id": "orez_varza_morcov",
       "name": "Orez cu varză și morcov",
-      "cuisine": "turcesc",
+      "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "principal",
       "servings": 2,
@@ -3268,7 +3268,7 @@
     {
       "id": "budinca_chia_iaurt_mere",
       "name": "Budincă de chia cu iaurt și mere",
-      "cuisine": "italian",
+      "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
       "garnitura": ["ovaz"],
@@ -4194,10 +4194,11 @@
         { "id": "ceapa", "qty": 60 },
         { "id": "ulei_fs", "qty": 15 },
         { "id": "usturoi", "qty": 5 },
-        { "id": "oua", "qty": 1 }
+        { "id": "oua", "qty": 1 },
+        { "id": "curry", "qty": 3 }
       ],
       "steps": [
-        "Călește ceapa, morcovul ras și usturoiul în ulei de floarea-soarelui, 3 minute.",
+        "Călește ceapa, morcovul ras, usturoiul și curry-ul în ulei de floarea-soarelui, 3 minute.",
         "Adaugă ovăzul, mazărea și 350 ml apă, fierbe 5 minute amestecând.",
         "Adaugă ouăle bătute și gătește 2 minute, amestecând."
       ]
@@ -4205,7 +4206,7 @@
     {
       "id": "chia_cocos_mere",
       "name": "Budincă de chia cu lapte de cocos",
-      "cuisine": "indian",
+      "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
       "garnitura": ["ovaz"],
@@ -4410,7 +4411,7 @@
     {
       "id": "paste_rosii_mozzarella",
       "name": "Paste cu roșii și mozzarella",
-      "cuisine": "american",
+      "cuisine": "italian",
       "tier": "mediu",
       "mealType": "principal",
       "servings": 2,
@@ -4657,7 +4658,7 @@
     {
       "id": "oua_telemea_salata",
       "name": "Ouă cu telemea și salată",
-      "cuisine": "francez",
+      "cuisine": "romanesc",
       "tier": "economic",
       "mealType": "mic_dejun",
       "servings": 2,
@@ -4679,7 +4680,7 @@
     {
       "id": "paine_iaurt_fructe",
       "name": "Pâine cu iaurt și fructe de pădure",
-      "cuisine": "francez",
+      "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
       "servings": 2,
@@ -4838,7 +4839,7 @@
     {
       "id": "ovaz_mere_lapte_cocos",
       "name": "Ovăz cu mere și lapte de cocos",
-      "cuisine": "spaniol",
+      "cuisine": "rapid",
       "tier": "economic",
       "mealType": "mic_dejun",
       "servings": 2,
@@ -7993,7 +7994,7 @@
     {
       "id": "psari_plaki",
       "name": "Psari plaki: pește la cuptor cu roșii și măsline",
-      "cuisine": "mediteranean",
+      "cuisine": "grecesc",
       "tier": "mediu",
       "mealType": "principal",
       "garnitura": ["paine"],
@@ -8041,7 +8042,7 @@
     {
       "id": "egg_foo_young",
       "name": "Egg foo young: omletă chinezească cu legume și orez",
-      "cuisine": "rapid",
+      "cuisine": "asiatic",
       "tier": "economic",
       "mealType": "principal",
       "proaspat": true,
@@ -8916,7 +8917,7 @@
     {
       "id": "tocanita_hrisca_ciuperci",
       "name": "Tocăniță de hrișcă cu ciuperci și mazăre",
-      "cuisine": "rapid",
+      "cuisine": "romanesc",
       "tier": "mediu",
       "mealType": "principal",
       "servings": 2,
