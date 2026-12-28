@@ -994,6 +994,91 @@
 
     .pantry-box .shop-list { padding: 0; }
 
+    .stock-note {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    .from-stock-box {
+      margin: 0 0 12px;
+      padding: 10px 10px 2px;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      background: var(--accent-soft);
+      font-size: 14px;
+    }
+
+    .from-stock-box .shop-list { padding: 0; }
+
+    /* Un rând scurt de produs, ca lista de cumpărături să nu ajungă prea jos */
+    .from-stock-box .shop-item {
+      align-items: center;
+      padding: 5px 0;
+    }
+
+    .shopped-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      font-size: 15px;
+    }
+
+    .shopped-hint {
+      margin: 4px 0 0;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .shopped-note {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      font-size: 13px;
+    }
+
+    .stock-box {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .stock-box summary { cursor: pointer; }
+
+    .stock-box ul {
+      list-style: none;
+      margin: 0 0 8px;
+      padding: 0;
+    }
+
+    .stock-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stock-name {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stock-row input.stock-qty {
+      width: 78px;
+      padding: 6px 8px;
+      text-align: right;
+    }
+
+    .stock-unit {
+      width: 26px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     /* Ecranul de deschidere (logo animat, 1,5 s). Doar CSS: dispare și dacă app.js nu merge. */
     #splash {
       position: fixed;

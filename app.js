@@ -254,8 +254,11 @@ let adminRevealed = false; // butonul „Admin” a fost scos la vedere cu codul
 const CART_KEY = "cos_retete_bife_v1";
 const PANTRY_KEY = "cos_retete_in_casa_v1";
 const PLAN_KEY = "cos_retete_lista_v1";
+const STOCK_KEY = "cos_retete_camara_v1";
 let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
 let pantry = new Set(); // produse pe care le ai deja în casă
+let stock = {}; // cămara: { id produs: { qty, at } } = ce îți rămâne după cumpărături
+let planStock = {}; // { id: cantitate } pe care calculul coșului o scade din necesar
 let dataStamp = ""; // se schimbă când se schimbă date.json
 let lastSwapKey = ""; // ultima masă schimbată: acolo arătăm totalul nou
 let noAltKey = ""; // masa pentru care nu există altă rețetă
@@ -459,7 +462,10 @@ function redraw() {
   const box = document.getElementById("results");
   const closedCats = new Set([...box.querySelectorAll("details.shop-cat:not([open])")].map((d) => d.dataset.key));
   const openRecipes = new Set([...box.querySelectorAll("details.recipe-card[open]")].map((d) => d.dataset.key));
+  const stockOpen = Boolean(box.querySelector("details.stock-box[open]"));
   renderResults(lastResult);
+  const stockBox = box.querySelector("details.stock-box");
+  if (stockBox) stockBox.open = stockOpen;
   box.querySelectorAll("details.shop-cat").forEach((d) => (d.open = !closedCats.has(d.dataset.key)));
   box.querySelectorAll("details.recipe-card").forEach((d) => (d.open = openRecipes.has(d.dataset.key)));
 }
@@ -571,6 +577,7 @@ function shopItemHtml(storeId, i) {
           <strong>${escapeHtml(i.name)}</strong>
           <span class="muted">${quantityText(i)}</span>
         </label>
+        ${i.fromStock ? `<div class="stock-note">Plus ${formatQty(i.fromStock, i.unit)} din cămară</div>` : ""}
         ${moreNote}
         ${updatedPriceHtml(storeId, i.id)}
         ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">Am deja în casă</button>`}
@@ -594,7 +601,7 @@ function pantryHtml(result) {
         <li class="shop-item">
           <div class="shop-info">
             <strong>${escapeHtml(ing.name)}</strong>
-            <div class="muted">${item ? `planul cere ${formatQty(item.neededQty, ing.unit)}` : "nu e în lista de acum"}</div>
+            <div class="muted">${item ? `planul cere ${formatQty(item.neededQty + (item.fromStock || 0), ing.unit)}` : "nu e în lista de acum"}</div>
           </div>
           <button type="button" class="link-btn home-btn" data-ing="${escapeHtml(id)}">Nu mai am</button>
         </li>`;
@@ -611,6 +618,14 @@ function wireShoppingMarks() {
   const box = document.getElementById("results");
 
   box.addEventListener("change", (e) => {
+    const qtyInput = e.target.closest(".stock-qty");
+    if (qtyInput && lastResult) {
+      const typed = qtyInput.value.trim().replace(",", "."); // tastatura românească scrie virgulă
+      const value = Number(typed);
+      if (typed !== "" && value >= 0 && Number.isFinite(value)) editStock(lastResult, qtyInput.dataset.ing, value);
+      redrawAt(".stock-box");
+      return;
+    }
     const input = e.target.closest(".cart-box");
     if (!input || !lastResult) return;
     const item = listItems(lastResult).find((i) => i.id === input.dataset.ing);
@@ -622,14 +637,249 @@ function wireShoppingMarks() {
   box.addEventListener("click", (e) => {
     if (!lastResult) return;
     const home = e.target.closest(".home-btn");
+    const gone = e.target.closest(".stock-gone");
+    const removed = e.target.closest(".stock-remove");
     if (home) {
       togglePantry(home.dataset.ing);
       redraw();
+    } else if (gone) {
+      stockGone(lastResult, gone.dataset.ing);
+      redrawAt(".from-stock-box, .store-group");
+    } else if (removed) {
+      editStock(lastResult, removed.dataset.ing, 0);
+      redrawAt(".stock-box");
+    } else if (e.target.closest("#shoppedBtn")) {
+      markShopped(lastResult);
+      redrawAt("#shoppedBtn, .shopped-note");
+    } else if (e.target.closest("#undoShoppedBtn")) {
+      undoShopped(lastResult);
+      redrawAt("#shoppedBtn, .shopped-note");
+    } else if (e.target.closest("#clearStockBtn") && window.confirm("Golești cămara?")) {
+      clearStock(lastResult);
+      redrawAt("#shoppedBtn, .shopped-note");
     } else if (e.target.closest("#clearCartBtn") && window.confirm("Ștergi toate bifele?")) {
       clearCart();
       redraw();
     }
   });
+}
+
+/* ----- Cămara: ce îți rămâne după cumpărături ----- */
+
+// Ținem minte doar ce nu se strică repede. Legumele de păstrat și ouăle: 2 săptămâni; uscatele: 3 luni.
+// Lactatele, pâinea, carnea, peștele proaspăt și restul legumelor se cumpără de fiecare dată
+const KEEP_FRESH = new Set([
+  "oua", "cartofi", "cartofi_dulci", "ceapa", "usturoi", "morcov", "varza", "varza_murata",
+  "dovleac", "telina", "mere", "lamaie", "ghimbir"
+]);
+const KEEP_CATEGORIES = new Set(["cereale", "condimente", "altele", "ulei_sosuri", "congelate", "conserve"]);
+const KEEP_ALSO = new Set([
+  "pesmet", "pesmet_fg", "soia_texturata", "prune_uscate", "curmale", "caise_uscate", "stafide", "ton_conserva", "creveti"
+]);
+const DAY_MS = 86400000;
+
+function keepDays(id) {
+  const ing = ingById[id];
+  if (!ing || id === "bors") return 0; // borșul proaspăt ține doar câteva zile
+  if (KEEP_FRESH.has(id)) return 14;
+  return KEEP_CATEGORIES.has(getIngredientCategory(ing)) || KEEP_ALSO.has(id) ? 90 : 0;
+}
+
+// Cât merită ținut minte dintr-un rest: conservele doar nedesfăcute, iar firimiturile deloc
+function keptQty(id, qty, packSize) {
+  const ing = ingById[id];
+  const sealedOnly = getIngredientCategory(ing) === "conserve" || id === "ton_conserva";
+  const left = sealedOnly ? Math.floor(qty / packSize + 1e-6) * packSize : qty;
+  return left >= (ing.unit === "buc" ? 0.5 : 5) ? Math.round(left * 10) / 10 : 0;
+}
+
+// Doar resturile încă bune
+function freshStock() {
+  const now = Date.now();
+  return Object.fromEntries(
+    Object.entries(stock).filter(([id, e]) => e?.qty > 0 && keepDays(id) > 0 && now - e.at <= keepDays(id) * DAY_MS)
+  );
+}
+
+function stockQty() {
+  return Object.fromEntries(Object.entries(freshStock()).map(([id, e]) => [id, e.qty]));
+}
+
+function loadStock() {
+  const saved = readStored(STOCK_KEY);
+  stock = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+}
+
+function saveStock() {
+  writeStored(STOCK_KEY, Object.keys(stock).length ? stock : null);
+}
+
+// Cât rulează `fn`, calculul coșului scade din necesar cantitățile din `qty`
+function withStock(qty, fn) {
+  const previous = planStock;
+  planStock = qty || {};
+  try {
+    return fn();
+  } finally {
+    planStock = previous;
+  }
+}
+
+function stockTaken(assignments) {
+  return Object.fromEntries(
+    Object.entries(assignments)
+      .filter(([, a]) => a.fromStock > 0)
+      .map(([id, a]) => [id, a.fromStock])
+  );
+}
+
+// Ce ia lista din cămară (fără ce ai marcat între timp „Am deja în casă”)
+function takenFromStock(result) {
+  return Object.entries(result.fromStock || {})
+    .filter(([id]) => ingById[id] && !pantry.has(id))
+    .sort(([a], [b]) => ingById[a].name.localeCompare(ingById[b].name, "ro"));
+}
+
+// Cămara după mesele din plan = ce aveai + ce ai luat − cât cer mesele
+function applyShopping(result) {
+  const { at, before, bought, manual } = result.shopped;
+  const need = slotCounts(planSlots(result), result.people);
+  const listed = new Map(listItems(result).map((i) => [i.id, i]));
+  for (const id of new Set([...Object.keys(before), ...Object.keys(bought), ...Object.keys(need)])) {
+    // ce ai corectat de mână sau ai marcat „în casă” rămâne cum e
+    if (manual[id] || pantry.has(id) || !keepDays(id)) continue;
+    const used = need[id] || 0;
+    const got = bought[id] || 0;
+    if (!used && !got) {
+      if (before[id]) stock[id] = before[id];
+      continue;
+    }
+    const left = keptQty(id, (before[id]?.qty || 0) + got - used, listed.get(id)?.packSize || ingById[id].packSize);
+    if (left) stock[id] = { qty: left, at: got ? at : before[id].at };
+    else delete stock[id];
+  }
+  saveStock();
+}
+
+// „Am făcut cumpărăturile”: dacă ai bifat ceva, numărăm doar ce e bifat; altfel toată lista
+function markShopped(result) {
+  const items = listItems(result).filter((i) => !pantry.has(i.id));
+  const ticked = items.filter((i) => cart.items[i.id] !== undefined);
+  const bought = ticked.length
+    ? ticked.map((i) => [i.id, cart.items[i.id]])
+    : items.map((i) => [i.id, i.bulk ? i.neededQty : i.packs * i.packSize]);
+  result.shopped = { at: Date.now(), before: freshStock(), bought: Object.fromEntries(bought), manual: {} };
+  applyShopping(result);
+}
+
+function undoShopped(result) {
+  const { before, manual } = result.shopped;
+  const next = { ...before };
+  // ce ai corectat de mână după cumpărături rămâne cum ai pus
+  for (const id of Object.keys(manual)) {
+    if (stock[id]) next[id] = stock[id];
+    else delete next[id];
+  }
+  stock = next;
+  saveStock();
+  delete result.shopped;
+  if (Object.keys(manual).length) {
+    result.stock = stockQty();
+    recomputePlan(result);
+  }
+}
+
+// „Nu mai am” pe lista de acum: ce se scădea nu există, deci se cumpără
+function stockGone(result, id) {
+  delete stock[id];
+  saveStock();
+  delete result.stock?.[id];
+  delete result.shopped?.before[id];
+  recomputePlan(result);
+}
+
+// Cantitate corectată în „Cămara ta” (0 = șterge)
+function editStock(result, id, qty) {
+  if (qty > 0) stock[id] = { qty, at: stock[id]?.at || Date.now() };
+  else delete stock[id];
+  saveStock();
+  if (result.shopped) {
+    result.shopped.manual[id] = true; // după cumpărături, în cămară e ce spui tu
+  } else {
+    result.stock = stockQty();
+    recomputePlan(result);
+  }
+}
+
+function clearStock(result) {
+  stock = {};
+  saveStock();
+  delete result.shopped;
+  result.stock = {};
+  recomputePlan(result);
+}
+
+// Ce se ia din cămară stă deasupra listei, ca să poți spune repede „Nu mai am”
+function fromStockHtml(result) {
+  const taken = takenFromStock(result);
+  if (!taken.length) return "";
+  const rows = taken
+    .map(([id, qty]) => `
+        <li class="shop-item">
+          <div class="shop-info">
+            <strong>${escapeHtml(ingById[id].name)}</strong>
+            <span class="muted">${formatQty(qty, ingById[id].unit)}</span>
+          </div>
+          <button type="button" class="link-btn stock-gone" data-ing="${escapeHtml(id)}">Nu mai am</button>
+        </li>`)
+    .join("");
+  return `
+    <div class="from-stock-box">
+      <strong>Din cămară</strong> <span class="muted">· nu plătești aceste cantități</span>
+      <ul class="shop-list">${rows}</ul>
+    </div>`;
+}
+
+function shoppedHtml(result) {
+  if (result.shopped) {
+    return `<div class="shopped-note">✓ Am notat în cămară ce îți rămâne după acest plan.
+      <button type="button" id="undoShoppedBtn" class="link-btn">Anulează</button></div>`;
+  }
+  return `<button type="button" id="shoppedBtn" class="btn-secondary shopped-btn">✓ Am făcut cumpărăturile</button>
+    <p class="muted shopped-hint">Notez ce îți rămâne, ca data viitoare să nu cumperi din nou.</p>`;
+}
+
+function stockBoxHtml() {
+  const ids = Object.keys(freshStock()).sort((a, b) => ingById[a].name.localeCompare(ingById[b].name, "ro"));
+  if (!ids.length) return "";
+  const rows = ids
+    .map((id) => {
+      const ing = ingById[id];
+      const name = escapeHtml(ing.name);
+      return `
+        <li class="stock-row">
+          <span class="stock-name">${name}</span>
+          <input type="text" class="stock-qty" data-ing="${escapeHtml(id)}" value="${Number(stock[id].qty)}" inputmode="decimal" autocomplete="off" aria-label="Cât mai ai: ${name}" />
+          <span class="stock-unit">${escapeHtml(ing.unit)}</span>
+          <button type="button" class="link-btn stock-remove" data-ing="${escapeHtml(id)}">Șterge</button>
+        </li>`;
+    })
+    .join("");
+  return `
+    <details class="stock-box">
+      <summary><strong>Cămara ta</strong> <span class="muted">· ${countWord(ids.length, "produs", "produse")}</span></summary>
+      <p class="muted">Corectează cantitatea sau șterge ce nu mai ai. Ouăle și legumele de păstrat le uit după 2 săptămâni, restul după 3 luni.</p>
+      <ul>${rows}</ul>
+      <button type="button" id="clearStockBtn" class="link-btn">Golește cămara</button>
+    </details>`;
+}
+
+// Reafișează și te ține lângă locul apăsat, chiar dacă lista de deasupra și-a schimbat înălțimea
+function redrawAt(selector) {
+  const top = document.querySelector(selector)?.getBoundingClientRect().top;
+  redraw();
+  const el = document.querySelector(selector);
+  if (el && top !== undefined) window.scrollBy(0, el.getBoundingClientRect().top - top);
 }
 
 // Amprenta lui date.json: dacă fișierul se schimbă, lista păstrată nu se mai folosește
@@ -643,8 +893,9 @@ function textStamp(text) {
 function restoreSavedList() {
   const saved = readStored(PLAN_KEY);
   const swapped = Boolean(saved?.result?.swapped);
-  if (!swapped && !Object.keys(cart.items).length && !pantry.size) return false;
-  if (!saved?.result || (saved.stamp !== dataStamp && !swapped)) return false;
+  const shopped = Boolean(saved?.result?.shopped);
+  if (!swapped && !shopped && !Object.keys(cart.items).length && !pantry.size) return false;
+  if (!saved?.result || (saved.stamp !== dataStamp && !swapped && !shopped)) return false;
   try {
     lastResult = saved.result;
     // Cu rețete schimbate, după date noi păstrăm mesele alese și le recalculăm
@@ -2048,13 +2299,22 @@ function calcBasket(candidate, baseCounts, storeIds, people, preferredStores) {
     const ing = ingById[id];
     if (!ing) continue;
 
-    // Costul cantității necesare în fiecare magazin bifat (gramajul poate diferi între magazine)
-    const quotes = storeIds.map((sid) => quoteStore(ing, sid, neededQty)).filter(Boolean);
+    const atHome = pantry.has(id); // ce ai deja în casă nu intră în cost
+    // ce ai în cămară se scade din cantitatea de cumpărat
+    const fromStock = atHome ? 0 : Math.min(neededQty, planStock[id] || 0);
+    const buyQty = neededQty - fromStock;
+    if (fromStock > 0 && buyQty <= 1e-6) {
+      assignments[id] = { storeId: null, neededQty: 0, subtotal: 0, fromStock };
+      continue;
+    }
+
+    // Costul cantității de cumpărat în fiecare magazin bifat (gramajul poate diferi între magazine)
+    const quotes = storeIds.map((sid) => quoteStore(ing, sid, buyQty)).filter(Boolean);
     const minCost = Math.min(...quotes.map((q) => q.subtotal));
     const cheapest = quotes.filter((q) => q.subtotal - minCost < 0.005); // sub un ban = egalitate
-    const options = cheapest.length ? cheapest : [emptyQuote(ing, storeIds[0], neededQty)];
+    const options = cheapest.length ? cheapest : [emptyQuote(ing, storeIds[0], buyQty)];
+    if (fromStock > 0) options.forEach((q) => (q.fromStock = fromStock));
 
-    const atHome = pantry.has(id); // ce ai deja în casă nu intră în cost
     if (options.length === 1) {
       assignments[id] = options[0];
       if (!atHome) {
@@ -2604,6 +2864,7 @@ function buildStoreGroups(assignments) {
   const groupsMap = new Map();
   for (const [id, info] of Object.entries(assignments)) {
     const ing = ingById[id];
+    if (!info.storeId) continue; // totul vine din cămară: nu se cumpără
     if (!groupsMap.has(info.storeId)) {
       groupsMap.set(info.storeId, {
         storeId: info.storeId,
@@ -2623,7 +2884,8 @@ function buildStoreGroups(assignments) {
       bulk: info.bulk,
       unitPrice: info.unitPrice,
       packs: info.packs,
-      subtotal: info.subtotal
+      subtotal: info.subtotal,
+      ...(info.fromStock ? { fromStock: info.fromStock } : {})
     });
   }
 
@@ -2705,20 +2967,36 @@ function runPlanner(prefs) {
   }
   plan = plan || (mode === "economic" && cheap) || buildPlanSlots({ ...planInput, mode });
 
-  const maxEco = estimateMaxEconomicDays({
-    budget,
-    people,
-    mealsPerDay,
-    storeIds: prefs.storeIds,
-    candidates,
-    batch
-  });
+  // Rețetele de mai sus sunt alese ca și cum n-ai avea nimic în cămară, deci meniul nu depinde de ea.
+  // Cămara intră în alegere doar când banii nu ajung pentru toate mesele
+  const have = stockQty();
+  const stocked = Object.keys(have).length > 0;
+  if (stocked && plan.selectedSlots.length < targetMeals) {
+    const helped = withStock(have, () => buildPlanSlots({ ...planInput, mode }));
+    if (helped.selectedSlots.length > plan.selectedSlots.length) plan = helped;
+  }
+  let { assignments, totalCost } = plan;
+  if (stocked) {
+    const preferred = new Set(Object.values(assignments).map((a) => a.storeId).filter(Boolean));
+    ({ assignments, totalCost } = withStock(have, () => calcBasket(null, plan.counts, prefs.storeIds, people, preferred)));
+  }
+
+  const maxEco = withStock(have, () =>
+    estimateMaxEconomicDays({
+      budget,
+      people,
+      mealsPerDay,
+      storeIds: prefs.storeIds,
+      candidates,
+      batch
+    })
+  );
 
   if (!plan.selectedSlots.length) {
     // Doar rețetele care pot fi prima masă, ca suma anunțată să nu contrazică mesajul
     const eligible = allowedFor(getSlotDefinitions(mealsPerDay)[0].mealType, candidates);
-    const minCost = Math.min(
-      ...eligible.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost)
+    const minCost = withStock(have, () =>
+      Math.min(...eligible.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost))
     );
     const hint = ["romanesc", "rapid", "mediteranean"].every((id) => prefs.cuisines.includes(id))
       ? "Mărește bugetul."
@@ -2735,7 +3013,7 @@ function runPlanner(prefs) {
   const effectiveDaysForAvg = coveredMeals / mealsPerDay;
 
   const { avgProteinPerDay, avgFiberPerDay } = nutrientAverages(plan.selectedSlots, mealsPerDay);
-  const storeGroups = buildStoreGroups(plan.assignments);
+  const storeGroups = buildStoreGroups(assignments);
 
   const dayMap = new Map();
   for (const slot of plan.selectedSlots) {
@@ -2748,7 +3026,9 @@ function runPlanner(prefs) {
     daySchedule,
     usageCount: plan.usageCount,
     storeGroups,
-    totalCost: plan.totalCost,
+    stock: have, // cămara din care s-a calculat lista
+    fromStock: stockTaken(assignments),
+    totalCost,
     budget,
     people,
     days,
@@ -2758,8 +3038,8 @@ function runPlanner(prefs) {
     coveredDays,
     coveredExtraMeals,
     budgetPerPersonDay,
-    actualCostPerPersonDay: plan.totalCost / (people * Math.max(0.01, effectiveDaysForAvg)),
-    remainingBudget: Math.max(0, budget - plan.totalCost),
+    actualCostPerPersonDay: totalCost / (people * Math.max(0.01, effectiveDaysForAvg)),
+    remainingBudget: Math.max(0, budget - totalCost),
     avgProteinPerDay,
     avgFiberPerDay,
     mode,
@@ -2798,17 +3078,22 @@ function slotCounts(slots, people) {
 
 function planBasket(result, slots) {
   const usedStores = new Set(result.storeGroups.map((g) => g.storeId));
-  return calcBasket(null, slotCounts(slots, result.people), result.prefs.storeIds, result.people, usedStores);
+  return withStock(result.stock, () =>
+    calcBasket(null, slotCounts(slots, result.people), result.prefs.storeIds, result.people, usedStores)
+  );
 }
 
 // Reface lista, totalurile și mediile din mesele planului
 function recomputePlan(result) {
   const slots = planSlots(result);
-  result.storeGroups = buildStoreGroups(planBasket(result, slots).assignments);
+  const { assignments } = planBasket(result, slots);
+  result.storeGroups = buildStoreGroups(assignments);
+  result.fromStock = stockTaken(assignments);
   result.usageCount = countRecipes(slots);
   result.swapped = slots.some((s) => s.original);
   Object.assign(result, nutrientAverages(slots, result.mealsPerDay));
   updateTotals(result);
+  if (result.shopped) applyShopping(result); // alte mese, alte resturi
 }
 
 // Altă rețetă pentru o gătire (una sau două mese): același tip, aceleași filtre, în buget
@@ -2838,7 +3123,7 @@ function swapRecipe(result, slot, mealType) {
   let pool = ofType(mealType);
   if (!pool.length) pool = ofType(slot.recipe.mealType || "principal");
 
-  const best = (list) => (list.length ? chooseSlotCandidate(list, ctx) : null);
+  const best = (list) => (list.length ? withStock(result.stock, () => chooseSlotCandidate(list, ctx)) : null);
   const seen = new Set(slot.seen || []);
   // Întâi rețete nevăzute la masa asta, de preferat care nu sunt deja în plan
   let pick = best(pool.filter((c) => !seen.has(c.id) && !usage[c.id])) || best(pool.filter((c) => !seen.has(c.id)));
@@ -2885,11 +3170,13 @@ function rebuildPlan(result) {
     s.recipe = enrichRecipe(fresh[i], result.nutritionGoal, result.prefs.storeIds, result.people);
   });
   recomputePlan(result);
-  result.maxEco = estimateMaxEconomicDays({
-    ...result,
-    storeIds: result.prefs.storeIds,
-    candidates: buildCandidates(result.prefs, result.nutritionGoal, result.people)
-  });
+  result.maxEco = withStock(result.stock, () =>
+    estimateMaxEconomicDays({
+      ...result,
+      storeIds: result.prefs.storeIds,
+      candidates: buildCandidates(result.prefs, result.nutritionGoal, result.people)
+    })
+  );
   return true;
 }
 
@@ -3028,13 +3315,19 @@ function renderResults(result) {
         const qty = i.bulk
           ? `${formatQty(i.neededQty, i.unit)} la kg (${formatLei(i.unitPrice)}/kg)`
           : `${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)})`;
-        linesForCopy.push(`  ${isInCart(i) ? "✓" : "-"} ${i.name}: ${qty} — ${formatLei(i.subtotal)}`);
+        const extra = i.fromStock ? ` + ${formatQty(i.fromStock, i.unit)} din cămară` : "";
+        linesForCopy.push(`  ${isInCart(i) ? "✓" : "-"} ${i.name}: ${qty}${extra} — ${formatLei(i.subtotal)}`);
       }
     }
   }
+  const taken = takenFromStock(result);
+  if (taken.length) {
+    const names = taken.map(([id, qty]) => `${ingById[id].name} (${formatQty(qty, ingById[id].unit)})`).join(", ");
+    linesForCopy.push("", `Din cămară (nu cumperi): ${names}`);
+  }
   const atHome = listItems(result).filter((i) => pantry.has(i.id));
   if (atHome.length) {
-    const names = atHome.map((i) => `${i.name} (${formatQty(i.neededQty, i.unit)})`).join(", ");
+    const names = atHome.map((i) => `${i.name} (${formatQty(i.neededQty + (i.fromStock || 0), i.unit)})`).join(", ");
     linesForCopy.push("", `Ai deja în casă (nu intră în total): ${names}`);
   }
   linesForCopy.push("", "Presupune că ai deja în casă: apă, sare, piper și cimbru.");
@@ -3059,7 +3352,7 @@ function renderResults(result) {
         <span>În coș: ${inCartCount} din ${buyItems.length}</span>
         ${inCartCount ? `<button type="button" id="clearCartBtn" class="link-btn">Șterge bifele</button>` : ""}
       </div>`
-    : `<p class="muted">Ai deja în casă tot ce cere planul.</p>`;
+    : `<p class="muted">${taken.length ? "Ai deja tot ce cere planul, în casă sau în cămară." : "Ai deja în casă tot ce cere planul."}</p>`;
 
   const groupsHtml = toBuy
     .map(
@@ -3239,14 +3532,17 @@ function renderResults(result) {
       ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
       ${variable ? `<p class="diet-reminder">⚠ ${escapeHtml(variable)}</p>` : ""}
       ${cartBarHtml}
+      ${fromStockHtml(result)}
       ${groupsHtml}
       ${pantryHtml(result)}
+      ${shoppedHtml(result)}
+      ${stockBoxHtml()}
       <p class="muted footnote">${
         result.multiStoreSelected
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. Bifele, „Am deja în casă” și rețetele schimbate rămân doar pe telefonul tău.${
+      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. Bifele, „Am deja în casă”, cămara și rețetele schimbate rămân doar pe telefonul tău.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
@@ -3467,6 +3763,7 @@ async function init() {
   myProposals = readStored(MINE_KEY) || {};
   applySharedPrices();
   loadMarks();
+  loadStock();
 
   const saved = loadPrefs();
   populateForm(saved);
@@ -3484,8 +3781,8 @@ async function init() {
     const prefs = readFormPrefs();
     savePrefs(prefs);
     await syncBeforePlanning();
-    // Plan nou în altă zi înseamnă alte cumpărături: bifele vechi se șterg
-    if (cart.day && cart.day !== new Date().toDateString()) clearCart();
+    // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
+    if (lastResult?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
     lastSwapKey = noAltKey = "";
     budgetInfoOpen = false;
     renderResults(runPlanner(prefs));
