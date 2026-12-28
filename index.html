@@ -94,6 +94,14 @@
 
     .card-header h2 { margin: 0; }
 
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .send-note { margin: 0 0 8px; }
+
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -341,6 +349,8 @@
       cursor: pointer;
     }
 
+    .btn-secondary:disabled { opacity: 0.6; }
+
     .mode-card.mode-economic {
       background: var(--warn-bg);
       border-color: var(--warn-border);
@@ -464,6 +474,39 @@
       background: var(--accent-soft);
       font-size: 12.5px;
       text-align: left;
+    }
+
+    .one-store {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .one-store span { white-space: nowrap; }
+
+    .own-products {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .own-products .shop-list { padding: 0; }
+
+    .own-products .shop-item { align-items: center; }
+
+    .own-add {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .own-add input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
     }
 
     .store-group {
@@ -917,6 +960,14 @@
       display: none;
     }
 
+    .install-hint { font-size: 14px; border-color: var(--accent); }
+    .install-hint p { margin: 0 0 10px; }
+    .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .backup-box summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+    .backup-box .muted { margin: 8px 0; }
+    .backup-confirm { margin-top: 10px; font-size: 14px; }
+    .backup-confirm p { margin: 0 0 8px; }
+
     .cart-bar {
       display: flex;
       justify-content: space-between;
@@ -1220,6 +1271,15 @@
 
     <div id="errorBox" class="error-box" hidden></div>
 
+    <section id="installHint" class="card install-hint" hidden>
+      <p id="installText"></p>
+      <div class="action-row">
+        <button type="button" id="installBackupBtn" class="btn-secondary">Salvează o copie</button>
+        <button type="button" id="installLoadBtn" class="btn-secondary">Încarcă copia</button>
+        <button type="button" id="installDismissBtn" class="link-btn">Am înțeles</button>
+      </div>
+    </section>
+
     <section id="adminBox" class="card admin-box" hidden>
       <div class="admin-head">
         <h2 id="adminTitle">Propuneri</h2>
@@ -1326,6 +1386,8 @@
             <label class="pill"><input type="checkbox" name="diet" value="ou" /><span>Fără ou</span></label>
             <label class="pill"><input type="checkbox" name="diet" value="vegetarian" /><span>Vegetarian</span></label>
             <label class="pill"><input type="checkbox" name="diet" value="vegan" /><span>Vegan</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="post" /><span>De post</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="post_peste" /><span>Post cu pește</span></label>
           </div>
         </div>
         <span class="hint">Glisează stânga–dreapta pentru toate opțiunile.</span>
@@ -1341,6 +1403,24 @@
     </form>
 
     <section id="results" aria-live="polite"></section>
+
+    <details id="backupBox" class="card backup-box">
+      <summary>Copia de siguranță a datelor</summary>
+      <p class="muted">Setările, lista, bifele și cămara stau doar pe acest telefon. Salvează o copie din când în când; o poți încărca înapoi, și pe alt telefon. Parolele nu intră în copie.</p>
+      <div class="action-row">
+        <button type="button" id="backupSaveBtn" class="btn-secondary">Salvează copia</button>
+        <button type="button" id="backupLoadBtn" class="btn-secondary">Încarcă o copie</button>
+        <input type="file" id="backupFile" accept=".json,application/json" hidden />
+      </div>
+      <div id="backupConfirm" class="backup-confirm" hidden>
+        <p id="backupQuestion"></p>
+        <div class="action-row">
+          <button type="button" id="backupYesBtn" class="btn-secondary">Da, încarcă</button>
+          <button type="button" id="backupNoBtn" class="link-btn">Renunță</button>
+        </div>
+      </div>
+      <p id="backupMsg" class="muted" role="status" hidden></p>
+    </details>
 
     <button type="button" id="adminLink" class="link-btn admin-link" hidden>Admin</button>
   </main>

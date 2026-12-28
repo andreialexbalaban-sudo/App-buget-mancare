@@ -5,15 +5,18 @@
 Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gratuit pe GitHub Pages. Prețurile actualizate din aplicație sunt comune tuturor, printr-o bază de date Firebase.
 
 ## Ce face aplicația
-- Primește bugetul în lei, numărul de persoane, zile și mese pe zi, magazinele alese, tipurile de bucătărie preferate (ex. mediteranean, asiatic, românesc), modul de buget (automat, economie maximă, echilibrat sau confort), prioritatea nutrițională (mai multe proteine, mai multe fibre sau echilibrat), regimurile (intoleranță la lactoză, alergie la lapte, fără gluten, fără ou, vegetarian, vegan) și alimentele de evitat.
+- Primește bugetul în lei, numărul de persoane, zile și mese pe zi, magazinele alese, tipurile de bucătărie preferate (ex. mediteranean, asiatic, românesc), modul de buget (automat, economie maximă, echilibrat sau confort), prioritatea nutrițională (mai multe proteine, mai multe fibre sau echilibrat), regimurile (intoleranță la lactoză, alergie la lapte, fără gluten, fără ou, vegetarian, vegan, de post, post cu pește) și alimentele de evitat.
 - Propune rețete care se potrivesc filtrelor și încap în buget, încercând să refolosească ingredientele comune.
 - Când bugetul permite, folosește cam 80–90% din el, cu rețete mai bogate și mai puține repetări. „Economie maximă” rămâne la cel mai ieftin.
 - La buget mic (mod automat), dacă o rețetă ar ieși de prea multe ori, alege un plan mai variat cu rețete ieftine, până la 90% din buget. Dacă nici așa nu se poate, îți spune de câte ori se repetă.
 - La regimuri înlocuiește produsele nepotrivite (ex. variante fără lactoză, vegetale sau fără gluten); dacă nu există înlocuitor, scoate rețeta. Rețetele cu alimente scrise la „de evitat” sunt scoase (înțelege și „fructe oleaginoase”, „proteina din lapte”, „albuș de ou” etc.). Ce nu recunoaște apare într-un avertisment deasupra planului; pentru afecțiuni (ex. diabet) cere alimentele de evitat. Unde e cazul, îți amintește să verifici eticheta.
+- „De post” scoate carnea, peștele, lactatele și ouăle (mierea rămâne); „Post cu pește” lasă și peștele și pune cel puțin o masă cu pește pe săptămână, dacă încape în buget. Zilele fără ulei nu sunt tratate.
 - La unele rețete adaugă garnitură (pâine, orez, paste, mămăligă etc.), iar porțiile sărace în calorii le mărește (cel mult de 1,5 ori).
 - Gătit o dată pentru 2 mese (se poate alege „La fiecare masă”): ce gătești seara mănânci și a doua zi la prânz, iar cu o singură masă gătită pe zi, o mănânci și a doua zi. Micul dejun și unele rețete se gătesc mereu proaspăt.
 - Cantitățile din pașii rețetei sunt calculate pentru numărul de persoane ales.
-- Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu buton de copiere, și costul total estimat în lei.
+- Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu butoane de copiere și de trimitere (Mesaje, WhatsApp), și costul total estimat în lei.
+- Un magazin în plus apare doar dacă aduce măcar 2 lei economie (sau dacă fără el ai depăși bugetul). Sub total arată cât ar costa aceeași listă luată dintr-un singur magazin.
+- Poți adăuga pe listă produse proprii (detergent, hârtie). Nu intră în total; cele bifate dispar după „Am făcut cumpărăturile” sau a doua zi.
 - Dacă bifezi mai mult de 3 magazine, te avertizează că drumul poate costa mai mult decât diferența de preț.
 - Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.
 - Modul „Admin”: adminul vede propunerile și le aprobă sau le respinge. Butonul „Admin” e ascuns; apare jos după ce scrii codul tău la buget și apeși „Calculează planul”. Codul doar arată butonul, protecția rămâne parola.
@@ -21,8 +24,11 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Cămara: după „✓ Am făcut cumpărăturile” ține minte ce rămâne din produsele care rezistă (ouă, legume tari, mere și lămâi 14 zile; uscate, uleiuri, conserve nedesfăcute și congelate 90 de zile) și scade cantitățile din lista următoare. Lactatele, pâinea, carnea, peștele proaspăt și legumele perisabile nu se țin minte după cumpărături. Dacă ceva s-a terminat sau s-a stricat, apeși „Nu mai am” sau corectezi în „Cămara ta”.
 - Tot în „Cămara ta” poți adăuga ce ai deja, cu cantitate („Adaugă ce ai deja”); carnea, lactatele și legumele perisabile adăugate așa se țin minte 7 zile.
 - La un plan nou în primele 2 zile după cumpărături întreabă dacă ai gătit din ele; cu „Nu, le am încă” scoate de pe listă ce ai deja.
-- Planul rămâne salvat pe telefon până apeși „Calculează planul”; la redeschidere se actualizează doar prețurile și ce mai e în cămară. Dacă o rețetă din plan nu mai e permisă de filtre, face plan nou.
-- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la gătitul pentru 2 mese se schimbă ambele); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” pornește de la zero.
+- Planul rămâne salvat pe telefon până apeși „Calculează planul” sau „Alt meniu”; la redeschidere se actualizează doar prețurile și ce mai e în cămară. Dacă o rețetă din plan nu mai e permisă de filtre, face plan nou.
+- „Alt meniu” face alt plan cu aceleași setări. Aplicația ține minte ultimele 3 meniuri (cele schimbate cu „Alt meniu”, cele cumpărate, după 2 zile, și cele ale căror zile au trecut) și le evită, fără să piardă mese sau să repete mai mult. La buget mic schimbă doar rețetele pe care le poate înlocui.
+- Pe net slab pornește din copia salvată dacă rețeaua nu răspunde în 3 secunde; versiunea nouă apare la următoarea deschidere.
+- „Copie de siguranță” salvează într-un fișier planul, bifele, cămara și preferințele și le încarcă înapoi (și pe alt telefon). Pe iPhone, un îndemn explică de ce merită pusă pe ecranul principal.
+- Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la gătitul pentru 2 mese se schimbă ambele); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” face planul din nou. „Schimbă rețeta” propune întâi rețete care n-au fost în meniurile recente.
 - Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
 - Arată „Autonomie maximă”: câte zile ai putea acoperi cu același buget în mod economie.
 - Prânzul și cina nu folosesc rețete de mic dejun (doar dacă filtrele nu lasă niciun fel principal).
@@ -40,8 +46,9 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
     2. MOTOR DE CALCUL / INTEROGARE (app.js)
        Elimină ce e de evitat și face înlocuirile de regim,
        adaugă garnituri și ajustează porțiile, alege rețetele
-       după buget și proteine/fibre, apoi face lista pe
-       magazine, scăzând ce ai în casă și în cămară.
+       după buget și proteine/fibre, ocolind meniurile
+       recente, apoi face lista pe magazine, scăzând ce ai
+       în casă și în cămară.
                   │ ▲
        (citește)  ▼ │ (întoarce datele)
     3. DEPOZIT DE DATE
@@ -50,8 +57,10 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        + localStorage pe telefon (preferințele, o copie a
          prețurilor comune, sesiunea de editare sau de admin,
          propunerile în așteptare, bifele, produsele din casă,
-         cămara, ultimele cumpărături și lista curentă). Bifele,
-         cămara și lista nu se sincronizează între telefoane.
+         cămara, ultimele cumpărături, ultimele meniuri,
+         produsele proprii și lista curentă). Bifele, cămara și
+         lista nu se sincronizează între telefoane; se pot muta
+         cu „Copie de siguranță”.
                   │
                   ▼ (trimite rezultatul)
     4. RECEPTOR (Zona de rezultate din index.html)
@@ -77,15 +86,14 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
   - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, kcal, proteine, fibre, etichete de excludere (alergeni/tip produs). `kcal`, `protein` și `fiber` sunt per 100 g sau 100 ml (la `buc`, per bucată); `kcal` e aproximativ, pentru produsul crud sau uscat (carnea cu os include osul, la conserve se numără doar partea scursă). Dacă lipsește `kcal` la un ingredient, rețeta nu afișează kcal.
   - **rețete:** nume, tip de bucătărie, nivel de buget, tip de masă, porții, timp de gătire, ingrediente cu gramaje, pași scurți; opțional `garnitura` (ce se poate pune alături) și `proaspat` (nu se gătește pentru 2 mese)
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
-- `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline (Service Worker).
+- `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline și pe net slab (Service Worker). `index.html`, `app.js` și `date.json` se schimbă împreună, ca să nu se amestece versiunile.
 - `icon-192.png` / `icon-512.png` — iconițele aplicației (ecranul principal și fila din browser).
 - `logo-*.png.png` — siglele magazinelor.
 - `Retete noi Chibzuit.md` — rețetele fără lapte și ouă adăugate, cu sursele lor.
 - `.github/workflows/` — unelte care adună prețuri din Monitorul Prețurilor într-un fișier de descărcat; nu schimbă nimic în aplicație. Se pornesc din tab-ul Actions.
 
 ## Ce păstrăm pentru versiuni viitoare (în creion)
-- Comparație de preț între două magazine.
-- Import/export pentru lista de cumpărături (ex. trimitere prin mesaj).
+- Zile cu dată („Luni, 29 dec.”) și file separate „Cumpărături” și „Meniu”.
 
 ## Prețurile comune (Firebase)
 - Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`; propunerile care așteaptă aprobare, în colecția `propuneri`.
