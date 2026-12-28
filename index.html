@@ -733,6 +733,11 @@
       margin: 0;
     }
 
+    .exclusion-warn {
+      border: 2px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
     #results {
       display: flex;
       flex-direction: column;
@@ -1010,6 +1015,28 @@
     }
 
     .from-stock-box .shop-list { padding: 0; }
+
+    .pantry-ask {
+      margin: 0 0 12px;
+      padding: 10px 10px 4px;
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      background: var(--warn-bg);
+      font-size: 14px;
+    }
+
+    .pantry-ask .shop-list { padding: 0; }
+
+    .pantry-ask .shop-item {
+      align-items: center;
+      padding: 3px 0;
+    }
+
+    /* butoane ușor de atins cu degetul */
+    .pantry-ask .link-btn {
+      padding: 9px 6px;
+      font-size: 13px;
+    }
 
     /* Un rând scurt de produs, ca lista de cumpărături să nu ajungă prea jos */
     .from-stock-box .shop-item {

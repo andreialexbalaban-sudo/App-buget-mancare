@@ -256,7 +256,8 @@ const PANTRY_KEY = "cos_retete_in_casa_v1";
 const PLAN_KEY = "cos_retete_lista_v1";
 const STOCK_KEY = "cos_retete_camara_v1";
 let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
-let pantry = new Set(); // produse pe care le ai deja în casă
+let pantry = new Map(); // produse pe care le ai deja în casă → ziua în care le-ai marcat
+let pantryAsk = new Set(); // marcate altă dată: la planul nou întrebăm dacă mai sunt
 let stock = {}; // cămara: { id produs: { qty, at } } = ce îți rămâne după cumpărături
 let planStock = {}; // { id: cantitate } pe care calculul coșului o scade din necesar
 let dataStamp = ""; // se schimbă când se schimbă date.json
@@ -510,7 +511,14 @@ function loadMarks() {
   const savedCart = readStored(CART_KEY);
   cart = { day: savedCart?.day || "", items: savedCart?.items || {} };
   const savedPantry = readStored(PANTRY_KEY);
-  pantry = new Set(Array.isArray(savedPantry) ? savedPantry.filter((id) => ingById[id]) : []);
+  // versiunile vechi păstrau o listă simplă, fără zi
+  const items = Array.isArray(savedPantry) ? Object.fromEntries(savedPantry.map((id) => [id, ""])) : savedPantry?.items || {};
+  pantry = new Map(Object.entries(items).filter(([id]) => ingById[id]));
+  pantryAsk = new Set((savedPantry?.ask || []).filter((id) => ingById[id]));
+}
+
+function savePantry() {
+  writeStored(PANTRY_KEY, { items: Object.fromEntries(pantry), ask: [...pantryAsk] });
 }
 
 function listItems(result) {
@@ -551,14 +559,54 @@ function clearCart() {
 }
 
 function togglePantry(ingId) {
+  pantryAsk.delete(ingId);
   if (pantry.has(ingId)) {
     pantry.delete(ingId);
   } else {
-    pantry.add(ingId);
+    pantry.set(ingId, new Date().toDateString());
     delete cart.items[ingId];
     writeStored(CART_KEY, cart);
   }
-  writeStored(PANTRY_KEY, [...pantry]);
+  savePantry();
+}
+
+// La un plan nou, ce ai marcat în altă zi sau înainte de cumpărături poate s-a terminat
+function askAboutPantry(afterShopping) {
+  const today = new Date().toDateString();
+  for (const [id, day] of pantry) {
+    if (day !== today || afterShopping) {
+      pantry.delete(id);
+      pantryAsk.add(id);
+    }
+  }
+  savePantry();
+}
+
+function askedItems(result) {
+  return listItems(result).filter((i) => pantryAsk.has(i.id));
+}
+
+// Până confirmi, produsele rămân pe listă și în total
+function pantryAskHtml(result) {
+  const asked = askedItems(result);
+  if (!asked.length) return "";
+  const rows = asked
+    .map((i) => `
+        <li class="shop-item">
+          <div class="shop-info">
+            <strong>${escapeHtml(i.name)}</strong>
+            <div class="muted">planul cere ${formatQty(i.neededQty + (i.fromStock || 0), i.unit)}</div>
+          </div>
+          <button type="button" class="link-btn ask-yes" data-ing="${escapeHtml(i.id)}">Da, am</button>
+          <button type="button" class="link-btn ask-no" data-ing="${escapeHtml(i.id)}">Nu</button>
+        </li>`)
+    .join("");
+  return `
+    <div class="pantry-ask">
+      <strong>Mai ai în casă?</strong> <span class="muted">· data trecută aveai; până confirmi, sunt pe listă</span>
+      <ul class="shop-list">${rows}</ul>
+      ${asked.length > 1 ? `<button type="button" class="link-btn ask-all">Le am pe toate</button>` : ""}
+    </div>`;
 }
 
 function shopItemHtml(storeId, i) {
@@ -592,7 +640,7 @@ function shopItemHtml(storeId, i) {
 function pantryHtml(result) {
   if (!pantry.size) return "";
   const needed = new Map(listItems(result).map((i) => [i.id, i]));
-  const rows = [...pantry]
+  const rows = [...pantry.keys()]
     .sort((a, b) => needed.has(b) - needed.has(a) || ingById[a].name.localeCompare(ingById[b].name, "ro"))
     .map((id) => {
       const ing = ingById[id];
@@ -639,8 +687,17 @@ function wireShoppingMarks() {
     const home = e.target.closest(".home-btn");
     const gone = e.target.closest(".stock-gone");
     const removed = e.target.closest(".stock-remove");
-    if (home) {
-      togglePantry(home.dataset.ing);
+    const yes = e.target.closest(".ask-yes");
+    const no = e.target.closest(".ask-no");
+    if (home || yes) {
+      togglePantry((home || yes).dataset.ing);
+      redraw();
+    } else if (no) {
+      pantryAsk.delete(no.dataset.ing);
+      savePantry();
+      redraw();
+    } else if (e.target.closest(".ask-all")) {
+      askedItems(lastResult).forEach((i) => togglePantry(i.id));
       redraw();
     } else if (gone) {
       stockGone(lastResult, gone.dataset.ing);
@@ -769,6 +826,9 @@ function markShopped(result) {
     ? ticked.map((i) => [i.id, cart.items[i.id]])
     : items.map((i) => [i.id, i.bulk ? i.neededQty : i.packs * i.packSize]);
   result.shopped = { at: Date.now(), before: freshStock(), bought: Object.fromEntries(bought), manual: {} };
+  // ce ai cumpărat ține de cămară de acum, nu mai întrebăm de el
+  bought.forEach(([id]) => pantryAsk.delete(id));
+  savePantry();
   applyShopping(result);
 }
 
@@ -889,19 +949,25 @@ function textStamp(text) {
   return `${text.length}:${hash}`;
 }
 
-// Cât ai ceva bifat, „în casă” sau rețete schimbate, la redeschidere vezi aceeași listă, nu una recalculată
+// Planul rămâne cel salvat până apeși „Calculează planul”; la redeschidere se actualizează doar prețurile
 function restoreSavedList() {
   const saved = readStored(PLAN_KEY);
-  const swapped = Boolean(saved?.result?.swapped);
-  const shopped = Boolean(saved?.result?.shopped);
-  if (!swapped && !shopped && !Object.keys(cart.items).length && !pantry.size) return false;
-  if (!saved?.result || (saved.stamp !== dataStamp && !swapped && !shopped)) return false;
+  if (!saved?.result?.storeGroups) return false;
   try {
     lastResult = saved.result;
-    // Cu rețete schimbate, după date noi păstrăm mesele alese și le recalculăm
-    if (saved.stamp !== dataStamp && !rebuildPlan(lastResult)) {
-      lastResult = null;
-      return false;
+    // Între timp ceva din cămară poate fi expirat: lista se face din ce mai e acolo
+    const have = stockQty();
+    const stockKey = (qty) => JSON.stringify(Object.entries(qty || {}).sort());
+    const stockChanged = !lastResult.shopped && stockKey(lastResult.stock) !== stockKey(have);
+    if (stockChanged) lastResult.stock = have;
+    // Date sau reguli noi: aceleași mese, recalculate. Dacă una nu mai e permisă, facem plan nou
+    if (saved.stamp !== dataStamp || !recipesStillMatch(lastResult)) {
+      if (!rebuildPlan(lastResult)) {
+        lastResult = null;
+        return false;
+      }
+    } else if (stockChanged) {
+      recomputePlan(lastResult);
     }
     refreshDisplayedPrices();
     return true;
@@ -1672,7 +1738,7 @@ const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|n|i|mi|imi|mie|place|pl
 const EXCLUSION_NOISE = new Set("de din cu la si nici nu mai deloc prea chiar foarte tare tot toate toata totul orice fel forma sub in mancare mancaruri retete crud cruda crude fiert fiarta fierte prajit prajita prajite gatit gatita gatite copt coapta coapte cruzi fierti prajiti gatiti copti proaspeti feliati rasi proaspat proaspata proaspete feliat feliata ras rasa extravirgin verde verzi rosu alb alba albe albi galben galbena galbene negru neagra negre severa sever grava grav puternica puternic usoara mare va rog pls multumesc inclusiv neaparat niciodata".split(" "));
 const CONNECTORS = new Set(["de", "din", "cu"]);
 // „ulei de arahide”, „pastă de susan”: contează ce urmează după „de”
-const CARRIERS = new Set("ulei pasta unt lapte sos suc faina crema seminte miez felii bucati zeama conserva bautura piure file frunze fire".split(" "));
+const CARRIERS = new Set("ulei pasta unt lapte sos suc faina crema seminte miez felii bucati zeama conserva bautura piure file frunze fire albus albusul galbenus galbenusul".split(" "));
 
 /* ----- Ce înseamnă fiecare aliment scris -----
    w = cum îl scriu oamenii (fără diacritice); i = produsele scoase; t = etichetele scoase;
@@ -1794,12 +1860,14 @@ const FOODS = [
   { w: "cocos|nuca de cocos", t: ["cocos"] },
   { w: "lapte de migdale", i: ["migdale"] },
   // nuci și semințe
-  { w: "nuci|nuca|fructe cu coaja|fructe cu coaja lemnoasa|fructe cu coaja tare", t: ["nuci"], i: ["migdale"] },
+  { w: "nuci|nuca|fructe cu coaja|fructe cu coaja lemnoasa|fructe cu coaja tare|fructe oleaginoase|oleaginoase|fructe uleioase", t: ["nuci"], i: ["migdale"] },
+  // „fructe seci” poate însemna și nuci, și fructe uscate: scoatem amândouă
+  { w: "fructe seci", t: ["nuci"], i: ["migdale", "prune_uscate", "curmale", "caise_uscate", "stafide"] },
   { w: "miez de nuca", i: ["nuci"] },
   { w: "aluna|alune|arahida|arahide|alune de pamant", i: ["arahide", "unt_arahide"] },
   { w: "unt de arahide|pasta de arahide", i: ["unt_arahide"] },
   { w: "migdala|migdale", i: ["migdale"] },
-  { w: "samanta|seminte", t: ["seminte"], m: ["paine", "chifle"] },
+  { w: "samanta|seminte|seminte oleaginoase", t: ["seminte"], m: ["paine", "chifle"] },
   { w: "susan|sesam", t: ["susan"], m: BREAD },
   { w: "tahini|pasta de susan", i: ["tahini"] },
   { w: "chia|seminte de chia", i: ["chia"] },
@@ -1903,6 +1971,12 @@ function parseExclusion(part) {
   const filler = tokens.map(normalizeText).join(" ").match(EXCLUSION_FILLER);
   const words = tokens.slice(filler ? filler[0].trim().split(" ").length : 0);
   const w = words.map(normalizeText);
+  // „proteina din lapte”, „proteine din ou” = alimentul însuși
+  if (w.length > 1 && /^protein(a|e|ele|ei)?$/.test(w[0])) {
+    const skip = w.length > 2 && ["de", "din", "a", "al", "ale"].includes(w[1]) ? 2 : 1;
+    words.splice(0, skip);
+    w.splice(0, skip);
+  }
   const text = (from, to) => words.slice(from, to).join(" ");
   if (!w.length) return [];
 
@@ -1959,13 +2033,18 @@ const DIET_MODE_DESC = {
 const DIET_WORDS = new Map(
   Object.entries({
     lactoza: ["lactoza", "lactose free"],
-    lapte: ["lapte", "laptele", "lactate", "lactatele", "lapte de vaca", "proteina din lapte", "proteina laptelui"],
-    gluten: ["gluten", "glutenul", "gluten free", "celiac", "celiaca", "celiachie", "grau"],
-    ou: ["ou", "oul", "oua", "ouale"],
+    lapte: ["lapte", "laptele", "laptelui", "lactate", "lactatele", "lapte de vaca", "laptelui de vaca", "cazeina", "caseina", "zer", "lactoproteine", "lactoproteina", "aplv"],
+    gluten: ["gluten", "glutenul", "gluten free", "gluten din grau", "gluten de grau", "celiac", "celiaca", "celiachie", "grau"],
+    ou: ["ou", "oul", "oua", "ouale", "oului", "oualor", "albus", "albusul", "galbenus", "galbenusul"],
     vegetarian: ["vegetarian", "vegetariana"],
     vegan: ["vegan", "vegana"]
   }).flatMap(([diet, words]) => words.map((word) => [word, diet]))
 );
+
+// Afecțiuni: aplicația nu le tratează; cerem alimentele de evitat, nu „verifică scrierea”
+const HEALTH_WORDS = new Set("diabet diabetic diabetica sarcina insarcinata gravida tensiune hipertensiune hipertensiv colesterol gastrita ulcer guta reflux anemie".split(" "));
+// „diabet zaharat”, „colesterol mărit”: ajunge un singur cuvânt
+const isHealthWord = (phrase) => normalizeText(phrase).split(/\s+/).some((w) => headForms(w).some((f) => HEALTH_WORDS.has(f)));
 
 // Înlocuitorii fiecărui regim, în ordinea preferată
 const PLANT_SWAPS = {
@@ -2035,11 +2114,12 @@ function exclusionRules(prefs) {
   const excluded = new Set();
   const maybe = new Map(); // produs → cuvintele pentru care verifici eticheta
   const unknown = [];
+  const health = [];
   const optional = [];
   for (const part of String(prefs.exclusions || "").normalize("NFC").split(EXCLUSION_SPLIT)) {
     for (const { diet, food, word } of parseExclusion(part)) {
       if (diet) diets.add(diet);
-      else if (!food) unknown.push(word);
+      else if (!food) (isHealthWord(word) ? health : unknown).push(word);
       else if (food.optional) optional.push(word);
       else {
         ingredientsOf(food).forEach((id) => excluded.add(id));
@@ -2050,7 +2130,7 @@ function exclusionRules(prefs) {
       }
     }
   }
-  return { diets, excluded, maybe, unknown, optional };
+  return { diets, excluded, maybe, unknown, health, optional };
 }
 
 // Rețeta potrivită regimului (cu înlocuiri, dacă e cazul) sau null dacă nu se poate
@@ -2080,12 +2160,27 @@ function adaptRecipe(recipe, rules) {
   return swaps.length ? { ...recipe, ingredients, swaps } : recipe;
 }
 
+const quoteWords = (list) => `„${list.join("”, „")}”`;
+
+function healthNote(health) {
+  return health.length ? `Nu ținem cont de afecțiuni (${quoteWords(health)}). Scrie alimentele pe care le eviți.` : "";
+}
+
+// Deasupra planului: ce ai scris și nu am înțeles rămâne posibil în rețete
+function exclusionWarnings(rules) {
+  return [
+    rules.unknown.length ? `Din excluderi nu am recunoscut ${quoteWords(rules.unknown)}. Verifică scrierea sau ingredientele rețetelor.` : "",
+    healthNote(rules.health)
+  ].filter(Boolean);
+}
+
 // Doar avertismentul: un cuvânt care nu se potrivește cu niciun produs n-ar exclude nimic
 function describeExclusions(prefs) {
-  const { unknown, optional } = exclusionRules(prefs);
-  const quote = (list) => `„${list.join("”, „")}”`;
+  const { unknown, health, optional } = exclusionRules(prefs);
+  const quote = quoteWords;
   return [
     unknown.length ? `Nu am găsit niciun produs cu ${quote(unknown)} (verifică scrierea).` : "",
+    healthNote(health),
     optional.length ? `Nu sunt în lista de cumpărături: ${quote(optional)} — pui doar dacă vrei.` : ""
   ].filter(Boolean).join(" ");
 }
@@ -2545,6 +2640,39 @@ function maxRepeatsFor(days) {
   return days <= 7 ? 2 : days <= 14 ? 3 : 4;
 }
 
+function mostRepeated(plan) {
+  return Math.max(0, ...Object.values(plan.usageCount));
+}
+
+// Mese care au primit o rețetă de alt fel (ex. o mâncare de prânz la micul dejun)
+function wrongMeals(plan, mealsPerDay) {
+  const types = Object.fromEntries(getSlotDefinitions(mealsPerDay).map((d) => [d.label, d.mealType]));
+  return plan.selectedSlots.filter((s) => (s.recipe.mealType || "principal") !== types[s.slotLabel]).length;
+}
+
+// Bani puțini pentru varietate: căutăm cel mai mic număr de repetări care încape în 90% din buget,
+// cu rețete ieftine. null dacă nu se poate mai bine decât planul dat
+function variedPlan(plan, input) {
+  let low = maxRepeatsFor(Math.ceil(input.targetMeals / input.mealsPerDay));
+  let high = mostRepeated(plan) - 1;
+  let best = null;
+  while (low <= high) {
+    const cap = Math.floor((low + high) / 2);
+    const next = buildPlanSlots({ ...input, budget: input.budget * SPEND_MAX, mode: "economic", maxRepeatsOverride: cap });
+    if (
+      next.selectedSlots.length >= input.targetMeals &&
+      mostRepeated(next) <= cap &&
+      wrongMeals(next, input.mealsPerDay) <= wrongMeals(plan, input.mealsPerDay)
+    ) {
+      best = next;
+      high = cap - 1;
+    } else {
+      low = cap + 1;
+    }
+  }
+  return best;
+}
+
 // Ingredientul principal, ca să nu avem linte sau pui la două mese din aceeași zi
 function mainIngredient(recipe) {
   const ids = recipe.ingredients.map((i) => i.id);
@@ -2966,6 +3094,14 @@ function runPlanner(prefs) {
     }
   }
   plan = plan || (mode === "economic" && cheap) || buildPlanSlots({ ...planInput, mode });
+  // La buget mic, aceeași rețetă poate ieși de 7 ori: încercăm un plan mai variat
+  if (budgetMode === "auto" && cheap?.selectedSlots.length >= targetMeals) {
+    const varied = variedPlan(plan, planInput);
+    if (varied) {
+      plan = varied;
+      mode = "economic";
+    }
+  }
 
   // Rețetele de mai sus sunt alese ca și cum n-ai avea nimic în cămară, deci meniul nu depinde de ea.
   // Cămara intră în alegere doar când banii nu ajung pentru toate mesele
@@ -3158,6 +3294,17 @@ function revertRecipe(result, slot) {
   recomputePlan(result);
 }
 
+// Rețetele păstrate arată la fel cu regulile de acum (excluderi, regim, porții)?
+function recipesStillMatch(result) {
+  const byId = Object.fromEntries(appData.recipes.map((r) => [r.id, r]));
+  const rules = exclusionRules(result.prefs);
+  const key = (recipe) => recipe.ingredients.map((i) => `${i.id}:${i.qty}`).join();
+  return planSlots(result).every((s) => {
+    const now = byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules);
+    return now && key(now) === key(s.recipe);
+  });
+}
+
 // După date noi: aceleași mese, cu prețurile și rețetele de acum
 function rebuildPlan(result) {
   const byId = Object.fromEntries(appData.recipes.map((r) => [r.id, r]));
@@ -3338,6 +3485,8 @@ function renderResults(result) {
   if (bread) linesForCopy.push(bread);
   const variable = maybeNote(result);
   if (variable) linesForCopy.push(variable);
+  const unclear = exclusionWarnings(rules);
+  unclear.forEach((text) => linesForCopy.push(`⚠ ${text}`));
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
     const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}${s.leftover ? ` (${leftoverText(result, s)})` : ""}`).join(" | ");
@@ -3484,8 +3633,15 @@ function renderResults(result) {
       ? "Aport estimat sub pragul optim — tipic pentru bugetele foarte strânse."
       : "Aport estimat pe mesele planificate.";
 
+  const repeatMax = Math.max(0, ...Object.values(result.usageCount));
+  const repeatHtml =
+    result.budgetMode === "auto" && repeatMax > maxRepeatsFor(result.days)
+      ? `<p class="muted" style="margin: 6px 0 0;">La acest buget nu încape mai multă varietate: o rețetă apare de ${countWord(repeatMax, "dată", "ori")}. Cu un buget mai mare primești mai multe rețete diferite.</p>`
+      : "";
+
   container.innerHTML = `
     ${tooSmall ? tooSmallHtml(tooSmall) : ""}
+    ${unclear.map((text) => `<div class="card notice exclusion-warn">⚠ ${escapeHtml(text)}</div>`).join("")}
     <div class="card mode-card ${meta.cls}">
       <div class="mode-head">
         <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
@@ -3500,6 +3656,7 @@ function renderResults(result) {
         <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
       </div>
       <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
+      ${repeatHtml}
       <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină (cu garnitură).</p>${cookingNote(result)}
     </div>
 
@@ -3531,6 +3688,7 @@ function renderResults(result) {
       ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
       ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
       ${variable ? `<p class="diet-reminder">⚠ ${escapeHtml(variable)}</p>` : ""}
+      ${pantryAskHtml(result)}
       ${cartBarHtml}
       ${fromStockHtml(result)}
       ${groupsHtml}
@@ -3785,12 +3943,16 @@ async function init() {
     if (lastResult?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
     lastSwapKey = noAltKey = "";
     budgetInfoOpen = false;
+    askAboutPantry(Boolean(lastResult?.shopped));
     renderResults(runPlanner(prefs));
     refreshAdmin();
   });
 
   await syncBeforePlanning();
-  if (!restoreSavedList()) renderResults(runPlanner(readFormPrefs()));
+  if (!restoreSavedList()) {
+    askAboutPantry(false);
+    renderResults(runPlanner(readFormPrefs()));
+  }
   refreshAdmin();
 
   // Când revii în aplicație, preia prețurile schimbate între timp
