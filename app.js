@@ -4852,7 +4852,7 @@ function renderResults(result) {
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. La „detalii” vezi prețul pe pachet, cât folosești și butonul „Am deja în casă”. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
+      <p class="muted">Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare. La „detalii” vezi prețul pe pachet, cât folosești și butonul „Am deja în casă”. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
