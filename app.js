@@ -2982,22 +2982,39 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
   };
 }
 
-// Kcal pe porție (o persoană). null dacă lipsește kcal la vreun ingredient, ca să nu arătăm un total parțial
-function recipeKcal(recipe) {
+// Kcal, glucide sau grăsimi pe porție (o persoană). null dacă lipsește valoarea la vreun ingredient,
+// ca să nu arătăm un total parțial
+function perServing(recipe, field) {
   let total = 0;
   for (const item of recipe.ingredients) {
     const ing = ingById[item.id];
-    if (typeof ing?.kcal !== "number") return null;
-    total += ing.kcal * (ing.unit === "buc" ? item.qty : item.qty / 100);
+    if (typeof ing?.[field] !== "number") return null;
+    total += ing[field] * (ing.unit === "buc" ? item.qty : item.qty / 100);
   }
   return total / (recipe.servings || 1);
 }
 
-// Aceeași medie pe zi ca la proteine și fibre
+function recipeKcal(recipe) {
+  return perServing(recipe, "kcal");
+}
+
 function dailyKcal(slots, mealsPerDay) {
-  const values = slots.map((s) => recipeKcal(s.recipe));
+  return dailyValue(slots, mealsPerDay, "kcal");
+}
+
+// Aceeași medie pe zi ca la proteine și fibre
+function dailyValue(slots, mealsPerDay, field) {
+  const values = slots.map((s) => perServing(s.recipe, field));
   if (!values.length || values.includes(null)) return null;
   return values.reduce((a, b) => a + b, 0) / Math.max(0.01, slots.length / mealsPerDay);
+}
+
+// Proteine, glucide (fără fibre), grăsimi și fibre. Glucidele și grăsimile lipsesc dacă datele nu le au
+function nutrientText(protein, carbs, fat, fiber) {
+  return [[protein, "prot"], [carbs, "glucide"], [fat, "grăsimi"], [fiber, "fibre"]]
+    .filter(([value]) => value !== null)
+    .map(([value, label]) => `~${Math.round(value)}g&nbsp;${label}`)
+    .join(" · ");
 }
 
 // Rotunjit la 10, ca să se vadă că e o estimare
@@ -4870,7 +4887,7 @@ function renderResults(result) {
                     <span class="badge">${escapeHtml(cuisineLabel)}</span>
                   </div>
                   <div class="muted">
-                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}~${Math.round(r.stats.proteinPerServing)}g&nbsp;prot / ~${Math.round(r.stats.fiberPerServing)}g&nbsp;fibre per pers.${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
+                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)} per pers.${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
                   </div>
                 </summary>
                 <div class="recipe-body">
@@ -4984,7 +5001,7 @@ function renderResults(result) {
         <p class="mode-desc">${escapeHtml(rules.diets.size && !lowSpend ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
         <div class="mode-meta-row">
           <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
-          <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
+          <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}${nutrientText(result.avgProteinPerDay, dailyValue(planSlots(result), result.mealsPerDay, "carbs"), dailyValue(planSlots(result), result.mealsPerDay, "fat"), result.avgFiberPerDay)}</span>
           <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
         </div>
         <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>

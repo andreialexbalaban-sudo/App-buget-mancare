@@ -40,7 +40,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - „♡ Favorită” (sub rețetă): în planurile următoare ia locul unei rețete de același fel, chiar dacă ai gătit-o de curând, cât încape în buget și filtre. Intră o singură dată, fără repetări în plus.
 - „✕ Nu-mi place” (sub rețetă): rețeta se înlocuiește pe loc în toate mesele și nu mai e aleasă. O readuci din lista „Rețete favorite și ascunse” de jos din „Meniu” (de unde scoți și favoritele) sau cu „Revino la inițială”.
 - „Suma de pe bon” (sub „Am făcut cumpărăturile”): scrii suma și alegi „Doar mâncare” sau „Și produse pentru casă”. La „Doar mâncare” arată diferența față de estimare și cât rămâne din buget; bonurile aceluiași plan se adună. Ultimele 20 rămân într-o listă, doar pe telefon.
-- Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
+- Arată pe fiecare rețetă kcal, proteine, glucide, grăsimi și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
 - Arată „Autonomie maximă”: câte zile ai putea acoperi cu același buget în mod economie (până la 30, apoi „peste 30 de zile”).
 - Rezultatele au două file, „Cumpărături” și „Meniu”. Zilele au dată (de la ziua în care ai făcut planul sau, dacă apeși mai târziu „Am făcut cumpărăturile”, de atunci), iar ziua de azi e evidențiată și deschisă. Celelalte zile sunt pliate, cu numele felurilor.
 - Arată de când sunt prețurile de bază (`pricesDate` din `date.json`); un preț editat de peste 2 luni primește un avertisment.
@@ -101,7 +101,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - `app.js` — logica aplicației: conectează formularul, Motorul de calcul, datele, prețurile comune și afișarea.
 - `date.json` — baza de date editabilă manual:
   - **magazine** și **bucătării:** identificator și nume
-  - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, kcal, proteine, fibre, etichete de excludere (alergeni/tip produs). `kcal`, `protein` și `fiber` sunt per 100 g sau 100 ml (la `buc`, per bucată); `kcal` e aproximativ, pentru produsul crud sau uscat (carnea cu os include osul, la conserve se numără doar partea scursă). Dacă lipsește `kcal` la un ingredient, rețeta nu afișează kcal.
+  - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, kcal, proteine, glucide, grăsimi, fibre, etichete de excludere (alergeni/tip produs). `kcal`, `protein`, `carbs` (glucide, fără fibre), `fat` (grăsimi) și `fiber` sunt per 100 g sau 100 ml (la `buc`, per bucată); `kcal` e aproximativ, pentru produsul crud sau uscat (carnea cu os include osul, la conserve se numără doar partea scursă). Dacă lipsește `kcal`, `carbs` sau `fat` la un ingredient, rețeta nu afișează valoarea respectivă.
   - **pricesDate:** data la care au fost luate prețurile de bază (AAAA-LL-ZZ)
   - **rețete:** nume, tip de bucătărie, nivel de buget, tip de masă, porții, timp de gătire, ingrediente cu gramaje, pași scurți; opțional `garnitura` (ce se poate pune alături) și `proaspat` (nu se gătește pentru 2 mese)
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
