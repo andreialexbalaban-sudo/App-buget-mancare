@@ -2702,10 +2702,17 @@ function updateDietNote() {
 }
 
 function labelReminder(prefs) {
-  const { diets } = exclusionRules(prefs);
-  const parts = [];
+  const { diets, excluded } = exclusionRules(prefs);
+  const traces = [];
   if (["lactoza", "lapte", "gluten", "ou", "vegan", "post", "post_peste"].some((d) => diets.has(d))) {
-    parts.push("Verifică eticheta fiecărui produs: unele mărci au urme de lapte, gluten sau ou.");
+    traces.push("lapte", "gluten", "ou");
+  }
+  // Produsele cu nuci sunt scoase din plan, dar urmele de pe ambalaj le știe doar eticheta
+  if ([...excluded].some((id) => ingById[id]?.tags?.includes("nuci"))) traces.push("nuci", "arahide");
+  const parts = [];
+  if (traces.length) {
+    const last = traces.pop();
+    parts.push(`Verifică eticheta fiecărui produs: unele mărci au urme de ${traces.join(", ")} sau ${last}.`);
   }
   if (diets.has("vegetarian") || diets.has("vegan")) {
     parts.push("Verifică eticheta și la brânzeturi: unele (și parmezanul) sunt făcute cu cheag animal.");
