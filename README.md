@@ -19,7 +19,10 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - La unele rețete adaugă garnitură (pâine, orez, paste, mămăligă etc.), iar porțiile sărace în calorii le mărește (cel mult de 1,5 ori).
 - Gătit o dată pentru 2 mese (se poate alege „La fiecare masă”): ce gătești seara mănânci și a doua zi la prânz, iar cu o singură masă gătită pe zi, o mănânci și a doua zi. Micul dejun și unele rețete se gătesc mereu proaspăt.
 - Cantitățile din pașii rețetei sunt calculate pentru numărul de persoane ales.
-- Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu butoane de copiere și de trimitere (Mesaje, WhatsApp), și costul total estimat în lei.
+- Sus în formular sunt bugetul, persoanele, zilele, regimurile și alimentele de evitat; restul stă în „Mai multe opțiuni”, cu un rezumat a ce e ales acolo. La prima deschidere planul afișat e marcat „Exemplu”.
+- După „Calculează planul” derulează la rezultat. Totalul e primul, iar explicațiile sunt pliate în „Detalii despre plan” (avertismentele rămân la vedere).
+- Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu butoane de copiere și de trimitere (Mesaje, WhatsApp), și costul total estimat în lei. La fiecare produs, „detalii” arată prețul pe pachet, cât folosești și „Am deja în casă”.
+- Cantitățile se scriu cu virgulă: gramele și mililitrii întregi, bucățile în sferturi (sub una) sau jumătăți, rotunjite în sus.
 - Un magazin în plus apare doar dacă aduce măcar 10 lei economie. La buget mic rămâne și pentru mai puțin (de la 2 lei), dacă fără el lista ar trece de 90% din buget. Sub total arată cât ar costa aceeași listă luată dintr-un singur magazin.
 - Poți adăuga pe listă produse proprii (detergent, hârtie). Nu intră în total; cele bifate dispar după „Am făcut cumpărăturile” sau a doua zi.
 - Dacă bifezi mai mult de 3 magazine, te avertizează că drumul poate costa mai mult decât diferența de preț.
@@ -39,7 +42,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - „Suma de pe bon” (sub „Am făcut cumpărăturile”): scrii suma și alegi „Doar mâncare” sau „Și produse pentru casă”. La „Doar mâncare” arată diferența față de estimare și cât rămâne din buget; bonurile aceluiași plan se adună. Ultimele 20 rămân într-o listă, doar pe telefon.
 - Arată pe fiecare rețetă kcal, proteine și fibre estimate de persoană, plus media pe zi pentru mesele din plan.
 - Arată „Autonomie maximă”: câte zile ai putea acoperi cu același buget în mod economie (până la 30, apoi „peste 30 de zile”).
-- Rezultatele au două file, „Cumpărături” și „Meniu”. Zilele au dată (de la ziua în care ai făcut planul sau, dacă apeși mai târziu „Am făcut cumpărăturile”, de atunci), iar ziua de azi e evidențiată și deschisă.
+- Rezultatele au două file, „Cumpărături” și „Meniu”. Zilele au dată (de la ziua în care ai făcut planul sau, dacă apeși mai târziu „Am făcut cumpărăturile”, de atunci), iar ziua de azi e evidențiată și deschisă. Celelalte zile sunt pliate, cu numele felurilor.
 - Arată de când sunt prețurile de bază (`pricesDate` din `date.json`); un preț editat de peste 2 luni primește un avertisment.
 - Prânzul și cina nu folosesc rețete de mic dejun (doar dacă filtrele nu lasă niciun fel principal).
 - Dacă bugetul acoperă mai puțin de jumătate din mesele cerute, sus apare „Buget prea mic”, cu cât se poate acoperi; lista rămâne dedesubt. Dacă nu ajunge nici pentru o masă, apare doar mesajul.

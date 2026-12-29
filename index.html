@@ -834,6 +834,139 @@
       gap: 14px;
     }
 
+    /* După „Calculează planul” derulăm aici */
+    #results { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 8px); }
+
+    /* Pliante: „Mai multe opțiuni”, „Detalii despre plan”, zilele din meniu */
+    .fold-chevron {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 8px;
+      border-right: 1.8px solid currentColor;
+      border-bottom: 1.8px solid currentColor;
+      transform: rotate(-45deg);
+      vertical-align: 1px;
+    }
+
+    details[open] > summary .fold-chevron {
+      transform: rotate(45deg);
+      vertical-align: 3px;
+    }
+
+    .more-options {
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .more-options > summary {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 12px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .more-options > summary::-webkit-details-marker { display: none; }
+
+    .more-title { font-size: 14px; font-weight: 700; color: var(--accent); }
+
+    .more-recap { font-size: 12px; color: var(--muted); }
+
+    .more-options[open] > summary {
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .more-options > .field { margin: 0 12px 14px; }
+
+    .example-note {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      text-align: left;
+      color: var(--info-text);
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      border-radius: 10px;
+    }
+
+    .plan-info > summary {
+      margin-top: 4px;
+      padding: 4px 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .plan-info > summary::-webkit-details-marker { display: none; }
+    .plan-info > .mode-desc { margin-top: 6px; }
+
+    .item-more > summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 10px;
+      padding: 2px 0 4px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .item-more > summary::-webkit-details-marker { display: none; }
+    .item-more > summary .muted { margin: 0; }
+    .item-more-link { font-size: 12px; font-weight: 600; color: var(--accent); }
+    .item-more-link::after { content: " ▾"; }
+    .item-more[open] .item-more-link::after { content: " ▴"; }
+    .item-more .home-btn { margin-top: 4px; }
+
+    .shop-item.in-cart .item-more > summary .muted {
+      text-decoration: line-through;
+      opacity: 0.5;
+    }
+
+    .day-fold {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0 8px;
+    }
+
+    .day-fold > summary {
+      padding: 10px 2px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .day-fold > summary .day-head {
+      display: block;
+      margin: 0;
+    }
+
+    .day-fold > summary::-webkit-details-marker { display: none; }
+
+    .day-fold[open] { padding-bottom: 8px; }
+
+    .day-dishes {
+      display: block;
+      margin-top: 4px;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .day-dishes span {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .day-fold[open] .day-dishes { display: none; }
+
     .price-btn {
       display: inline-flex;
       align-items: center;
@@ -1069,15 +1202,12 @@
       cursor: pointer;
     }
 
-    .shop-label .muted { display: block; }
-
     .home-btn {
       display: block;
       margin-top: 4px;
     }
 
     .shop-item.in-cart .shop-label strong,
-    .shop-item.in-cart .shop-label .muted,
     .shop-item.in-cart .price {
       text-decoration: line-through;
     }
@@ -1418,30 +1548,62 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label for="mealsPerDay">Mese / zi</label>
-          <select id="mealsPerDay">
-            <option value="1">1 masă gătită</option>
-            <option value="2" selected>2 mese (prânz + cină)</option>
-            <option value="3">3 mese (+ mic dejun)</option>
-          </select>
+      <div class="field">
+        <div class="field-head">
+          <div class="field-head-left">
+            <span class="field-label">Regim și intoleranțe</span>
+            <span id="dietsCount" class="count-pill"></span>
+          </div>
         </div>
-        <div class="field">
-          <label for="budgetMode">Mod buget</label>
-          <select id="budgetMode">
-            <option value="auto" selected>Automat (după buget)</option>
-            <option value="economic">Economie maximă</option>
-            <option value="mediu">Echilibrat</option>
-            <option value="complet">Confort</option>
-          </select>
+        <div class="carousel-wrap">
+          <div id="diets" class="pills-row">
+            <label class="pill"><input type="checkbox" name="diet" value="lactoza" /><span>Intoleranță la lactoză</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="lapte" /><span>Alergie la lapte</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="gluten" /><span>Fără gluten</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="ou" /><span>Fără ou</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="vegetarian" /><span>Vegetarian</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="vegan" /><span>Vegan</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="post" /><span>De post</span></label>
+            <label class="pill"><input type="checkbox" name="diet" value="post_peste" /><span>Post cu pește</span></label>
+          </div>
         </div>
+        <span class="hint">Glisează stânga–dreapta pentru toate opțiunile.</span>
+      </div>
+
+      <div class="field">
+        <label for="exclusions">Alimente de evitat (separate prin virgulă)</label>
+        <input id="exclusions" type="text" placeholder="ex: somon, ton, porc, lactate" autocomplete="off" />
+        <span id="dietUnderstood" class="hint" hidden></span>
+      </div>
+
+      <details id="moreOptions" class="more-options">
+        <summary>
+          <span class="more-title"><span class="fold-chevron" aria-hidden="true"></span>Mai multe opțiuni</span>
+          <span id="moreSummary" class="more-recap"></span>
+        </summary>
+      <div class="field">
+        <label for="mealsPerDay">Mese / zi</label>
+        <select id="mealsPerDay">
+          <option value="1">1 masă gătită</option>
+          <option value="2" selected>2 mese (prânz + cină)</option>
+          <option value="3">3 mese (+ mic dejun)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="budgetMode">Mod buget</label>
+        <select id="budgetMode">
+          <option value="auto" selected>Automat</option>
+          <option value="economic">Economie maximă</option>
+          <option value="mediu">Echilibrat</option>
+          <option value="complet">Confort</option>
+        </select>
       </div>
 
       <div class="field">
         <label for="nutritionGoal">Obiectiv nutrițional</label>
         <select id="nutritionGoal">
-          <option value="auto" selected>Automat (după buget)</option>
+          <option value="auto" selected>Automat</option>
           <option value="proteine">Mai multe proteine</option>
           <option value="fibre">Mai multe fibre</option>
           <option value="echilibrat">Echilibrat (proteine + fibre)</option>
@@ -1485,33 +1647,7 @@
         <span class="hint">Glisează stânga–dreapta pentru toate bucătăriile. „Rapid” bifat singur alege din toate rețetele de cel mult 30 de minute.</span>
       </div>
 
-      <div class="field">
-        <div class="field-head">
-          <div class="field-head-left">
-            <span class="field-label">Regim și intoleranțe</span>
-            <span id="dietsCount" class="count-pill"></span>
-          </div>
-        </div>
-        <div class="carousel-wrap">
-          <div id="diets" class="pills-row">
-            <label class="pill"><input type="checkbox" name="diet" value="lactoza" /><span>Intoleranță la lactoză</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="lapte" /><span>Alergie la lapte</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="gluten" /><span>Fără gluten</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="ou" /><span>Fără ou</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="vegetarian" /><span>Vegetarian</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="vegan" /><span>Vegan</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="post" /><span>De post</span></label>
-            <label class="pill"><input type="checkbox" name="diet" value="post_peste" /><span>Post cu pește</span></label>
-          </div>
-        </div>
-        <span class="hint">Glisează stânga–dreapta pentru toate opțiunile.</span>
-      </div>
-
-      <div class="field">
-        <label for="exclusions">Alimente de evitat (separate prin virgulă)</label>
-        <input id="exclusions" type="text" placeholder="ex: somon, ton, porc, lactate" autocomplete="off" />
-        <span id="dietUnderstood" class="hint" hidden></span>
-      </div>
+      </details>
 
       <button type="submit" class="btn-primary">Calculează planul</button>
     </form>

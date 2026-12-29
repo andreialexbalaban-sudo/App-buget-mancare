@@ -386,12 +386,15 @@ function emptyQuote(ing, storeId, neededQty) {
   return { storeId, unitPrice: 0, packSize: ing.packSize, bulk: false, packs, subtotal: 0, neededQty };
 }
 
-function quantityText(i) {
+function quantityParts(i) {
   // \u00a0 = spațiu care nu rupe rândul: cantitatea și unitatea rămân împreună
   const tie = (text) => text.replace(/ /g, "\u00a0");
-  if (i.bulk) return `La kg: cumperi ${tie(formatQty(i.neededQty, i.unit))} ·\u00a0${tie(formatLei(i.unitPrice))}/kg`;
-  const perPack = i.packs > 1 ? ` (${tie(formatLei(i.unitPrice))}/pachet)` : "";
-  return `${i.packs}\u00a0×\u00a0${tie(formatQty(i.packSize, i.unit))}${perPack} ·\u00a0folosești\u00a0${tie(formatQty(i.neededQty, i.unit))}`;
+  if (i.bulk) return { buy: `La kg: cumperi ${tie(formatQty(i.neededQty, i.unit))}`, more: `${tie(formatLei(i.unitPrice))}/kg` };
+  const perPack = i.packs > 1 ? `${tie(formatLei(i.unitPrice))}/pachet ·\u00a0` : "";
+  return {
+    buy: `${i.packs}\u00a0×\u00a0${tie(formatQty(i.packSize, i.unit))}`,
+    more: `${perPack}folosești\u00a0${tie(formatQty(i.neededQty, i.unit))}`
+  };
 }
 
 function formatDate(iso) {
@@ -645,18 +648,22 @@ function shopItemHtml(storeId, i) {
     !inCart && had !== undefined
       ? `<div class="updated-note">În coș ai ${formatQty(had, i.unit)}; acum îți trebuie mai mult.</div>`
       : "";
+  const { buy, more } = quantityParts(i);
   return `
     <li class="shop-item${inCart ? " in-cart" : ""}">
       <input type="checkbox" class="cart-box" id="${boxId}" data-ing="${escapeHtml(i.id)}" aria-label="Pus în coș: ${escapeHtml(i.name)}"${inCart ? " checked" : ""} />
       <div class="shop-info">
         <label class="shop-label" for="${boxId}">
           <strong>${escapeHtml(i.name)}</strong>
-          <span class="muted">${quantityText(i)}</span>
         </label>
         ${i.fromStock ? `<div class="stock-note">Plus ${formatQty(i.fromStock, i.unit)} din cămară</div>` : ""}
         ${moreNote}
         ${updatedPriceHtml(storeId, i.id)}
-        ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">Am deja în casă</button>`}
+        <details class="item-more" data-keep="item-${escapeHtml(storeId)}-${escapeHtml(i.id)}">
+          <summary><span class="muted">${buy}</span><span class="item-more-link">detalii</span></summary>
+          <div class="muted">${more}</div>
+          ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">Am deja în casă</button>`}
+        </details>
       </div>
       <button type="button" class="price-btn" data-store="${escapeHtml(storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul sau gramajul: ${escapeHtml(i.name)}">
         <span class="price">${formatLei(i.subtotal)}</span>
@@ -1234,7 +1241,7 @@ function stockBoxHtml() {
       return `
         <li class="stock-row">
           <span class="stock-name">${name}</span>
-          <input type="text" class="stock-qty" data-ing="${escapeHtml(id)}" value="${Number(stock[id].qty)}" inputmode="decimal" autocomplete="off" aria-label="Cât mai ai: ${name}" />
+          <input type="text" class="stock-qty" data-ing="${escapeHtml(id)}" value="${String(Math.round(stock[id].qty * 100) / 100).replace(".", ",")}" inputmode="decimal" autocomplete="off" aria-label="Cât mai ai: ${name}" />
           <span class="stock-unit">${escapeHtml(ing.unit)}</span>
           <button type="button" class="link-btn stock-remove" data-ing="${escapeHtml(id)}">Șterge</button>
         </li>`;
@@ -2127,9 +2134,13 @@ function formatLei(val) {
   return `${(Math.round(val * 100) / 100).toFixed(2).replace(".", ",")} lei`;
 }
 
+// Cu virgulă; gramele și mililitrii întregi, bucățile în sferturi (sub una) sau jumătăți,
+// în sus, ca să nu pară că ajung mai puține pachete
 function formatQty(qty, unit) {
-  const rounded = Math.round(qty * 10) / 10;
-  return `${rounded} ${unit}`;
+  const up = (step) => Math.ceil(qty / step - 1e-6) * step;
+  const rounded =
+    unit === "buc" ? up(qty < 1 ? 0.25 : 0.5) : qty < 1 ? Math.round(qty * 10) / 10 : Math.round(qty);
+  return `${String(rounded).replace(".", ",")} ${unit}`;
 }
 
 function showError(msg) {
@@ -4625,13 +4636,12 @@ function renderResults(result) {
     .join("");
 
   const taste = readTaste();
+  // Dacă nicio zi nu e azi (plan vechi sau din viitor), prima rămâne deschisă
+  const hasToday = result.daySchedule.some((d) => isToday(dayDate(result, d.day)));
   const scheduleHtml = result.daySchedule
-    .map((d) => {
+    .map((d, dayIndex) => {
       const today = isToday(dayDate(result, d.day));
-      return `
-      <div class="day-block${today ? " today" : ""}">
-        <div class="day-head">${dayName(result, d.day)}${today ? ` <span class="today-badge">Azi</span>` : ""}</div>
-        <div class="recipes-wrap">
+      const dayBody = `<div class="recipes-wrap">
           ${d.slots
             .map((slot, slotIndex) => {
               const r = slot.recipe;
@@ -4705,8 +4715,20 @@ function renderResults(result) {
               </div>`;
             })
             .join("")}
-        </div>
+        </div>`;
+      if (today) {
+        return `
+      <div class="day-block today">
+        <div class="day-head">${dayName(result, d.day)} <span class="today-badge">Azi</span></div>
+        ${dayBody}
       </div>`;
+      }
+      const dishes = d.slots.map((slot) => `<span>${escapeHtml(slot.recipe.name)}</span>`).join("");
+      return `
+      <details class="day-block day-fold" data-keep="day-${d.day}"${!hasToday && dayIndex === 0 ? " open" : ""}>
+        <summary><span class="day-head"><span class="fold-chevron" aria-hidden="true"></span>${dayName(result, d.day)}</span><span class="day-dishes">${dishes}</span></summary>
+        ${dayBody}
+      </details>`;
     })
     .join("");
 
@@ -4745,30 +4767,16 @@ function renderResults(result) {
     ? `<p class="muted fish-note" style="margin: 6px 0 0;">La acest buget peștele nu încape; cu un buget mai mare apare în meniu.</p>`
     : "";
 
+  // Până apeși „Calculează planul” (nicio setare salvată), planul afișat e doar un exemplu
+  const exampleHtml = loadPrefs()
+    ? ""
+    : `<p class="example-note"><strong>Exemplu:</strong> plan pentru ${String(result.budget).replace(".", ",")} lei, ${countWord(result.people, "persoană", "persoane")} și ${countWord(result.days, "zi", "zile")}. Pune cifrele tale sus și apasă „Calculează planul”.</p>`;
+
   container.innerHTML = `
     ${tooSmall ? tooSmallHtml(tooSmall) : ""}
     ${unclear.map((text) => `<div class="card notice exclusion-warn">⚠ ${escapeHtml(text)}</div>`).join("")}
-    <div class="card mode-card ${meta.cls}">
-      <div class="mode-head">
-        <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
-        <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
-      </div>
-      <p class="mode-desc">${escapeHtml(rules.diets.size && !lowSpend ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
-      ${shortfallHtml}
-      ${overBudgetHtml}
-      ${proteinWarnHtml}
-      <div class="mode-meta-row">
-        <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
-        <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
-        <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
-      </div>
-      <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
-      ${repeatHtml}
-      ${fishNote}
-      <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină (cu garnitură).</p>${cookingNote(result)}
-    </div>
-
     <div class="card summary-grid">
+      ${exampleHtml}
       <div>
         <div class="label">Total estimat</div>
         <div class="big-val">${formatLei(result.totalCost)}</div>
@@ -4787,6 +4795,29 @@ function renderResults(result) {
         <div class="big-val">${result.coveredMeals} / ${result.targetMeals}</div>
       </div>
       ${oneStoreHtml(result)}
+    </div>
+
+    <div class="card mode-card ${meta.cls}">
+      <div class="mode-head">
+        <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
+        <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
+      </div>
+      ${shortfallHtml}
+      ${overBudgetHtml}
+      ${proteinWarnHtml}
+      ${repeatHtml}
+      ${fishNote}
+      <details class="plan-info" data-keep="plan-info">
+        <summary><span class="fold-chevron" aria-hidden="true"></span>Detalii despre plan</summary>
+        <p class="mode-desc">${escapeHtml(rules.diets.size && !lowSpend ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
+        <div class="mode-meta-row">
+          <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
+          <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}~${Math.round(result.avgProteinPerDay)}g prot · ~${Math.round(result.avgFiberPerDay)}g fibre</span>
+          <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
+        </div>
+        <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
+        <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină (cu garnitură).</p>${cookingNote(result)}
+      </details>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Alege ce vezi">
@@ -4821,7 +4852,7 @@ function renderResults(result) {
           ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
+      <p class="muted">Apasă pe un preț ca să-l actualizezi: salvezi direct cu parolă sau trimiți o propunere. La „detalii” vezi prețul pe pachet, cât folosești și butonul „Am deja în casă”. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
@@ -4910,6 +4941,35 @@ function updateSelectionCounters() {
   if (dietsCountEl) {
     dietsCountEl.textContent = `${document.querySelectorAll('input[name="diet"]:checked').length}/${DIETS.length}`;
   }
+  updateMoreSummary();
+}
+
+// Sub „Mai multe opțiuni” scrie ce e ales acolo, ca să nu fie nimic ascuns
+function updateMoreSummary() {
+  const box = document.getElementById("moreSummary");
+  if (!box) return;
+  const field = (id) => document.getElementById(id);
+  const stores = [...document.querySelectorAll('input[name="store"]:checked')].map((el) => storeById[el.value]?.name || el.value);
+  const cuisines = [...document.querySelectorAll('input[name="cuisine"]:checked')].map((el) => cuisineById[el.value]?.name || el.value);
+  const allCuisines = document.querySelectorAll('input[name="cuisine"]').length;
+  const meals = Number(field("mealsPerDay").value);
+  const storeText = stores.length > 2 ? countWord(stores.length, "magazin", "magazine") : stores.join(", ") || "niciun magazin";
+  const parts = [
+    countWord(meals, "masă", "mese"),
+    stores.length > 3 ? `⚠ ${storeText}` : storeText,
+    cuisines.length === allCuisines
+      ? "toate bucătăriile"
+      : cuisines.length === 1
+      ? cuisines[0]
+      : cuisines.length
+      ? countWord(cuisines.length, "bucătărie", "bucătării")
+      : "nicio bucătărie"
+  ];
+  for (const id of ["budgetMode", "nutritionGoal"]) {
+    if (field(id).value !== "auto") parts.push(field(id).selectedOptions[0].text);
+  }
+  if (field("batch").value === "1") parts.push("gătit la fiecare masă");
+  box.textContent = parts.join(" · ");
 }
 
 function updateCarouselEdge(rowEl) {
@@ -5033,6 +5093,12 @@ function wireControls() {
     row.addEventListener("scroll", () => updateCarouselEdge(row), { passive: true });
   });
   window.addEventListener("resize", updateAllCarouselEdges);
+
+  for (const id of ["mealsPerDay", "budgetMode", "nutritionGoal", "batch"]) {
+    document.getElementById(id)?.addEventListener("change", updateMoreSummary);
+  }
+  // cât e pliat, rândurile cu pastile nu au lățime: marginea se calculează la deschidere
+  document.getElementById("moreOptions")?.addEventListener("toggle", updateAllCarouselEdges);
 }
 
 /* ----- Copia de siguranță și îndemnul „pe ecranul principal” ----- */
@@ -5163,6 +5229,13 @@ function setupInstallHint(firstRun) {
   document.getElementById("installHint").hidden = false;
 }
 
+// După „Calculează planul” rezultatul apare sus pe ecran
+function showResults() {
+  document.activeElement?.blur?.(); // închide tastatura
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("results").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+}
+
 async function init() {
   const firstRun = !readStored(PLAN_KEY) && !readStored(PREFS_KEY);
   wireBackup();
@@ -5226,6 +5299,8 @@ async function init() {
     activeTab = "shop";
     renderResults(planWithMemory(prefs));
     refreshAdmin();
+    if (!prefs.storeIds.length || !prefs.cuisines.length) document.getElementById("moreOptions").open = true;
+    showResults();
   });
 
   // Pe net slab nu mai adăugăm așteptare la pornire: de la deschidere trec cel mult 3 secunde,
