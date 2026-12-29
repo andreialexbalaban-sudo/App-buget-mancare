@@ -52,6 +52,7 @@ const LOW_SPEND_META = {
 const NUTRITION_LABELS = {
   proteine: "Mai multe proteine",
   fibre: "Mai multe fibre",
+  rafinate: "Mai puțin zahăr și făină albă",
   echilibrat: "Echilibrat (proteine + fibre)"
 };
 
@@ -2937,6 +2938,22 @@ function getSlotDefinitions(mealsPerDay) {
   ];
 }
 
+// Cât de departe e o porție de făinoase albe și zahăr: 1 = deloc, 0 = de la 35% din calorii în sus. O porție sub ținta
+// de calorii valorează mai puțin, ca să nu însemne „puțină mâncare”
+function refinedFit(recipe) {
+  const kcal = recipeKcal(recipe);
+  if (!kcal) return 0;
+  const share = (4 * carbsFrom(recipe, REFINED)) / kcal;
+  const full = Math.min(1, kcal / KCAL_TARGET[recipe.mealType || "principal"]);
+  return Math.max(0, 1 - share / 0.35) * full ** 1.5;
+}
+
+// Cât trage rețeta spre „Mai puțin zahăr și făină albă”: proteinele și fibrele contează ca la „Echilibrat”, iar cu cât
+// porția are mai puține făinoase albe, cu atât urcă
+function refinedGoal({ refinedFit, proteinPerServing, fiberPerServing }) {
+  return (0.75 + Math.min(1.6, proteinPerServing * 0.018 + fiberPerServing * 0.045)) * (0.65 + 0.55 * refinedFit);
+}
+
 function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
   let protein = 0;
   let fiber = 0;
@@ -2964,8 +2981,11 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
   const estCostPerServing = estCostTotal / servings;
   const estCostForPeople = estCostPerServing * people;
 
+  const fit = nutritionGoal === "rafinate" ? refinedFit(recipe) : 0;
   let score = 0;
-  if (nutritionGoal === "proteine") {
+  if (nutritionGoal === "rafinate") {
+    score = proteinPerServing * 1.0 + fiberPerServing * 1.0 + fit * 45;
+  } else if (nutritionGoal === "proteine") {
     score = proteinPerServing * 1.6 + fiberPerServing * 0.25;
   } else if (nutritionGoal === "fibre") {
     score = fiberPerServing * 3.0 + proteinPerServing * 0.25;
@@ -2974,6 +2994,7 @@ function computeRecipeStats(recipe, nutritionGoal, storeIds, people) {
   }
 
   return {
+    refinedFit: fit,
     proteinPerServing,
     fiberPerServing,
     estCostPerServing,
@@ -3189,7 +3210,9 @@ function chooseSlotCandidate(pool, ctx) {
       value = (tierBonus * repeatFactor) / (marginalCost * 0.65 + estCost * 1.0 + 0.5);
     } else if (mode === "economic") {
       let goalFactor = 1;
-      if (nutritionGoal === "proteine") {
+      if (nutritionGoal === "rafinate") {
+        goalFactor = refinedGoal(cand.stats);
+      } else if (nutritionGoal === "proteine") {
         goalFactor = 0.75 + Math.min(1.6, cand.stats.proteinPerServing * 0.032);
       } else if (nutritionGoal === "fibre") {
         goalFactor = 0.75 + Math.min(1.6, cand.stats.fiberPerServing * 0.065);
@@ -3714,7 +3737,9 @@ function mainIngredient(recipe) {
 function spendValue(cand, price, share, used, sameDay, main, mode, nutritionGoal) {
   const { proteinPerServing: protein, fiberPerServing: fiber } = cand.stats;
   const goal =
-    nutritionGoal === "proteine"
+    nutritionGoal === "rafinate"
+      ? refinedGoal(cand.stats)
+      : nutritionGoal === "proteine"
       ? 0.75 + Math.min(1.6, protein * 0.032)
       : nutritionGoal === "fibre"
       ? 0.75 + Math.min(1.6, fiber * 0.065)
@@ -3989,15 +4014,97 @@ function withSide(recipe, id) {
   return { ...recipe, side: id, ingredients, steps: same ? recipe.steps : [...recipe.steps, side.step] };
 }
 
-// Rețeta gata de plan: cu garnitura permisă de filtre și porția ajustată; null dacă filtrele o scot
-function prepareRecipe(recipe, rules) {
-  let ready = null;
-  for (const id of recipe.garnitura || []) {
-    if (SIDE_DISHES[id]) ready = adaptRecipe(withSide(recipe, id), rules);
-    if (ready) break;
+/* ----- Făinoase albe și zahăr ----- */
+
+// Pastele integrale, ovăzul, leguminoasele, cartofii și legumele nu intră aici
+const REFINED = new Set(["paine", "paine_fg", "chifle", "chifle_fg", "lipie", "lipie_fg", "orez", "orez_risotto", "taitei_orez",
+  "faina", "faina_fg", "gris", "pesmet", "pesmet_fg", "paste_fg", "zahar", "miere"]);
+const SUGARS = new Set(["zahar", "miere"]);
+const BREADS = new Set(["paine", "paine_fg"]);
+const WET_GRAINS = new Set(["orez", "orez_risotto", "faina", "faina_fg", "gris"]); // apa și laptele din pași merg după ele
+// Limite pe porție (o persoană): porțiile mărite și garniturile nu trec de ele
+const MAX_REFINED = 80; // g de carbohidrați din făinoase albe și zahăr (cam 100 g de orez crud)
+const MAX_BREAD = 120; // g de pâine
+const MAX_SUGAR = 15; // g de zahăr sau miere (carbohidrați)
+// La „Mai puțin zahăr și făină albă”, pâine, lipie sau orez alături doar dacă felul singur ar fi sub atât din calorii
+const SIDE_NEEDED_BELOW = 0.8;
+
+function carbsFrom(recipe, ids) {
+  let total = 0;
+  for (const item of recipe.ingredients) {
+    const ing = ids.has(item.id) && ingById[item.id];
+    if (ing) total += (ing.carbs || 0) * (ing.unit === "buc" ? item.qty : item.qty / 100);
   }
-  ready = ready || adaptRecipe(recipe, rules);
-  return ready && scalePortion(ready);
+  return total / (recipe.servings || 1);
+}
+
+// Ingredientul adus de garnitură (la regimuri poate fi înlocuit, ex. pâine fără gluten)
+function sideIngredient(recipe) {
+  return recipe.swaps?.find(([from]) => from === recipe.side)?.[1] || recipe.side;
+}
+
+// Aduce porția sub limite: zahărul, apoi pâinea, apoi restul făinoaselor albe (garnitura întâi). Lipiile și chiflele
+// rămân întregi
+function limitRefined(recipe) {
+  const servings = recipe.servings || 1;
+  const ingredients = recipe.ingredients.map((x) => ({ ...x }));
+  const limited = { ...recipe, ingredients };
+  const down = (qty) => (qty >= 20 ? Math.floor(qty / 5) * 5 : qty >= 5 ? Math.floor(qty) : Math.floor(qty * 10) / 10);
+  const shrink = (items, factor) => items.forEach((x) => (x.qty = down(x.qty * factor)));
+  const of = (ids) => ingredients.filter((x) => ids.has(x.id));
+
+  const sugar = carbsFrom(limited, SUGARS);
+  if (sugar > MAX_SUGAR) shrink(of(SUGARS), MAX_SUGAR / sugar);
+  const bread = of(BREADS).reduce((sum, x) => sum + x.qty, 0) / servings;
+  if (bread > MAX_BREAD) shrink(of(BREADS), MAX_BREAD / bread);
+
+  const side = sideIngredient(recipe);
+  const loose = of(REFINED).filter((x) => !SUGARS.has(x.id) && !WHOLE_ITEMS.has(x.id));
+  for (const items of [loose.filter((x) => x.id === side), loose]) {
+    const excess = carbsFrom(limited, REFINED) - MAX_REFINED;
+    const have = carbsFrom({ ...limited, ingredients: items }, REFINED);
+    if (excess > 0 && have > 0) shrink(items, Math.max(0, 1 - excess / have));
+  }
+
+  // Dacă tot trece, se ia câte o lipie sau o chiflă
+  for (const x of of(REFINED).filter((x) => WHOLE_ITEMS.has(x.id))) {
+    while (x.qty > 1 && carbsFrom(limited, REFINED) > MAX_REFINED) x.qty -= 1;
+  }
+
+  const grams = (list) => list.filter((x) => WET_GRAINS.has(x.id)).reduce((sum, x) => sum + x.qty, 0);
+  const before = grams(recipe.ingredients);
+  const ratio = before ? grams(ingredients) / before : 1;
+  if (ratio < 1) {
+    const risotto = /^risotto/i.test(recipe.name);
+    limited.steps = recipe.steps.map((st) => (risotto || /orez|făin|griș/i.test(st) ? scaleStepAmounts(st, ratio) : st));
+  }
+  return limited;
+}
+
+// Rețeta cu prima garnitură care trece de filtre și de condiția cerută; null dacă nu există
+function withAllowedSide(recipe, rules, accept = () => true) {
+  for (const id of recipe.garnitura || []) {
+    const ready = SIDE_DISHES[id] && adaptRecipe(withSide(recipe, id), rules);
+    if (ready && accept(ready)) return ready;
+  }
+  return null;
+}
+
+// La „Mai puțin zahăr și făină albă”: întâi o garnitură din afara lor (paste integrale, cartofi, mămăligă, ovăz),
+// altfel felul singur, dacă ajunge; null = garnitura obișnuită
+function lighterSide(recipe, rules) {
+  const whole = withAllowedSide(recipe, rules, (ready) => !REFINED.has(sideIngredient(ready)));
+  if (whole) return whole;
+  const plain = adaptRecipe(recipe, rules);
+  const enough = KCAL_TARGET[recipe.mealType || "principal"] * SIDE_NEEDED_BELOW;
+  return plain && recipeKcal(limitRefined(scalePortion(plain))) >= enough ? plain : null;
+}
+
+// Rețeta gata de plan: cu garnitura permisă de filtre, porția ajustată și sub limite; null dacă filtrele o scot
+function prepareRecipe(recipe, rules, goal) {
+  const ready =
+    (goal === "rafinate" && lighterSide(recipe, rules)) || withAllowedSide(recipe, rules) || adaptRecipe(recipe, rules);
+  return ready && limitRefined(scalePortion(ready));
 }
 
 const QUICK_MIN = 30; // „Rapid” bifat singur: doar rețete gata în atâtea minute, din orice bucătărie
@@ -4014,7 +4121,7 @@ function buildCandidates(prefs, nutritionGoal, people) {
   const hidden = new Set(readTaste().hidden);
   return appData.recipes
     .filter((r) => inChosenCuisines(r, prefs.cuisines) && !hidden.has(r.id))
-    .map((r) => prepareRecipe(r, rules))
+    .map((r) => prepareRecipe(r, rules, nutritionGoal))
     .filter(Boolean)
     .map((r) => enrichRecipe(r, nutritionGoal, prefs.storeIds, people));
 }
@@ -4112,7 +4219,7 @@ function runPlanner(prefs, avoid) {
   const budgetMode = ["auto", "economic", "mediu", "complet"].includes(prefs.budgetMode)
     ? prefs.budgetMode
     : "auto";
-  const goalChoice = ["auto", "proteine", "fibre", "echilibrat"].includes(prefs.nutritionGoal)
+  const goalChoice = ["auto", "proteine", "fibre", "rafinate", "echilibrat"].includes(prefs.nutritionGoal)
     ? prefs.nutritionGoal
     : "auto";
 
@@ -4378,7 +4485,7 @@ function swapRecipe(result, slot, mealType) {
 
 function revertRecipe(result, slot) {
   const found = appData.recipes.find((r) => r.id === slot.original);
-  const recipe = found && prepareRecipe(found, exclusionRules(result.prefs));
+  const recipe = found && prepareRecipe(found, exclusionRules(result.prefs), result.nutritionGoal);
   if (!recipe) return;
   if (readTaste().hidden.includes(slot.original)) setTaste(slot.original); // anulează și „Nu-mi place”
   const back = enrichRecipe(recipe, result.nutritionGoal, result.prefs.storeIds, result.people);
@@ -4409,7 +4516,7 @@ function recipesStillMatch(result) {
   const rules = exclusionRules(result.prefs);
   const key = (recipe) => recipe.ingredients.map((i) => `${i.id}:${i.qty}`).join();
   return planSlots(result).every((s) => {
-    const now = byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules);
+    const now = byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules, result.nutritionGoal);
     return now && key(now) === key(s.recipe);
   });
 }
@@ -4420,7 +4527,7 @@ function rebuildPlan(result) {
   const slots = planSlots(result);
   if (!result.prefs) return false;
   const rules = exclusionRules(result.prefs);
-  const fresh = slots.map((s) => byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules));
+  const fresh = slots.map((s) => byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules, result.nutritionGoal));
   if (!fresh.every(Boolean)) return false;
   slots.forEach((s, i) => {
     s.recipe = enrichRecipe(fresh[i], result.nutritionGoal, result.prefs.storeIds, result.people);
@@ -5005,7 +5112,7 @@ function renderResults(result) {
           <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
         </div>
         <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
-        <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină (cu garnitură).</p>${cookingNote(result)}
+        <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină${result.nutritionGoal === "rafinate" ? "; pâinea, lipiile sau orezul alături apar doar unde e nevoie" : " (cu garnitură)"}.</p>${cookingNote(result)}
       </details>
     </div>
 
