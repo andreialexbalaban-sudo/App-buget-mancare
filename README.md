@@ -10,6 +10,8 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Când bugetul permite, folosește cam 80–90% din el, cu rețete mai bogate și mai puține repetări. „Economie maximă” rămâne la cel mai ieftin.
 - La buget mic (mod automat), dacă o rețetă ar ieși de prea multe ori, alege un plan mai variat cu rețete ieftine, până la 90% din buget. Dacă nici așa nu se poate, îți spune de câte ori se repetă.
 - Dacă repetarea vine din filtre (prea puține rețete rămase), o spune în orice mod de buget, cu câte rețete au rămas și ce poți schimba.
+- Echilibrează meniul: cel mult 7 ouă de persoană pe săptămână (la planuri de până la 4 zile, cel mult 4) și același ingredient principal (pui, porc, vită, pește, linte, fasole, năut, ouă) în cel mult 40% din prânzuri și cine. Schimbă doar ce e peste limită, fără să treacă de 90% din buget și fără să lase bani nefolosiți în plus; favoritele rămân. La buget foarte mic sau cu filtre stricte limita poate fi depășită, iar „Schimbă rețeta” rămâne alegerea ta.
+- Timpul de gătit: mută gătelile între zile ca o zi să treacă cât mai rar de 90 de minute (aceleași rețete, aceeași listă). O rețetă care singură durează atât rămâne.
 - Obiectivul „Automat” (implicit): sub 7,50 lei pe porție pune proteinele pe primul loc, altfel „Echilibrat” (mult mai multe fibre). Dacă proteinele ies sub 50 g pe zi de persoană (la 2 sau 3 mese), apare un avertisment.
 - La regimuri înlocuiește produsele nepotrivite (ex. variante fără lactoză, vegetale sau fără gluten); dacă nu există înlocuitor, scoate rețeta. Rețetele cu alimente scrise la „de evitat” sunt scoase (înțelege și „fructe oleaginoase”, „proteina din lapte”, „albuș de ou” etc.). Ce nu recunoaște apare într-un avertisment deasupra planului; pentru afecțiuni (ex. diabet) cere alimentele de evitat. Unde e cazul, îți amintește să verifici eticheta.
 - „Rapid” bifat singur, fără alte bucătării, alege din toate rețetele de cel mult 30 de minute. Bifat împreună cu altele, e o bucătărie ca ele.
@@ -55,8 +57,9 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        Elimină ce e de evitat și face înlocuirile de regim,
        adaugă garnituri și ajustează porțiile, alege rețetele
        după buget și proteine/fibre, ocolind meniurile
-       recente, apoi face lista pe magazine, scăzând ce ai
-       în casă și în cămară.
+       recente, limitează ouăle și ingredientul principal,
+       împarte gătitul pe zile, apoi face lista pe magazine,
+       scăzând ce ai în casă și în cămară.
                   │ ▲
        (citește)  ▼ │ (întoarce datele)
     3. DEPOZIT DE DATE
