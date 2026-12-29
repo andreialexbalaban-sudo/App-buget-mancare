@@ -5243,8 +5243,45 @@ function showResults() {
   document.getElementById("results").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
 }
 
+/* ----- Butonul cu 3 linii: „Despre”, ghidul și sfaturile ----- */
+function wireInfoDrawer() {
+  const dialog = document.getElementById("infoDrawer");
+  const button = document.getElementById("infoBtn");
+  const sections = [...dialog.querySelectorAll("details")];
+  let closing = 0;
+
+  const close = () => {
+    if (!dialog.open || closing) return;
+    dialog.classList.add("closing");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    closing = setTimeout(() => dialog.close(), still ? 0 : 200); // după animația de ieșire
+  };
+
+  button.addEventListener("click", () => {
+    if (dialog.open) return;
+    dialog.showModal();
+    button.setAttribute("aria-expanded", "true");
+    document.documentElement.classList.add("drawer-open");
+  });
+  dialog.addEventListener("close", () => {
+    clearTimeout(closing);
+    closing = 0;
+    dialog.classList.remove("closing");
+    button.setAttribute("aria-expanded", "false");
+    document.documentElement.classList.remove("drawer-open");
+  });
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); }); // Escape
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); }); // atingere în afara ferestrei
+  document.getElementById("infoClose").addEventListener("click", close);
+  // o singură secțiune deschisă odată
+  sections.forEach((s) => s.addEventListener("toggle", () => {
+    if (s.open) sections.forEach((other) => { if (other !== s) other.open = false; });
+  }));
+}
+
 async function init() {
   const firstRun = !readStored(PLAN_KEY) && !readStored(PREFS_KEY);
+  wireInfoDrawer(); // merge și dacă date.json nu se încarcă
   wireBackup();
   setupInstallHint(firstRun);
   if ("serviceWorker" in navigator) {

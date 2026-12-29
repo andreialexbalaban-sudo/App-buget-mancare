@@ -47,6 +47,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Prânzul și cina nu folosesc rețete de mic dejun (doar dacă filtrele nu lasă niciun fel principal).
 - Dacă bugetul acoperă mai puțin de jumătate din mesele cerute, sus apare „Buget prea mic”, cu cât se poate acoperi; lista rămâne dedesubt. Dacă nu ajunge nici pentru o masă, apare doar mesajul.
 - Butonul „i” de lângă „Rămas din buget” explică suma rămasă: de la 20 lei în sus apare „Buget liber” (gustări, pofte, mici diferențe de preț la raft); sub 20 lei, sau dacă planul nu acoperă toate mesele, apare doar nota că pot exista diferențe de preț la raft.
+- Butonul cu 3 liniuțe (dreapta sus) deschide o fereastră cu „Despre”, „Ghid de utilizare” și „Tips & tricks la cumpărături”. Textele sunt în `index.html`; trebuie actualizate când se schimbă funcțiile descrise acolo.
 
 ## Arhitectura (cum circulă informația)
 

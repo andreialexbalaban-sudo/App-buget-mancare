@@ -1419,6 +1419,108 @@
       #splash { animation-delay: 0.6s; }
     }
 
+    /* Butonul cu 3 linii și fereastra „Despre / Ghid / Tips”, care vine din dreapta */
+    .app-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      column-gap: 12px;
+    }
+
+    .app-header p { grid-column: 1 / -1; }
+
+    .menu-btn {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .menu-btn line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+    .info-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: auto;
+      width: min(88vw, 380px);
+      height: 100%;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      color: var(--text);
+      background: var(--card);
+      border: 0;
+    }
+
+    .info-drawer::backdrop { background: rgba(0, 0, 0, 0.4); }
+    .info-drawer[open] { animation: drawer-in 0.25s ease-out; }
+    .info-drawer.closing { animation: drawer-out 0.2s ease-in forwards; }
+    @keyframes drawer-in { from { transform: translateX(100%); } }
+    @keyframes drawer-out { to { transform: translateX(100%); } }
+    html.drawer-open, html.drawer-open body { overflow: hidden; }
+
+    .drawer-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 8px 8px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-head h2 { margin: 0; font-size: 18px; }
+
+    .drawer-close {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 18px;
+      color: var(--muted);
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .info-section { border-bottom: 1px solid var(--border); }
+    .info-section > summary { list-style: none; padding: 16px 0; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .info-section > summary::-webkit-details-marker { display: none; }
+    .info-section h3 { margin: 14px 0 6px; font-size: 14px; color: var(--accent); }
+    .info-section h3:first-of-type { margin-top: 0; }
+    .info-section p, .info-section li { font-size: 14px; }
+    .info-section p { margin: 0 0 10px; }
+    .info-section ul { margin: 0 0 12px; padding-left: 18px; }
+    .info-section li { margin-bottom: 6px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .info-drawer[open], .info-drawer.closing { animation: none; }
+    }
+
     .receipt-box { margin-top: 14px; }
 
     .receipt-box label {
@@ -1507,8 +1609,11 @@
   </div>
 
   <main class="app">
-    <header>
+    <header class="app-header">
       <h1>Chibzuit</h1>
+      <button type="button" id="infoBtn" class="menu-btn" aria-label="Despre, ghid și sfaturi" aria-haspopup="dialog" aria-controls="infoDrawer" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><line x1="3" y1="6" x2="19" y2="6" /><line x1="3" y1="11" x2="19" y2="11" /><line x1="3" y1="16" x2="19" y2="16" /></svg>
+      </button>
       <p>Planificator local de cumpărături și mese în buget</p>
     </header>
 
@@ -1674,6 +1779,87 @@
 
     <button type="button" id="adminLink" class="link-btn admin-link" hidden>Admin</button>
   </main>
+
+  <dialog id="infoDrawer" class="info-drawer" aria-labelledby="infoTitle">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h2 id="infoTitle">Chibzuit</h2>
+        <button type="button" id="infoClose" class="drawer-close" aria-label="Închide">✕</button>
+      </div>
+      <div class="drawer-body">
+        <details class="info-section">
+          <summary><span class="fold-chevron" aria-hidden="true"></span>Despre</summary>
+          <h3>De unde a pornit</h3>
+          <p>De la o nedumerire: de ce să plătești abonament la o aplicație care te ajută să economisești la mâncare?</p>
+          <h3>Ce face</h3>
+          <p>Îi spui bugetul, câte persoane sunteți și pentru câte zile. Chibzuit îți propune meniul și lista de cumpărături, cu prețuri orientative de la Lidl, Kaufland, Carrefour, Penny și Mega Image.</p>
+          <h3>Unde suntem</h3>
+          <p>Aplicația e în beta public (early access) și momentan este gratuită.</p>
+          <h3>Ce urmează (poate)</h3>
+          <ul>
+            <li>Prețuri tot mai apropiate de cele de la raft, cu ajutorul vostru.</li>
+            <li>Să ajute la fel de bine pe o lună, nu doar pe o săptămână.</li>
+            <li>Încă nu e hotărât dacă rămâne un instrument pentru comunitate sau devine ceva mai mare.</li>
+          </ul>
+        </details>
+
+        <details class="info-section">
+          <summary><span class="fold-chevron" aria-hidden="true"></span>Ghid de utilizare</summary>
+          <p>Aplicația ajută cel mai bine la cumpărăturile pentru o săptămână.</p>
+          <h3>1. Faci planul</h3>
+          <ul>
+            <li>Scrie bugetul, numărul de persoane și de zile.</li>
+            <li>Bifează regimul sau intoleranțele și scrie ce nu mănânci.</li>
+            <li>În „Mai multe opțiuni” alegi mesele pe zi, magazinele, bucătăriile și modul de buget.</li>
+            <li>Apasă „Calculează planul”. La prima deschidere vezi doar un exemplu.</li>
+          </ul>
+          <h3>2. Ce vezi și unde</h3>
+          <ul>
+            <li><b>Sus:</b> totalul estimat, cât rămâne din buget și costul pe persoană pe zi.</li>
+            <li><b>Cumpărături:</b> lista pe magazine și categorii. Bifezi ce ai pus în coș și o poți trimite sau copia. La „detalii” vezi prețul pe pachet și „Am deja în casă”.</li>
+            <li><b>Meniu:</b> rețetele pe zile, cu pași, timp și calorii. De aici folosești „Schimbă rețeta”, „Favorită”, „Nu-mi place” și „Alt meniu”.</li>
+          </ul>
+          <h3>3. După cumpărături</h3>
+          <ul>
+            <li>„Am făcut cumpărăturile” trece în „Cămara ta” ce rămâne și rezistă (conserve, paste, ouă), ca să nu cumperi de două ori.</li>
+            <li>La „Suma de pe bon” compari ce ai plătit cu estimarea.</li>
+          </ul>
+          <h3>4. La ce să te aștepți</h3>
+          <ul>
+            <li>Prețurile sunt <b>orientative</b>. Le actualizăm periodic și facem tot posibilul să fie cât mai exacte, dar la raft pot fi altele (promoții, magazin, oraș, marcă).</li>
+            <li>Sunt culese mai ales din București. Data lor apare lângă numele magazinului.</li>
+            <li>Totalul e calculat pe pachete întregi și presupune că ai acasă apă, sare, piper și cimbru.</li>
+            <li>Caloriile și proteinele sunt estimări, nu sfat medical. La alergii, citește mereu eticheta.</li>
+          </ul>
+          <h3>5. Ajută și tu</h3>
+          <p>Ai văzut alt preț la raft? Apasă pe preț în listă și trimite o propunere. După ce e aprobată, o văd toți. Cu cât mai mulți folosim aplicația și actualizăm prețurile, cu atât e mai exactă pentru toată comunitatea.</p>
+          <h3>6. Bine de știut</h3>
+          <ul>
+            <li>Planul, lista, cămara și bonurile rămân pe telefonul tău. Din când în când salvează o copie, din „Copia de siguranță a datelor” (jos de tot).</li>
+            <li>Merge și fără internet. Pe iPhone o pui pe ecranul principal din Safari: Partajare → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.</li>
+            <li>Pe Android o adaugi pe ecranul principal din meniul browserului (⋮).</li>
+          </ul>
+        </details>
+
+        <details class="info-section">
+          <summary><span class="fold-chevron" aria-hidden="true"></span>Tips &amp; tricks la cumpărături</summary>
+          <p>Înainte să pleci, cu sau fără aplicație:</p>
+          <ul>
+            <li>Uită-te în frigider, cămară și congelator. O poză cu frigiderul te scapă de dubluri.</li>
+            <li>Pune întâi în meniu ce expiră curând.</li>
+            <li>Gândește mesele pe câteva zile, cu legume de sezon și o masă din resturi.</li>
+            <li>Stabilește un buget și păstrează o mică rezervă.</li>
+            <li>Fă lista pe categorii, ca să nu te întorci prin magazin.</li>
+            <li>Mănâncă ceva: pe stomacul gol cumperi mai mult.</li>
+            <li>Verifică ofertele și cupoanele din aplicațiile magazinelor, dar ia doar ce era pe listă sau sigur consumi.</li>
+            <li>Compară prețul pe kg sau pe litru, nu pe pachet. Mărcile proprii sunt des mai ieftine.</li>
+            <li>Alege un singur magazin dacă diferența e mică: și drumul costă.</li>
+            <li>Ia sacoșele de acasă și ambalajele cu sigla SGR, ca să recuperezi garanția.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="priceDialog" class="price-dialog">
     <form id="loginForm">
