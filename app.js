@@ -3253,6 +3253,65 @@ function wrongMeals(plan, mealsPerDay) {
   return plan.selectedSlots.filter((s) => (s.recipe.mealType || "principal") !== types[s.slotLabel]).length;
 }
 
+// Când filtrele (bucătării, regimuri, alimente de evitat) lasă prea puține rețete ca să stăm în
+// limita de repetări, spune câte au rămas. Întoarce "" dacă repetarea nu vine din filtre
+function filterLimitText(result, repeatMax) {
+  if (!result.prefs?.cuisines) return "";
+  const main = result.mealsPerDay === 1 ? "de masă principală" : "de prânz și cină";
+  const types =
+    result.mealsPerDay === 3
+      ? [
+          { type: "mic_dejun", label: "de mic dejun", meals: result.days },
+          { type: "principal", label: main, meals: result.days * 2 }
+        ]
+      : [{ type: "principal", label: main, meals: result.days * result.mealsPerDay }];
+  const candidates = buildCandidates(result.prefs, result.nutritionGoal, result.people);
+  for (const t of types) {
+    const list = candidates.filter((c) => (c.mealType || "principal") === t.type);
+    t.total = t.count = list.length;
+  }
+  // Un fel de masă fără nicio rețetă își ia mesele din celălalt
+  const empty = types.find((t) => !t.count);
+  if (empty) for (const t of types) if (t !== empty) t.meals += empty.meals;
+  // La „O dată pentru 2 mese”, felurile care se gătesc mereu proaspăt nu intră în perechi
+  const cap = maxRepeatsFor(result.days);
+  // Mesele gătite totuși singure (prima și ultima din plan) pot lua orice rețetă
+  const singles = result.mealsPerDay === 1 ? result.days % 2 : 2;
+  for (const t of types) {
+    const forTwo = result.batch && !empty && t.type === "principal";
+    const usable = forTwo ? candidates.filter((c) => (c.mealType || "principal") === t.type && !c.proaspat).length : 0;
+    // o gătire pentru 2 mese nu poate completa o limită impară
+    const fewForPairs = usable > 0 && usable * (cap - (cap % 2)) < t.meals - singles;
+    t.scarce = t.count > 0 && (fewForPairs || t.count * cap < t.meals);
+    if (fewForPairs) t.count = usable;
+  }
+  const scarce = types.filter((t) => t.scarce);
+  // La 1–2 mese pe zi, fără niciun fel principal, planul se face din rețetele de mic dejun
+  const noMains = types.length === 1 && !types[0].total;
+  if (!scarce.length && !noMains) return "";
+
+  const [first, second] = scarce;
+  const short = (n) => (n === 1 ? "una" : n < 20 ? String(n) : countWord(n, "rețetă", "rețete"));
+  const only = (n) => (n === 1 ? "o singură rețetă" : `doar ${countWord(n, "rețetă", "rețete")}`);
+  const left = noMains
+    ? `nu lasă nicio rețetă ${types[0].label}`
+    : empty
+    ? `nu lasă nicio rețetă ${empty.label} și lasă doar ${short(first.count)} ${first.label}`
+    : `lasă ${only(first.count)} ${first.label}${second ? ` și ${short(second.count)} ${second.label}` : ""}`;
+  const narrowed = scarce.find((t) => t.count < t.total);
+  const forTwoNote = narrowed ? ` care ${narrowed.count === 1 ? "se poate" : "se pot"} găti pentru 2 mese` : "";
+  const who = !empty && !second && first?.count === 1 ? "" : "o rețetă ";
+
+  const tips = [];
+  if (!appData.cuisines.every((c) => result.prefs.cuisines.includes(c.id))) tips.push("adaugă o bucătărie");
+  else if (result.prefs.exclusions) tips.push("scurtează lista de alimente de evitat");
+  // Dacă toate rețetele rămase ar ajunge gătite proaspăt, opțiunea de gătit rezolvă și ea
+  if (result.batch && scarce.every((t) => t.total * cap >= t.meals)) tips.push("alege „La fiecare masă” la gătit");
+  const advice = tips.length ? tips.join(" sau ") : "cu mai puține zile se repetă mai puțin";
+
+  return `Filtrele ${left}${forTwoNote}, așa că ${who}apare de ${countWord(repeatMax, "dată", "ori")}. ${advice[0].toUpperCase()}${advice.slice(1)}.`;
+}
+
 // Bani puțini pentru varietate: căutăm cel mai mic număr de repetări care încape în 90% din buget,
 // cu rețete ieftine. null dacă nu se poate mai bine decât planul dat
 function variedPlan(plan, input) {
@@ -3599,13 +3658,14 @@ function buildCandidates(prefs, nutritionGoal, people) {
     .map((r) => enrichRecipe(r, nutritionGoal, prefs.storeIds, people));
 }
 
-const STORE_MIN_SAVING = 2; // lei: pentru o economie mai mică nu merită un magazin în plus
+const STORE_MIN_SAVING = 10; // lei: pentru o economie mai mică nu merită un magazin în plus
 
 const cheapestQuote = (ing, storeIds, qty) =>
   storeIds.map((sid) => quoteStore(ing, sid, qty)).filter(Boolean).sort((a, b) => a.subtotal - b.subtotal)[0];
 
-// Un magazin care aduce sub 2 lei economie iese de pe listă: produsele lui se iau din celelalte,
-// cât timp totalul rămâne în buget
+// Un magazin care aduce sub STORE_MIN_SAVING economie iese de pe listă: produsele lui se iau din
+// celelalte, cât timp totalul rămâne în 90% din buget (restul e rezerva de la casă). Pentru sub
+// 2 lei în plus e de ajuns să rămână în buget
 function fewerStores({ assignments, totalCost }, budget) {
   const result = { ...assignments };
   let total = totalCost;
@@ -3626,7 +3686,8 @@ function fewerStores({ assignments, totalCost }, budget) {
           moves.push([id, a.fromStock ? { ...quote, fromStock: a.fromStock } : quote]);
         }
       }
-      if (extra < STORE_MIN_SAVING && total + extra <= Math.max(budget, total) + 0.005 && (!best || extra < best.extra)) {
+      const limit = extra < 2 ? budget : budget * SPEND_MAX;
+      if (extra < STORE_MIN_SAVING && total + extra <= Math.max(limit, total) + 0.005 && (!best || extra < best.extra)) {
         best = { moves, extra };
       }
     }
@@ -4505,10 +4566,15 @@ function renderResults(result) {
       : "Aport estimat pe mesele planificate.";
 
   const repeatMax = Math.max(0, ...Object.values(result.usageCount));
-  const repeatHtml =
-    result.budgetMode === "auto" && repeatMax > maxRepeatsFor(result.days)
-      ? `<p class="muted" style="margin: 6px 0 0;">La acest buget nu încape mai multă varietate: o rețetă apare de ${countWord(repeatMax, "dată", "ori")}. Cu un buget mai mare primești mai multe rețete diferite.</p>`
+  // Întâi filtrele: când ele lasă prea puține rețete, un buget mai mare nu schimbă nimic
+  const repeatNote =
+    repeatMax > maxRepeatsFor(result.days)
+      ? filterLimitText(result, repeatMax) ||
+        (result.budgetMode === "auto"
+          ? `La acest buget nu încape mai multă varietate: o rețetă apare de ${countWord(repeatMax, "dată", "ori")}. Cu un buget mai mare primești mai multe rețete diferite.`
+          : "")
       : "";
+  const repeatHtml = repeatNote ? `<p class="muted" style="margin: 6px 0 0;">${escapeHtml(repeatNote)}</p>` : "";
 
   const fishNote = result.noFish && !planSlots(result).some((s) => hasFish(s.recipe))
     ? `<p class="muted fish-note" style="margin: 6px 0 0;">La acest buget peștele nu încape; cu un buget mai mare apare în meniu.</p>`

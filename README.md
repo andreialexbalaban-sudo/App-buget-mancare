@@ -9,6 +9,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Propune rețete care se potrivesc filtrelor și încap în buget, încercând să refolosească ingredientele comune.
 - Când bugetul permite, folosește cam 80–90% din el, cu rețete mai bogate și mai puține repetări. „Economie maximă” rămâne la cel mai ieftin.
 - La buget mic (mod automat), dacă o rețetă ar ieși de prea multe ori, alege un plan mai variat cu rețete ieftine, până la 90% din buget. Dacă nici așa nu se poate, îți spune de câte ori se repetă.
+- Dacă repetarea vine din filtre (prea puține rețete rămase), o spune în orice mod de buget, cu câte rețete au rămas și ce poți schimba.
 - Obiectivul „Automat” (implicit): sub 7,50 lei pe porție pune proteinele pe primul loc, altfel „Echilibrat” (mult mai multe fibre). Dacă proteinele ies sub 50 g pe zi de persoană (la 2 sau 3 mese), apare un avertisment.
 - La regimuri înlocuiește produsele nepotrivite (ex. variante fără lactoză, vegetale sau fără gluten); dacă nu există înlocuitor, scoate rețeta. Rețetele cu alimente scrise la „de evitat” sunt scoase (înțelege și „fructe oleaginoase”, „proteina din lapte”, „albuș de ou” etc.). Ce nu recunoaște apare într-un avertisment deasupra planului; pentru afecțiuni (ex. diabet) cere alimentele de evitat. Unde e cazul, îți amintește să verifici eticheta.
 - „Rapid” bifat singur, fără alte bucătării, alege din toate rețetele de cel mult 30 de minute. Bifat împreună cu altele, e o bucătărie ca ele.
@@ -17,7 +18,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Gătit o dată pentru 2 mese (se poate alege „La fiecare masă”): ce gătești seara mănânci și a doua zi la prânz, iar cu o singură masă gătită pe zi, o mănânci și a doua zi. Micul dejun și unele rețete se gătesc mereu proaspăt.
 - Cantitățile din pașii rețetei sunt calculate pentru numărul de persoane ales.
 - Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu butoane de copiere și de trimitere (Mesaje, WhatsApp), și costul total estimat în lei.
-- Un magazin în plus apare doar dacă aduce măcar 2 lei economie (sau dacă fără el ai depăși bugetul). Sub total arată cât ar costa aceeași listă luată dintr-un singur magazin.
+- Un magazin în plus apare doar dacă aduce măcar 10 lei economie. La buget mic rămâne și pentru mai puțin (de la 2 lei), dacă fără el lista ar trece de 90% din buget. Sub total arată cât ar costa aceeași listă luată dintr-un singur magazin.
 - Poți adăuga pe listă produse proprii (detergent, hârtie). Nu intră în total; cele bifate dispar după „Am făcut cumpărăturile” sau a doua zi.
 - Dacă bifezi mai mult de 3 magazine, te avertizează că drumul poate costa mai mult decât diferența de preț.
 - Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.

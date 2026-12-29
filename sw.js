@@ -1,4 +1,4 @@
-const CACHE_NAME = "buget-mancare-v47";
+const CACHE_NAME = "buget-mancare-v48";
 // Din aceste trei fișiere e făcută aplicația. Se folosesc și se salvează doar împreună,
 // ca să nu se amestece o versiune veche cu una nouă
 const APP_FILES = ["./index.html", "./app.js", "./date.json"];
