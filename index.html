@@ -1422,12 +1422,13 @@
     /* Butonul cu 3 linii și fereastra „Despre / Ghid / Tips”, care vine din dreapta */
     .app-header {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
       column-gap: 12px;
     }
 
-    .app-header p { grid-column: 1 / -1; }
+    .app-logo { display: block; width: 40px; height: 40px; border-radius: 10px; }
+    .app-header p { grid-column: 1 / -1; margin-top: 6px; }
 
     .menu-btn {
       display: grid;
@@ -1610,6 +1611,7 @@
 
   <main class="app">
     <header class="app-header">
+      <img class="app-logo" src="./icon-192.png" alt="" width="40" height="40" />
       <h1>Chibzuit</h1>
       <button type="button" id="infoBtn" class="menu-btn" aria-label="Despre, ghid și sfaturi" aria-haspopup="dialog" aria-controls="infoDrawer" aria-expanded="false">
         <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><line x1="3" y1="6" x2="19" y2="6" /><line x1="3" y1="11" x2="19" y2="11" /><line x1="3" y1="16" x2="19" y2="16" /></svg>
