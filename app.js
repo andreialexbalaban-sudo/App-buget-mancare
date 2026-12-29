@@ -243,6 +243,10 @@ const ACCOUNTS = {
 // Propunerile trimise de pe acest telefon, cât timp așteaptă aprobarea
 const MINE_KEY = "cos_retete_propuneri_v1";
 const DEVICE_KEY = "cos_retete_telefon_v1";
+// Statistici anonime: doar numărători, în colecția „statistici” din Firebase
+const STATS_KEY = "cos_retete_statistici_v1"; // ce am numărat deja de pe acest telefon
+const STATS_HOURS_PER_DAY = 3; // cel mult atâtea scrieri pe zi de telefon
+const STATS_DAYS = 30; // câte zile vede adminul
 // Butonul „Admin” apare doar după codul scris la buget. Aici e amprenta codului, nu codul.
 const ADMIN_CODE_HASH = "64f774e63a619ec8dd2659ffe1cd105ce1a7fb9c23e32d5c0105e9fed966d015";
 
@@ -2029,6 +2033,7 @@ async function refreshAdmin() {
   link.hidden = connected || !adminRevealed;
   if (!connected) {
     proposals = [];
+    resetStats();
     return;
   }
   try {
@@ -2095,6 +2100,9 @@ function wireAdmin() {
     refreshAdmin();
   });
 
+  const stats = document.getElementById("statsBox");
+  stats?.addEventListener("toggle", () => { if (stats.open) loadStats(); });
+
   document.getElementById("adminList")?.addEventListener("click", async (e) => {
     const button = e.target.closest("button[data-action]");
     const p = button && proposals[Number(button.dataset.index)];
@@ -2112,6 +2120,163 @@ function wireAdmin() {
       );
     }
   });
+}
+
+/* ----- Statistici anonime de folosire ----- */
+
+// Ziua și ora României, indiferent de fusul telefonului
+function roDayHour(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Bucharest",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hour12: false
+  }).formatToParts(date);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  // unele telefoane scriu miezul nopții „24”
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: String(Number(p.hour) % 24).padStart(2, "0") };
+}
+
+function statsDocName(id) {
+  return `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/statistici/${id}`;
+}
+
+// „+1” la câmpurile date; documentul se creează dacă nu există
+function addOne(id, fields) {
+  return {
+    update: { name: statsDocName(id), fields: {} },
+    updateMask: { fieldPaths: [] },
+    updateTransforms: fields.map((fieldPath) => ({ fieldPath, increment: { integerValue: "1" } }))
+  };
+}
+
+let countingVisit = false;
+
+// Un telefon se numără o dată pe zi și o dată pe oră (în cel mult 3 ore pe zi).
+// Trimitem doar „+1”, nimic despre telefon sau despre tine.
+async function countVisit() {
+  // „bot/” și „bot;” sunt roboți de căutare; „CUBOT” e marcă de telefon
+  if (countingVisit || getSession("admin") || /bot[\/;]|crawl|spider/i.test(navigator.userAgent)) return;
+  const { day, hour } = roDayHour();
+  const seen = readStored(STATS_KEY) || {};
+  const hours = seen.day === day ? seen.hours || [] : [];
+  if (hours.includes(hour) || hours.length >= STATS_HOURS_PER_DAY) return;
+  const fields = [`h${hour}`];
+  if (!hours.length) fields.push("telefoane");
+  if (!seen.day) fields.push("noi");
+  const writes = [addOne(day, fields)];
+  if (!seen.day) writes.push(addOne("total", ["telefoane"]));
+  countingVisit = true;
+  try {
+    const { ok } = await requestJson(`${DOCS_URL}:commit?key=${FIREBASE_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes })
+    });
+    if (ok) writeStored(STATS_KEY, { day, hours: [...hours, hour] });
+  } catch {
+    // fără internet sau limita zilnică: încercăm la următoarea deschidere
+  } finally {
+    countingVisit = false;
+  }
+}
+
+// Zilele de azi înapoi, ca „2026-12-29”
+function lastDays(n) {
+  const today = new Date(`${roDayHour().day}T12:00:00Z`);
+  return Array.from({ length: n }, (_, i) => new Date(today - i * DAY_MS).toISOString().slice(0, 10));
+}
+
+function hourChart(counts) {
+  const max = Math.max(...counts);
+  if (!max) return `<p class="muted stats-best">Nicio folosire.</p>`;
+  const peak = counts.indexOf(max);
+  const at = (h) => `${String(h).padStart(2, "0")}:00`;
+  const best = `Cea mai aglomerată oră: ${at(peak)}–${at(peak + 1)} (${max})`;
+  const cols = counts
+    .map((n) => `<span class="stats-col" style="height:${n ? Math.max(8, Math.round((n / max) * 100)) : 0}%"></span>`)
+    .join("");
+  return `<div class="stats-hours" role="img" aria-label="${best}">${cols}</div>
+    <div class="stats-axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    <p class="muted stats-best">${best}</p>`;
+}
+
+function renderStats(days, docs) {
+  const msg = document.getElementById("statsMsg");
+  const oldest = days.filter((d) => docs[d]).pop();
+  msg.textContent = oldest || docs.total
+    ? ""
+    : "Încă nu s-a numărat nimic. Cifrele apar după ce deschid aplicația alte telefoane (al tău, de admin, nu se numără).";
+  msg.hidden = !msg.textContent;
+  if (msg.textContent) {
+    document.getElementById("statsBody").innerHTML = "";
+    return;
+  }
+
+  const count = (d, field) => readNumber(docs[d]?.[field]) || 0;
+  const byHour = (list) =>
+    Array.from({ length: 24 }, (_, h) => list.reduce((s, d) => s + count(d, `h${String(h).padStart(2, "0")}`), 0));
+  const shown = days.slice(0, oldest ? days.indexOf(oldest) + 1 : 1);
+  const busiest = Math.max(1, ...shown.map((d) => count(d, "telefoane")));
+  const label = (d) =>
+    new Date(`${d}T12:00:00Z`).toLocaleDateString("ro-RO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const row = (d) => `
+    <li><details>
+      <summary><span><span class="fold-chevron" aria-hidden="true"></span>${label(d)}</span>
+        <span class="stats-bar" aria-hidden="true"><i style="width:${Math.round((count(d, "telefoane") / busiest) * 100)}%"></i></span>
+        <strong>${count(d, "telefoane")}</strong></summary>
+      ${hourChart(byHour([d]))}
+    </details></li>`;
+
+  document.getElementById("statsBody").innerHTML = `
+    <div class="stats-nums">
+      <div><strong>${count(days[0], "telefoane")}</strong><span>azi</span></div>
+      <div><strong>${count(days[1], "telefoane")}</strong><span>ieri</span></div>
+      <div><strong>${count("total", "telefoane")}</strong><span>de la început</span></div>
+    </div>
+    <p class="muted">Telefoane care au deschis aplicația. „De la început” numără fiecare telefon o singură dată.</p>
+    <h3>La ce ore, în ultimele 7 zile</h3>
+    ${hourChart(byHour(days.slice(0, 7)))}
+    <p class="muted">Un telefon apare în cel mult 3 ore pe zi.</p>
+    <h3>Pe zile (atinge o zi pentru ore)</h3>
+    <ul class="stats-days">${shown.map(row).join("")}</ul>`;
+}
+
+async function loadStats() {
+  const msg = document.getElementById("statsMsg");
+  const body = document.getElementById("statsBody");
+  msg.textContent = "Se încarcă…";
+  msg.hidden = Boolean(body.innerHTML); // la reîmprospătare rămân cifrele vechi până vin cele noi
+  try {
+    const token = await getIdToken("admin");
+    const days = lastDays(STATS_DAYS);
+    const { ok, status, data } = await requestJson(`${DOCS_URL}:batchGet`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ documents: [...days, "total"].map(statsDocName) })
+    });
+    if (!ok) throw new Error(`HTTP ${status}`);
+    const docs = {};
+    for (const r of data) if (r.found) docs[r.found.name.split("/").pop()] = r.found.fields || {};
+    renderStats(days, docs);
+  } catch (err) {
+    if (err.message === "NO_SESSION") return refreshAdmin();
+    body.innerHTML = "";
+    msg.textContent = err.message === "HTTP 403"
+      ? "Baza de date refuză: adaugă în Firebase regula pentru statistici (e în README)."
+      : "Nu am putut încărca statisticile. Verifică internetul.";
+    msg.hidden = false;
+  }
+}
+
+function resetStats() {
+  const box = document.getElementById("statsBox");
+  if (!box) return;
+  box.open = false;
+  document.getElementById("statsBody").innerHTML = "";
+  document.getElementById("statsMsg").hidden = true;
 }
 
 function normalizeText(str) {
@@ -5355,10 +5520,13 @@ async function init() {
     renderResults(planWithMemory(readFormPrefs()));
   }
   refreshAdmin();
+  countVisit();
 
   // Când revii în aplicație, preia prețurile schimbate între timp
   document.addEventListener("visibilitychange", async () => {
     if (document.visibilityState !== "visible") return;
+    countVisit();
+    if (document.getElementById("statsBox")?.open) loadStats();
     if (lastResult && shownDay !== new Date().toDateString()) {
       redraw();
       // altă zi: deschise rămân doar rețetele de azi

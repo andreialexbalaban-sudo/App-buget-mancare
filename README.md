@@ -48,6 +48,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Dacă bugetul acoperă mai puțin de jumătate din mesele cerute, sus apare „Buget prea mic”, cu cât se poate acoperi; lista rămâne dedesubt. Dacă nu ajunge nici pentru o masă, apare doar mesajul.
 - Butonul „i” de lângă „Rămas din buget” explică suma rămasă: de la 20 lei în sus apare „Buget liber” (gustări, pofte, mici diferențe de preț la raft); sub 20 lei, sau dacă planul nu acoperă toate mesele, apare doar nota că pot exista diferențe de preț la raft.
 - Butonul cu 3 liniuțe (dreapta sus) deschide o fereastră cu „Despre”, „Ghid de utilizare” și „Tips & tricks la cumpărături”. Textele sunt în `index.html`; trebuie actualizate când se schimbă funcțiile descrise acolo.
+- Statistici anonime, văzute doar de admin („Statistici de folosire”): câte telefoane au deschis aplicația azi, ieri și de la început, pe zile și pe ore (ora României, ultimele 30 de zile). Fiecare telefon se numără o dată pe zi și în cel mult 3 ore pe zi. Telefonul conectat ca admin și roboții de căutare nu se numără.
 
 ## Arhitectura (cum circulă informația)
 
@@ -121,6 +122,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 
 ## Prețurile comune (Firebase)
 - Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`; propunerile care așteaptă aprobare, în colecția `propuneri`.
+- Statisticile de folosire stau în colecția `statistici`: un document pe zi (`AAAA-LL-ZZ`, cu `telefoane`, `noi`, `h00`…`h23`) și `total`. Sunt doar numărători, fără nimic despre persoană. Aplicația doar adaugă +1; citește numai adminul. Costă 1–4 scrieri pe zi de telefon. Fiind fără cont, cineva rău intenționat poate umfla cifrele.
 - Două conturi, cu parole diferite:
   - `editor@example.com` — salvează direct (parola o poți da unor persoane de încredere);
   - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu).
@@ -165,6 +167,33 @@ service cloud.firestore {
       allow create, update: if id.size() <= 120
         && validProposal(request.resource.data);
     }
+    // Statistici anonime (doar +1)
+    function campStat(c) {
+      return request.resource.data.get(c, 0) == resource.data.get(c, 0)
+        || request.resource.data.get(c, 0) == resource.data.get(c, 0) + 1;
+    }
+    function doarStat(d) {
+      return d.keys().hasOnly(['telefoane','noi',
+        'h00','h01','h02','h03','h04','h05','h06','h07',
+        'h08','h09','h10','h11','h12','h13','h14','h15',
+        'h16','h17','h18','h19','h20','h21','h22','h23']);
+    }
+    match /statistici/{zi} {
+      allow read: if isAdmin();
+      allow create: if zi.matches('^(20[0-9]{2}-[0-9]{2}-[0-9]{2}|total)$')
+        && doarStat(request.resource.data)
+        && request.resource.data.size() <= 3
+        && request.resource.data.values().hasOnly([1]);
+      allow update: if doarStat(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().size() <= 3
+        && campStat('telefoane') && campStat('noi')
+        && campStat('h00') && campStat('h01') && campStat('h02') && campStat('h03')
+        && campStat('h04') && campStat('h05') && campStat('h06') && campStat('h07')
+        && campStat('h08') && campStat('h09') && campStat('h10') && campStat('h11')
+        && campStat('h12') && campStat('h13') && campStat('h14') && campStat('h15')
+        && campStat('h16') && campStat('h17') && campStat('h18') && campStat('h19')
+        && campStat('h20') && campStat('h21') && campStat('h22') && campStat('h23');
+    }
   }
 }
 ```
@@ -175,7 +204,7 @@ service cloud.firestore {
 
 ## Reguli pentru orice modificare făcută cu AI
 1. Păstrează separarea clară: datele de bază stau în `date.json`, prețurile actualizate din aplicație în Firebase, logica în `app.js`, interfața în `index.html`.
-2. Totul rămâne gratuit, fără abonamente. Singurul serviciu extern este Firebase (planul gratuit), doar pentru prețurile comune; aplicația merge și fără internet.
+2. Totul rămâne gratuit, fără abonamente. Singurul serviciu extern este Firebase (planul gratuit), doar pentru prețurile comune și statisticile anonime; aplicația merge și fără internet.
 3. Folosește doar căi relative (`./`) în cod, `manifest.json` și `sw.js` pentru compatibilitate cu GitHub Pages.
 4. Când modifici codul sau datele, actualizează numărul versiunii de cache din `sw.js`.
 5. Pentru modificări mici, arată exact unde și ce se schimbă; fișiere complete doar la cerere sau când e cu adevărat necesar și sigur.

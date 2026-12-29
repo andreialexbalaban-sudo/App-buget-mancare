@@ -1110,6 +1110,28 @@
       list-style: none;
     }
 
+    /* Statistici de folosire (doar pentru admin) */
+    .stats-box { margin-top: 12px; border-top: 1px solid var(--border); }
+    .stats-box summary { list-style: none; cursor: pointer; }
+    .stats-box summary::-webkit-details-marker { display: none; }
+    .stats-box > summary { padding: 12px 0 2px; font-size: 14px; font-weight: 700; color: var(--accent); }
+    .stats-box h3 { margin: 16px 0 8px; font-size: 14px; }
+    .stats-box p { margin: 8px 0 0; font-size: 12.5px; }
+    .stats-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
+    .stats-nums > div { padding: 8px 4px; background: var(--accent-soft); border-radius: 10px; }
+    .stats-nums strong { display: block; font-size: 22px; color: var(--accent); }
+    .stats-nums span { display: block; font-size: 12px; color: var(--muted); }
+    .stats-hours { display: flex; align-items: flex-end; gap: 2px; height: 56px; border-bottom: 1px solid var(--border); }
+    .stats-col { flex: 1; min-width: 0; background: var(--accent); border-radius: 2px 2px 0 0; }
+    .stats-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .stats-days { margin: 0; padding: 0; list-style: none; }
+    .stats-days li { border-top: 1px solid var(--border); }
+    .stats-days summary { display: grid; grid-template-columns: 112px 1fr 32px; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; }
+    .stats-days summary strong { text-align: right; }
+    .stats-days details[open] { padding-bottom: 10px; }
+    .stats-bar { height: 8px; overflow: hidden; background: var(--accent-soft); border-radius: 4px; }
+    .stats-bar i { display: block; height: 100%; background: var(--accent); }
+
     .proposal {
       padding: 10px 0 4px;
       border-top: 1px solid var(--border);
@@ -1637,6 +1659,11 @@
       </div>
       <p id="adminMsg" class="muted" hidden></p>
       <ul id="adminList" class="admin-list"></ul>
+      <details id="statsBox" class="stats-box">
+        <summary><span class="fold-chevron" aria-hidden="true"></span>Statistici de folosire</summary>
+        <p id="statsMsg" class="muted" hidden></p>
+        <div id="statsBody"></div>
+      </details>
     </section>
 
     <form id="plannerForm" class="card">
@@ -1838,6 +1865,7 @@
           <h3>6. Bine de știut</h3>
           <ul>
             <li>Planul, lista, cămara și bonurile rămân pe telefonul tău. Din când în când salvează o copie, din „Copia de siguranță a datelor” (jos de tot).</li>
+            <li>Numărăm anonim câte telefoane folosesc aplicația și la ce ore, ca să știm dacă e de folos. Se trimit doar numărători, nu date despre tine.</li>
             <li>Merge și fără internet. Pe iPhone o pui pe ecranul principal din Safari: Partajare → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.</li>
             <li>Pe Android o adaugi pe ecranul principal din meniul browserului (⋮).</li>
           </ul>
