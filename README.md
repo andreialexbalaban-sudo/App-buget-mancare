@@ -23,13 +23,15 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Cantitățile din pașii rețetei sunt calculate pentru numărul de persoane ales, și cele scrise în litere.
 - La rețetele care cer o noapte de pregătire (ex. năut la înmuiat) scrie „începe de cu seară” pe card, pe ziua pliată și în lista trimisă.
 - Sus în formular sunt bugetul, persoanele, zilele, regimurile și alimentele de evitat; restul stă în „Mai multe opțiuni”, cu un rezumat a ce e ales acolo. La prima deschidere planul afișat e marcat „Exemplu”.
-- Cât calculează, butonul arată „Calculez…”. După „Calculează planul” derulează la rezultat. Totalul e primul, iar explicațiile sunt pliate în „Detalii despre plan” (avertismentele rămân la vedere).
-- Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, cu butoane de copiere și de trimitere (Mesaje, WhatsApp), și costul total estimat în lei. La fiecare produs, „detalii” arată prețul pe pachet, cât folosești și „Am deja în casă”.
+- Cât calculează, butonul arată „Calculez…”. După „Calculează planul” formularul se strânge într-un singur rând („400 lei · 4 persoane · 7 zile · Schimbă”). Sus apar „Total” și „Rămân” și un mesaj scurt despre buget; restul (mese acoperite, cost pe persoană pe zi, nutrienți, explicații) e în „Detalii” (avertismentele rămân la vedere).
+- Afișează lista de cumpărături comasată, pe magazine și categorii pliabile, un produs pe rând, cu butonul mare „Trimite lista” (Mesaje, WhatsApp) și „Copiază”. La fiecare produs, cantitatea cu ▾ deschide prețul pe pachet, cât folosești și „Am deja în casă”.
 - Cantitățile se scriu cu virgulă: gramele și mililitrii întregi, bucățile în sferturi (sub una) sau jumătăți, rotunjite în sus.
 - Un magazin în plus apare doar dacă aduce măcar 10 lei economie (se verifică toate combinațiile de magazine bifate). La buget mic rămâne și pentru mai puțin (de la 2 lei), dacă fără el lista ar trece de 90% din buget. Sub total arată cât ar costa aceeași listă luată dintr-un singur magazin.
 - Poți adăuga pe listă produse proprii (detergent, hârtie). Nu intră în total; cele bifate dispar după „Am făcut cumpărăturile” sau a doua zi.
 - Dacă bifezi mai mult de 3 magazine, te avertizează că drumul poate costa mai mult decât diferența de preț.
 - Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.
+- Dacă prețul scris e cu peste 30% mai mare decât cel din listă, întreabă „E o variantă mai scumpă?”. La „Da” rămâne prețul tău, doar pe telefonul tău, și pleacă anonim un raport. Adminul vede media la „Variante mai scumpe” abia când sunt rapoarte de la cel puțin 3 telefoane din ultimele 90 de zile; după aprobare o folosește cine bifează „Cumpăr de marcă” („Mai multe opțiuni”).
+- „Rețetele mele” (în Meniu): scrii numele felului, aplicația propune ingredientele pornind de la rețete care există (cele aprobate și ale tale, felurile obișnuite din `feluri`, apoi cele 400 din `date.json`), le corectezi, bifezi că le-ai verificat și salvezi. Rețeta e a ta imediat și pleacă la admin; aprobată, o primesc toți; respinsă sau neaprobată în 7 zile, rămâne doar pe telefonul tău. Cantitățile confirmate nu sunt modificate de planificator. Ce nu e în aplicație intră la „De cumpărat separat”, fără preț; o rețetă care are așa ceva obligatoriu nu intră singură în plan (cu excluderi sau regim, nici cele cu ceva opțional).
 - Modul „Admin”: adminul vede propunerile (de la cea mai veche, cu ziua, data și ora trimiterii) și le aprobă sau le respinge. Butonul „Admin” e ascuns; apare jos după ce scrii codul tău la buget și apeși „Calculează planul”. Codul doar arată butonul, protecția rămâne parola.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total). La un plan nou în altă zi sau după cumpărături, ori când lista cere cu peste 10% mai mult decât atunci când ai marcat, întreabă „Mai ai în casă?”; până confirmi, produsul rămâne pe listă.
 - Cămara: după „✓ Am făcut cumpărăturile” ține minte ce rămâne din produsele care rezistă (ouă, legume tari, mere și lămâi 14 zile; uscate, uleiuri, conserve nedesfăcute și congelate 90 de zile) și scade cantitățile din lista următoare. Lactatele, pâinea, carnea, peștele proaspăt și legumele perisabile nu se țin minte după cumpărături. Dacă ceva s-a terminat sau s-a stricat, apeși „Nu mai am” sau corectezi în „Cămara ta”. Dacă apeși butonul fără nicio bifă, toată lista se bifează, iar după o schimbare de rețetă se vede ce mai e de cumpărat. Ce ai bifat și a ieșit între timp de pe listă intră tot în cămară. Dacă mai bifezi ceva după buton, apare „✓ Am mai cumpărat”, care adaugă doar ce e în plus.
@@ -49,7 +51,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Arată de când sunt prețurile de bază (`pricesDate` din `date.json`); un preț editat de peste 2 luni primește un avertisment.
 - Prânzul și cina nu folosesc rețete de mic dejun (doar dacă filtrele nu lasă niciun fel principal).
 - Dacă bugetul acoperă mai puțin de jumătate din mesele cerute, sus apare „Buget prea mic”, cu cât se poate acoperi; lista rămâne dedesubt. Dacă nu ajunge nici pentru o masă, apare mesajul, iar lista de dinainte rămâne dedesubt, dacă aveai una.
-- Butonul „i” de lângă „Rămas din buget” explică suma rămasă: de la 20 lei în sus apare „Buget liber” (gustări, pofte, mici diferențe de preț la raft); sub 20 lei, sau dacă planul nu acoperă toate mesele, apare doar nota că pot exista diferențe de preț la raft.
+- Butonul „i” de lângă „Rămân” explică suma rămasă: de la 20 lei în sus apare „Buget liber” (gustări, pofte, mici diferențe de preț la raft); sub 20 lei, sau dacă planul nu acoperă toate mesele, apare doar nota că pot exista diferențe de preț la raft.
 - Butonul cu 3 liniuțe (dreapta sus) deschide o fereastră cu „Despre”, „Ghid de utilizare” și „Tips & tricks la cumpărături”. Textele sunt în `index.html`; trebuie actualizate când se schimbă funcțiile descrise acolo.
 - Statistici anonime, văzute doar de admin („Statistici de folosire”): câte telefoane au deschis aplicația azi, ieri și de la început, pe zile și pe ore (ora României, ultimele 30 de zile). Fiecare telefon se numără o dată pe zi și în cel mult 3 ore pe zi. Telefonul conectat ca admin și roboții de căutare nu se numără.
 
@@ -106,6 +108,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
   - **magazine** și **bucătării:** identificator și nume
   - **ingrediente:** nume, unitate/cantitate standard, preț estimativ de bază per magazin, kcal, proteine, glucide, grăsimi, fibre, etichete de excludere (alergeni/tip produs). `kcal`, `protein`, `carbs` (glucide, fără fibre), `fat` (grăsimi) și `fiber` sunt per 100 g sau 100 ml (la `buc`, per bucată); `kcal` e aproximativ, pentru produsul crud sau uscat (carnea cu os include osul, la conserve se numără doar partea scursă). Dacă lipsește `kcal`, `carbs` sau `fat` la un ingredient, rețeta nu afișează valoarea respectivă.
   - **pricesDate:** data la care au fost luate prețurile de bază (AAAA-LL-ZZ)
+  - **feluri:** felurile obișnuite de la care pornesc propunerile din „Rețetele mele” (nume, alte denumiri, ingrediente, ce se cumpără separat, garnitură); nu intră singure în plan
   - **rețete:** nume, tip de bucătărie, nivel de buget, tip de masă, porții, timp de gătire, ingrediente cu gramaje, pași scurți; opțional `garnitura` (ce se poate pune alături), `proaspat` (nu se gătește pentru 2 mese) și `de_cu_seara` (se începe cu o seară înainte)
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
 - `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline și pe net slab (Service Worker). `index.html`, `app.js` și `date.json` se schimbă împreună, ca să nu se amestece versiunile.
@@ -125,10 +128,12 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 
 ## Prețurile comune (Firebase)
 - Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`; propunerile care așteaptă aprobare, în colecția `propuneri`.
+- Rețetele: cele trimise spre aprobare stau în colecția `retete_trimise` (id `telefon__rețetă`), cele aprobate în documentul `retete/aprobate` (încap câteva sute). Lista aprobată se citește cel mult o dată la 6 ore pe telefon, ca să nu consume din cota gratuită.
+- Prețurile de marcă (variante mai scumpe): rapoartele anonime stau tot în `propuneri`, cu id `telefon__var__magazin__ingredient`; media aprobată de admin se scrie în `preturi/comune`, la `v__magazin__ingredient`. Nu cer reguli noi.
 - Statisticile de folosire stau în colecția `statistici`: un document pe zi (`AAAA-LL-ZZ`, cu `telefoane`, `noi`, `h00`…`h23`) și `total` (`telefoane`, plus `h02` și `h05` = telefoane care au ajuns să deschidă aplicația în 2, respectiv 5 zile diferite). Sunt doar numărători, fără nimic despre persoană. Aplicația doar adaugă +1; citește numai adminul. Costă 1–4 scrieri pe zi de telefon. Fiind fără cont, cineva rău intenționat poate umfla cifrele.
 - Două conturi, cu parole diferite:
   - `editor@example.com` — salvează direct (parola o poți da unor persoane de încredere);
-  - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu). Conectat cu el, aplicația se deschide pe pagina de admin (doar propuneri și statistici); „Vezi aplicația” te duce la restul, iar alegerea se ține minte.
+  - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu). Conectat cu el, aplicația se deschide pe pagina de admin (propuneri, rețete trimise și statistici); „Vezi aplicația” te duce la restul, iar alegerea se ține minte.
 - Fără parolă, oricine poate trimite propuneri; ele nu schimbă prețurile celorlalți până nu le aprobi. Nu primești notificări: le vezi când deschizi aplicația conectat ca admin.
 - `date.json` are prioritate: dacă schimbi acolo prețul unui produs într-un magazin sau gramajul lui, editarea veche din aplicație nu se mai aplică.
 - `apiKey` din `app.js` e publică prin design; protecția vine din parole (folosește parole lungi) și din regulile de mai jos.
@@ -169,6 +174,21 @@ service cloud.firestore {
       allow list, delete: if isAdmin();
       allow create, update: if id.size() <= 120
         && validProposal(request.resource.data);
+    }
+    // Rețetele scrise de oameni: le trimite oricine, le vede și le aprobă adminul
+    match /retete_trimise/{id} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create, update: if id.size() <= 120
+        && request.resource.data.keys().hasOnly(['titlu', 'reteta', 'at'])
+        && request.resource.data.keys().hasAll(['titlu', 'reteta', 'at'])
+        && request.resource.data.titlu is string && request.resource.data.titlu.size() <= 80
+        && request.resource.data.reteta is string && request.resource.data.reteta.size() <= 4000
+        && request.resource.data.at is timestamp;
+    }
+    match /retete/aprobate {
+      allow read: if true;
+      allow write: if isAdmin();
     }
     // Statistici anonime (doar +1)
     function campStat(c) {

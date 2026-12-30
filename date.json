@@ -9616,5 +9616,340 @@
         "Prăjește totul 2–3 minute, până orezul e fierbinte."
       ]
     }
+  ],
+  "feluri": [
+    {
+      "id": "sarmale_carne",
+      "name": "Sarmale cu carne",
+      "aliases": ["sarmale", "sărmăluțe"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 8,
+      "timeMin": 210,
+      "ingredients": [
+        { "id": "carne_porc_tocata", "qty": 500 },
+        { "id": "carne_vita", "qty": 500 },
+        { "id": "orez_risotto", "qty": 120 },
+        { "id": "ceapa", "qty": 200 },
+        { "id": "varza_murata", "qty": 1500 },
+        { "id": "pasta_tomate", "qty": 40 },
+        { "id": "ulei_fs", "qty": 50 },
+        { "id": "boia_dulce", "qty": 4 }
+      ],
+      "extras": ["afumătură (opțional)"],
+      "garnitura": ["malai", "paine"]
+    },
+    {
+      "id": "musaca_carne",
+      "name": "Musaca de cartofi cu carne",
+      "aliases": ["musaca", "musaca de cartofi"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 6,
+      "timeMin": 90,
+      "ingredients": [
+        { "id": "cartofi", "qty": 1200 },
+        { "id": "carne_porc_tocata", "qty": 600 },
+        { "id": "ceapa", "qty": 200 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "rosii_pasate", "qty": 400 },
+        { "id": "oua", "qty": 2 },
+        { "id": "smantana_20", "qty": 200 },
+        { "id": "cascaval", "qty": 200 },
+        { "id": "ulei_fs", "qty": 40 }
+      ],
+      "extras": [],
+      "garnitura": ["paine"]
+    },
+    {
+      "id": "ciorba_burta",
+      "name": "Ciorbă de burtă",
+      "aliases": ["ciorbă de burtă", "burtă"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 6,
+      "timeMin": 240,
+      "ingredients": [
+        { "id": "morcov", "qty": 160 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "telina", "qty": 150 },
+        { "id": "usturoi", "qty": 35 },
+        { "id": "oua", "qty": 4 },
+        { "id": "smantana_20", "qty": 400 },
+        { "id": "otet", "qty": 60 }
+      ],
+      "extras": ["burtă de vită prefiartă (1 kg)", "oase de vită (opțional)"],
+      "garnitura": ["paine"]
+    },
+    {
+      "id": "ciorba_fasole",
+      "name": "Ciorbă de fasole cu afumătură",
+      "aliases": ["ciorbă de fasole", "ciorbă de fasole cu ciolan"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 6,
+      "timeMin": 90,
+      "ingredients": [
+        { "id": "fasole_alba", "qty": 1200 },
+        { "id": "ceapa", "qty": 150 },
+        { "id": "morcov", "qty": 160 },
+        { "id": "patrunjel", "qty": 1 },
+        { "id": "pasta_tomate", "qty": 40 },
+        { "id": "bors", "qty": 500 },
+        { "id": "leustean", "qty": 1 },
+        { "id": "ulei_fs", "qty": 20 }
+      ],
+      "extras": ["ciolan sau porc afumat (500 g)"],
+      "garnitura": ["paine"]
+    },
+    {
+      "id": "lasagna_carne",
+      "name": "Lasagna cu carne",
+      "aliases": ["lasagna", "lasagne"],
+      "mealType": "principal",
+      "cuisine": "italian",
+      "servings": 6,
+      "timeMin": 90,
+      "ingredients": [
+        { "id": "carne_vita", "qty": 500 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "rosii_pasate", "qty": 700 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "faina", "qty": 100 },
+        { "id": "unt", "qty": 100 },
+        { "id": "lapte", "qty": 500 },
+        { "id": "mozzarella", "qty": 250 },
+        { "id": "parmezan", "qty": 100 }
+      ],
+      "extras": ["foi de lasagna (1 pachet)"],
+      "garnitura": []
+    },
+    {
+      "id": "bolognese",
+      "name": "Spaghete bolognese",
+      "aliases": ["bolognese", "paste bolognese", "paste cu carne tocată"],
+      "mealType": "principal",
+      "cuisine": "italian",
+      "servings": 4,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "paste", "qty": 400 },
+        { "id": "carne_vita", "qty": 500 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "morcov", "qty": 80 },
+        { "id": "telina", "qty": 50 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "bulion", "qty": 400 },
+        { "id": "pasta_tomate", "qty": 40 },
+        { "id": "ulei_masline", "qty": 20 },
+        { "id": "parmezan", "qty": 40 }
+      ],
+      "extras": [],
+      "garnitura": []
+    },
+    {
+      "id": "pizza_casa",
+      "name": "Pizza de casă",
+      "aliases": ["pizza"],
+      "mealType": "principal",
+      "cuisine": "italian",
+      "servings": 4,
+      "timeMin": 120,
+      "ingredients": [
+        { "id": "faina", "qty": 500 },
+        { "id": "zahar", "qty": 5 },
+        { "id": "ulei_masline", "qty": 30 },
+        { "id": "rosii_pasate", "qty": 280 },
+        { "id": "usturoi", "qty": 5 },
+        { "id": "oregano", "qty": 3 },
+        { "id": "mozzarella", "qty": 250 },
+        { "id": "sunca", "qty": 100 },
+        { "id": "ciuperci", "qty": 150 },
+        { "id": "masline", "qty": 50 },
+        { "id": "ardei", "qty": 100 }
+      ],
+      "extras": ["drojdie uscată (7 g)"],
+      "garnitura": []
+    },
+    {
+      "id": "chiftele_porc",
+      "name": "Chiftele de porc",
+      "aliases": ["chiftele", "chifteluțe", "pârjoale"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 4,
+      "timeMin": 45,
+      "ingredients": [
+        { "id": "carne_porc_tocata", "qty": 500 },
+        { "id": "ceapa", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "oua", "qty": 1 },
+        { "id": "paine", "qty": 100 },
+        { "id": "patrunjel", "qty": 1 },
+        { "id": "boia_dulce", "qty": 2 },
+        { "id": "ulei_fs", "qty": 60 }
+      ],
+      "extras": [],
+      "garnitura": ["cartofi", "paine"]
+    },
+    {
+      "id": "snitel_pui",
+      "name": "Șnițel de pui",
+      "aliases": ["șnițel", "șnițele", "șnițele de pui"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 4,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "piept_pui", "qty": 500 },
+        { "id": "oua", "qty": 3 },
+        { "id": "faina", "qty": 100 },
+        { "id": "pesmet", "qty": 100 },
+        { "id": "ulei_fs", "qty": 150 }
+      ],
+      "extras": [],
+      "garnitura": ["cartofi"]
+    },
+    {
+      "id": "tocanita_porc",
+      "name": "Tocăniță de porc",
+      "aliases": ["tocăniță de porc", "tocană de porc", "tocăniță"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 4,
+      "timeMin": 80,
+      "ingredients": [
+        { "id": "muschi_porc", "qty": 500 },
+        { "id": "ceapa", "qty": 200 },
+        { "id": "ardei", "qty": 100 },
+        { "id": "usturoi", "qty": 10 },
+        { "id": "pasta_tomate", "qty": 40 },
+        { "id": "boia_dulce", "qty": 5 },
+        { "id": "patrunjel", "qty": 1 },
+        { "id": "ulei_fs", "qty": 30 }
+      ],
+      "extras": [],
+      "garnitura": ["malai", "cartofi", "paine"]
+    },
+    {
+      "id": "boeuf",
+      "name": "Salată de boeuf",
+      "aliases": ["salată de boeuf", "salată boeuf", "salată de beuf"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 8,
+      "timeMin": 90,
+      "ingredients": [
+        { "id": "vita_bucati", "qty": 300 },
+        { "id": "cartofi", "qty": 300 },
+        { "id": "morcov", "qty": 150 },
+        { "id": "mazare", "qty": 80 },
+        { "id": "oua", "qty": 4 },
+        { "id": "ulei_fs", "qty": 400 },
+        { "id": "mustar", "qty": 30 },
+        { "id": "lamaie", "qty": 0.5 }
+      ],
+      "extras": ["castraveți murați (80 g)", "gogoșari murați (80 g)"],
+      "garnitura": ["paine"]
+    },
+    {
+      "id": "salata_orientala",
+      "name": "Salată orientală",
+      "aliases": ["salată orientală", "salată de cartofi orientală"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 4,
+      "timeMin": 40,
+      "ingredients": [
+        { "id": "cartofi", "qty": 1000 },
+        { "id": "ceapa", "qty": 150 },
+        { "id": "masline", "qty": 100 },
+        { "id": "oua", "qty": 3 },
+        { "id": "ulei_fs", "qty": 60 },
+        { "id": "otet", "qty": 30 }
+      ],
+      "extras": ["castraveți murați (opțional)"],
+      "garnitura": ["paine"]
+    },
+    {
+      "id": "zacusca",
+      "name": "Zacuscă de vinete",
+      "aliases": ["zacuscă"],
+      "mealType": "principal",
+      "cuisine": "romanesc",
+      "servings": 40,
+      "timeMin": 240,
+      "ingredients": [
+        { "id": "vinete", "qty": 3000 },
+        { "id": "ardei", "qty": 2500 },
+        { "id": "ceapa", "qty": 1000 },
+        { "id": "pasta_tomate", "qty": 400 },
+        { "id": "ulei_fs", "qty": 500 }
+      ],
+      "extras": [],
+      "garnitura": []
+    },
+    {
+      "id": "chec",
+      "name": "Chec pufos",
+      "aliases": ["chec"],
+      "mealType": "mic_dejun",
+      "cuisine": "romanesc",
+      "servings": 8,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "oua", "qty": 5 },
+        { "id": "zahar", "qty": 250 },
+        { "id": "faina", "qty": 250 },
+        { "id": "ulei_fs", "qty": 100 },
+        { "id": "lapte", "qty": 100 },
+        { "id": "praf_copt", "qty": 10 }
+      ],
+      "extras": ["cacao (opțional)"],
+      "garnitura": []
+    },
+    {
+      "id": "placinta_branza",
+      "name": "Plăcintă cu brânză",
+      "aliases": ["plăcintă cu brânză", "plăcintă"],
+      "mealType": "mic_dejun",
+      "cuisine": "romanesc",
+      "servings": 6,
+      "timeMin": 60,
+      "ingredients": [
+        { "id": "telemea", "qty": 250 },
+        { "id": "branza_vaci", "qty": 250 },
+        { "id": "oua", "qty": 3 },
+        { "id": "smantana_20", "qty": 200 },
+        { "id": "unt", "qty": 50 }
+      ],
+      "extras": ["foi de plăcintă (1 pachet)"],
+      "garnitura": []
+    },
+    {
+      "id": "varza_carne",
+      "name": "Varză călită cu carne",
+      "aliases": ["varză călită cu carne", "varză cu carne"],
+      "recipe": "varza_porc_calita"
+    },
+    {
+      "id": "mazare_pui",
+      "name": "Mâncare de mazăre cu pui",
+      "aliases": ["mâncare de mazăre", "mazăre cu pui"],
+      "recipe": "mazare_cu_pui"
+    },
+    {
+      "id": "chili_vita",
+      "name": "Chili con carne",
+      "aliases": ["chili con carne", "chili"],
+      "recipe": "chili_vita_fasole"
+    },
+    {
+      "id": "vacuta",
+      "name": "Ciorbă de vită",
+      "aliases": ["ciorbă de vită", "ciorbă de văcuță"],
+      "recipe": "ciorba_vacuta_bors"
+    }
   ]
 }

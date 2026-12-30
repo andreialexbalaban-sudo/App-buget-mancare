@@ -96,11 +96,7 @@
 
     .card-header h2 { margin: 0; }
 
-    .header-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .card-header .link-btn { padding: 8px 0 8px 12px; font-size: 14px; }
 
     .send-note { margin: 0 0 8px; }
 
@@ -368,34 +364,16 @@
       border-color: #b7decb;
     }
 
-    .mode-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
-    }
+    .mode-card { padding-top: 10px; padding-bottom: 10px; }
 
     .mode-badge {
-      font-size: 12.5px;
+      font-size: 13.5px;
       font-weight: 700;
-    }
-
-    .mode-origin {
-      font-weight: 500;
-      opacity: 0.85;
     }
 
     .mode-economic .mode-badge { color: var(--warn-text); }
     .mode-mediu .mode-badge { color: var(--info-text); }
     .mode-complet .mode-badge { color: var(--accent); }
-
-    .mode-rate {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text);
-    }
 
     .mode-desc {
       margin: 0 0 8px;
@@ -422,11 +400,30 @@
     }
 
     .summary-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px 8px;
-      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px 10px;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      font-size: 14px;
     }
+
+    .summary-grid > .example-note { flex-basis: 100%; }
+
+    .plan-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      font-size: 15px;
+    }
+
+    .plan-line[hidden] { display: none; }
+    #plannerForm.collapsed { display: none; }
 
     .label {
       font-size: 11.5px;
@@ -434,9 +431,8 @@
     }
 
     .big-val {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
-      margin-top: 2px;
     }
 
     .big-val.accent { color: var(--accent); }
@@ -469,7 +465,7 @@
     }
 
     .budget-info {
-      grid-column: 1 / -1;
+      flex-basis: 100%;
       margin: 0;
       padding: 8px 10px;
       border-radius: 10px;
@@ -479,7 +475,7 @@
     }
 
     .one-store {
-      grid-column: 1 / -1;
+      flex-basis: 100%;
       margin: 0;
       font-size: 12px;
       color: var(--muted);
@@ -512,11 +508,7 @@
     }
 
     .store-group {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 10px;
-      background: #fafcfb;
+      margin-bottom: 14px;
     }
 
     .store-group:last-of-type { margin-bottom: 0; }
@@ -547,23 +539,14 @@
     .shop-cats {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-    }
-
-    .shop-cat {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
+      gap: 2px;
     }
 
     .shop-cat-head {
       display: flex;
-      justify-content: space-between;
       align-items: center;
       gap: 8px;
-      padding: 9px 10px;
-      background: #f1f6f3;
+      padding: 8px 0 2px;
       cursor: pointer;
       list-style: none;
       user-select: none;
@@ -571,10 +554,6 @@
 
     .shop-cat-head::-webkit-details-marker {
       display: none;
-    }
-
-    .shop-cat[open] > .shop-cat-head {
-      border-bottom: 1px solid var(--border);
     }
 
     .shop-cat-title {
@@ -603,33 +582,16 @@
       margin-top: 0;
     }
 
-    .cat-count {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 1px 6px;
-      border-radius: 999px;
-      line-height: 1.3;
-    }
-
-    .shop-cat-subtotal {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
     .shop-list {
       list-style: none;
       margin: 0;
-      padding: 0 10px;
+      padding: 0;
     }
 
     .shop-item {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
       padding: 9px 0;
       border-bottom: 1px solid var(--border);
@@ -897,33 +859,55 @@
     }
 
     .plan-info > summary {
-      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       padding: 4px 0;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--accent);
       cursor: pointer;
       list-style: none;
     }
+
+    .plan-more {
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .plan-more::after { content: " ›"; }
+    .plan-info[open] .plan-more::after { content: " ▴"; }
+    .mode-card .shortfall-note { margin: 8px 0 0; }
 
     .plan-info > summary::-webkit-details-marker { display: none; }
     .plan-info > .mode-desc { margin-top: 6px; }
 
     .item-more > summary {
       display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
-      column-gap: 10px;
-      padding: 2px 0 4px;
+      padding: 4px 0;
       cursor: pointer;
       list-style: none;
     }
 
     .item-more > summary::-webkit-details-marker { display: none; }
+    .item-more:not([open]) > summary::before { content: "·"; margin-right: 6px; font-size: 12px; color: var(--muted); }
+    /* după o notă, cantitatea trece pe rând nou: fără punctul din față */
+    .shop-info > .stock-note ~ .item-more > summary::before,
+    .shop-info > .updated-note ~ .item-more > summary::before { content: none; }
     .item-more > summary .muted { margin: 0; }
-    .item-more-link { font-size: 12px; font-weight: 600; color: var(--accent); }
-    .item-more-link::after { content: " ▾"; }
-    .item-more[open] .item-more-link::after { content: " ▴"; }
+    .item-more-link { margin-left: 4px; font-size: 12px; font-weight: 600; color: var(--accent); }
+    .item-more-link::after { content: "▾"; }
+    .item-more[open] .item-more-link::after { content: "▴"; }
+    .send-list-btn {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 10px;
+    }
+
+    .nutri-line { margin: 0 0 8px; }
     .item-more .home-btn { margin-top: 4px; }
 
     .shop-item.in-cart .item-more > summary .muted {
@@ -1070,6 +1054,19 @@
       display: none;
     }
 
+    .dialog-actions[hidden], .direct-btn[hidden] { display: none; }
+
+    .variant-ask {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+    }
+
+    .variant-ask p { margin: 6px 0 0; font-size: 13px; }
+    .variant-remove { margin-top: 12px; font-size: 13px; }
+
     .price-dialog .hint-text {
       margin: 10px 0 0;
       font-size: 12.5px;
@@ -1142,6 +1139,12 @@
     .stats-days details[open] { padding-bottom: 10px; }
     .stats-bar { height: 8px; overflow: hidden; background: var(--accent-soft); border-radius: 4px; }
     .stats-bar i { display: block; height: 100%; background: var(--accent); }
+
+    .variant-box { margin-top: 16px; border-top: 1px solid var(--border); }
+    .variant-box h3 { margin: 12px 0 8px; font-size: 14px; }
+    .variant-box > p { margin: 8px 0 0; font-size: 12.5px; }
+    .variant-approved { margin: 0; padding: 0; list-style: none; }
+    .variant-approved li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13.5px; }
 
     .proposal {
       padding: 10px 0 4px;
@@ -1225,10 +1228,18 @@
     .shop-info {
       flex: 1;
       min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 6px;
     }
 
+    .shop-info > .stock-note,
+    .shop-info > .updated-note,
+    .shop-info > .item-more[open] { flex-basis: 100%; }
+
     .shop-info .shop-label {
-      display: block;
+      display: inline-block;
       font-size: 14px;
       font-weight: 400;
       color: var(--text);
@@ -1624,6 +1635,29 @@
     .grecaptcha-badge { visibility: hidden; }
     .recaptcha-note { text-align: center; font-size: 0.75rem; margin: 16px 0 0; }
     .recaptcha-note a { color: inherit; }
+    .my-recipes { list-style: none; margin: 6px 0 0; padding: 0; }
+    .my-recipes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+    .mr-info { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+    .mr-actions { display: flex; align-items: center; gap: 14px; }
+    .mr-chooser { flex: 1 1 100%; display: flex; gap: 8px; align-items: center; margin: 0; }
+    .mr-chooser select { flex: 1; min-width: 0; }
+    .mr-chooser .btn-primary { width: auto; padding: 10px 16px; font-size: 14px; }
+
+    .recipe-dialog { margin: 4vh auto auto; max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+    .recipe-dialog h3 { margin: 18px 0 4px; font-size: 14.5px; }
+    .recipe-dialog .btn-primary { margin-top: 10px; }
+    .recipe-dialog .dialog-actions .btn-primary { margin-top: 0; }
+    .recipe-fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+    .recipe-fields .wide { grid-column: 1 / -1; }
+    .recipe-alts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .recipe-items { list-style: none; margin: 0 0 8px; padding: 0; }
+    .recipe-items li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+    .ri-name { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+    .recipe-items input[type="text"] { width: 72px; padding: 7px 8px; text-align: right; }
+    .ri-unit { width: 24px; font-size: 12.5px; color: var(--muted); }
+    .ri-remove { flex: none; width: 34px; height: 34px; font-size: 18px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+    .recipe-dialog textarea { width: 100%; padding: 10px; font: inherit; font-size: 16px; color: var(--text); background: #fff; border: 1px solid var(--border); border-radius: 12px; resize: vertical; }
+    .price-dialog label.recipe-confirm { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -1679,12 +1713,35 @@
       </div>
       <p id="adminMsg" class="muted" hidden></p>
       <ul id="adminList" class="admin-list"></ul>
+      <div id="variantBox" class="variant-box" hidden>
+        <h3 id="variantTitle">Variante mai scumpe</h3>
+        <p id="variantWaiting" class="muted" hidden></p>
+        <ul id="variantList" class="admin-list"></ul>
+        <div id="variantApprovedBox" hidden>
+          <h3>Prețuri de marcă aprobate</h3>
+          <ul id="variantApproved" class="variant-approved"></ul>
+        </div>
+      </div>
+      <div id="recipeBox" class="variant-box" hidden>
+        <h3 id="recipeTitle">Rețete de aprobat</h3>
+        <p id="recipeQueueMsg" class="muted" hidden></p>
+        <ul id="recipeQueue" class="admin-list"></ul>
+        <div id="recipeApprovedBox" hidden>
+          <h3>Rețete aprobate</h3>
+          <ul id="recipeApproved" class="variant-approved"></ul>
+        </div>
+      </div>
       <details id="statsBox" class="stats-box">
         <summary><span class="fold-chevron" aria-hidden="true"></span>Statistici de folosire</summary>
         <p id="statsMsg" class="muted" hidden></p>
         <div id="statsBody"></div>
       </details>
     </section>
+
+    <div id="planLine" class="card plan-line" hidden>
+      <strong id="planLineText"></strong>
+      <button type="button" id="planToggleBtn" class="btn-secondary" aria-expanded="false" aria-controls="plannerForm">Schimbă</button>
+    </div>
 
     <form id="plannerForm" class="card">
       <div class="grid-3">
@@ -1789,6 +1846,11 @@
       </div>
 
       <div class="field">
+        <label class="pill brand-pill"><input type="checkbox" id="brand" /><span>Cumpăr de marcă</span></label>
+        <span id="brandHint" class="hint"></span>
+      </div>
+
+      <div class="field">
         <div class="field-head">
           <div class="field-head-left">
             <span class="field-label">Tipuri de bucătărie</span>
@@ -1864,12 +1926,15 @@
             <li>Bifează regimul sau intoleranțele și scrie ce nu mănânci.</li>
             <li>În „Mai multe opțiuni” alegi mesele pe zi, magazinele, bucătăriile, modul de buget și obiectivul nutrițional. La „Mai puțin zahăr și făină albă”, leguminoasele, ovăzul și pastele integrale rămân, iar pâinea, lipiile sau orezul de alături apar doar unde porția ar fi prea mică.</li>
             <li>Apasă „Calculează planul”. La prima deschidere vezi doar un exemplu.</li>
+            <li>După ce ai planul, setările se strâng într-un rând sus. Apasă „Schimbă” ca să le modifici.</li>
           </ul>
           <h3>2. Ce vezi și unde</h3>
           <ul>
-            <li><b>Sus:</b> totalul estimat, cât rămâne din buget și costul pe persoană pe zi.</li>
-            <li><b>Cumpărături:</b> lista pe magazine și categorii. Bifezi ce ai pus în coș și o poți trimite sau copia. La „detalii” vezi prețul pe pachet și „Am deja în casă”.</li>
-            <li><b>Meniu:</b> rețetele pe zile, cu pași, timp, calorii și nutrienți. De aici folosești „Schimbă rețeta”, „Favorită”, „Nu-mi place” și „Alt meniu”.</li>
+            <li><b>Sus:</b> totalul estimat și cât rămâne din buget. La „Detalii” vezi mesele acoperite, costul pe persoană pe zi și nutrienții.</li>
+            <li><b>Cumpărături:</b> lista pe magazine și categorii. Apeși pe un produs ca să-l bifezi când e în coș. „Trimite lista” o trimite pe WhatsApp sau în mesaje, iar „Copiază” o copiază. Apeși pe cantitate ca să vezi prețul pe pachet, cât folosești și „Am deja în casă”.</li>
+            <li>Cantitățile sunt pe pachete întregi, iar ce rămâne se folosește în altă zi. Cu mai multe magazine, fiecare produs e luat de unde costă cel mai puțin; un magazin în plus apare de obicei doar dacă economisești măcar 10 lei.</li>
+            <li><b>Meniu:</b> rețetele pe zile, cu timp și calorii. Apeși pe o rețetă ca să vezi ingredientele, pașii și nutrienții. De aici folosești „Schimbă rețeta”, „Favorită”, „Nu-mi place” și „Alt meniu”.</li>
+            <li><b>Rețetele mele</b> (tot în Meniu, mai jos): apasă „+ Rețeta mea”, scrie numele felului și apoi „Propune ingrediente”. Corectezi ce nu e ca la tine, bifezi că ai verificat și salvezi. Cu „Pune în meniu” alegi la ce masă o gătești. Ce nu e în aplicație apare la „De cumpărat separat”, fără preț.</li>
           </ul>
           <h3>3. După cumpărături</h3>
           <ul>
@@ -1886,9 +1951,11 @@
           </ul>
           <h3>5. Ajută și tu</h3>
           <p>Ai văzut alt preț la raft? Apasă pe preț în listă și trimite o propunere. După ce e aprobată, o văd toți. Cu cât mai mulți folosim aplicația și actualizăm prețurile, cu atât e mai exactă pentru toată comunitatea.</p>
+          <p>Dacă prețul scris e cu peste 30% mai mare, te întrebăm „E o variantă mai scumpă?”. La „Da” rămâne prețul tău, doar pe telefonul tău, și ajută anonim la un preț „de marcă”. După ce destui trimit prețuri asemănătoare și sunt aprobate, îl folosește cine bifează „Cumpăr de marcă” (în „Mai multe opțiuni”).</p>
+          <p>Rețetele scrise de tine ajung și la admin. Cele aprobate le primesc toți și ajută la propunerile de ingrediente. Dacă nu sunt aprobate în 7 zile, rămân doar la tine.</p>
           <h3>6. Bine de știut</h3>
           <ul>
-            <li>Planul, lista, cămara și bonurile rămân pe telefonul tău. Din când în când salvează o copie, din „Copia de siguranță a datelor” (jos de tot).</li>
+            <li>Planul, bifele, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău. Excepție: rețetele scrise de tine se trimit la admin, iar cele aprobate le vede oricine, deci nu scrie în ele date personale. Din când în când salvează o copie, din „Copia de siguranță a datelor” (jos de tot).</li>
             <li>Numărăm anonim câte telefoane folosesc aplicația, dacă revin și la ce ore, ca să știm dacă e de folos. Se trimit doar numărători, nu date despre tine.</li>
             <li>Merge și fără internet. Pe iPhone o pui pe ecranul principal din Safari: Partajare → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.</li>
             <li>Pe Android o adaugi pe ecranul principal din meniul browserului (⋮).</li>
@@ -1944,11 +2011,20 @@
       <p id="proposeHint" class="muted hint-text" hidden>Fără parolă, prețul se trimite ca propunere: îl vezi imediat doar tu, ceilalți după aprobare.</p>
       <p id="pendingNote" class="muted hint-text" hidden>Ai deja o propunere în așteptare pentru acest produs. Una nouă o înlocuiește.</p>
       <p id="priceError" class="dialog-error" hidden></p>
-      <div class="dialog-actions">
+      <div id="variantAsk" class="variant-ask" hidden>
+        <strong>E o variantă mai scumpă?</strong>
+        <p id="variantAskText" class="muted" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button type="button" id="variantNoBtn" class="btn-secondary">Nu, s-a scumpit</button>
+          <button type="button" id="variantYesBtn" class="btn-primary">Da</button>
+        </div>
+      </div>
+      <div id="priceActions" class="dialog-actions">
         <button type="button" class="btn-secondary" data-close>Anulează</button>
         <button type="submit" class="btn-primary">Salvează pentru toți</button>
       </div>
       <button type="button" id="directBtn" class="btn-secondary direct-btn" hidden>Salvează direct (cu parolă)</button>
+      <button type="button" id="variantRemoveBtn" class="link-btn variant-remove" hidden></button>
       <div id="dialogExtra" class="dialog-extra">
         <button type="button" id="revertPriceBtn" class="link-btn" hidden></button>
         <button type="button" id="logoutBtn" class="link-btn">Ieși din editare pe acest telefon</button>
@@ -1962,6 +2038,48 @@
     <button type="button" class="btn-primary" data-kind="mancare">Doar mâncare</button>
     <button type="button" class="btn-secondary" data-kind="casa">Și produse pentru casă</button>
     <button type="button" class="link-btn" data-kind="">Renunță</button>
+  </dialog>
+
+  <dialog id="recipeDialog" class="price-dialog recipe-dialog">
+    <form id="recipeForm" novalidate>
+      <h2>Rețeta ta</h2>
+      <label for="recipeName">Numele felului</label>
+      <input id="recipeName" type="text" maxlength="80" autocomplete="off" enterkeyhint="go" placeholder="ex. Sarmale, Ciorbă de burtă" />
+      <p id="recipeNameError" class="dialog-error" hidden></p>
+      <button type="button" id="suggestBtn" class="btn-primary">Propune ingrediente</button>
+      <button type="button" id="recipeClose" class="link-btn" data-close>Închide</button>
+
+      <div id="recipeDraft" hidden>
+        <p id="recipeSource" class="muted"></p>
+        <div id="recipeAlts" class="recipe-alts"></div>
+        <div class="recipe-fields">
+          <label>Porții <input id="recipeServings" type="number" min="1" max="50" step="1" inputmode="numeric" /></label>
+          <label>Minute <input id="recipeTime" type="number" min="1" max="600" step="1" inputmode="numeric" /></label>
+          <label>Masa <select id="recipeMeal"><option value="principal">Prânz / cină</option><option value="mic_dejun">Mic dejun</option></select></label>
+          <label>Bucătăria <select id="recipeCuisine"></select></label>
+          <label class="wide">Garnitură <select id="recipeSide"></select></label>
+        </div>
+        <h3>Ingrediente, pentru toate porțiile</h3>
+        <ul id="recipeItems" class="recipe-items"></ul>
+        <select id="recipeAdd" aria-label="Adaugă un ingredient"></select>
+        <h3>De cumpărat separat</h3>
+        <p class="muted">Ce nu e în aplicație apare în listă fără preț. Dacă nu scrii „(opțional)”, felul nu intră singur în plan.</p>
+        <ul id="recipeExtras" class="recipe-items"></ul>
+        <div class="own-add">
+          <input id="recipeExtra" type="text" maxlength="80" placeholder="ex. foi de lasagna" autocomplete="off" enterkeyhint="done" aria-label="Alt produs de cumpărat" />
+          <button type="button" id="recipeExtraBtn" class="btn-secondary">Adaugă</button>
+        </div>
+        <label for="recipeSteps">Pași (opțional, câte unul pe rând)</label>
+        <textarea id="recipeSteps" rows="4"></textarea>
+        <label class="recipe-confirm"><input type="checkbox" id="recipeChecked" /> Am verificat ingredientele și cantitățile</label>
+        <p class="muted">Se salvează pe telefonul tău și se trimite la admin. După aprobare o primesc toți; dacă nu e aprobată în 7 zile, rămâne doar la tine.</p>
+        <p id="recipeError" class="dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn-secondary" data-close>Anulează</button>
+          <button type="button" id="recipeSaveBtn" class="btn-primary">Salvează rețeta</button>
+        </div>
+      </div>
+    </form>
   </dialog>
 
   <script src="./app.js" defer></script>

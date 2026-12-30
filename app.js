@@ -235,6 +235,8 @@ const ADMIN_EMAIL = "admin@example.com";
 const DOCS_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
 const PRICES_URL = `${DOCS_URL}/preturi/comune`;
 const PROPOSALS_URL = `${DOCS_URL}/propuneri`;
+const RECIPES_URL = `${DOCS_URL}/retete/aprobate`; // rețetele aprobate, pentru toți
+const SUBMITTED_URL = `${DOCS_URL}/retete_trimise`; // cele care așteaptă adminul
 const PRICES_CACHE_KEY = "cos_retete_preturi_comune_v1";
 // Două conturi: editorul salvează direct; adminul salvează și aprobă propunerile
 const ACCOUNTS = {
@@ -281,6 +283,29 @@ const HISTORY_KEY = "cos_retete_istoric_v1"; // rețetele ultimelor meniuri
 const OWN_KEY = "cos_retete_proprii_v1"; // produse adăugate de tine pe listă
 const TASTE_KEY = "cos_retete_gusturi_v1"; // rețetele favorite și cele ascunse cu „Nu-mi place”
 const RECEIPTS_KEY = "cos_retete_bonuri_v1"; // sumele de pe bon
+const VARIANT_KEY = "cos_retete_variante_v1"; // prețurile variantelor mai scumpe pe care le cumperi tu
+const VARIANT_OVER = 1.3; // peste atât față de prețul obișnuit întrebăm „E o variantă mai scumpă?”
+const VARIANT_MIN_REPORTS = 3; // de la câte telefoane ajunge media la admin
+const VARIANT_MAX_DAYS = 90; // trimiterile mai vechi nu intră în medie
+let myVariants = {}; // ex: { "lidl__ulei": { price, size, bulk, base, baseSize, at, sent } }
+let brandMode = false; // planul afișat e calculat cu „Cumpăr de marcă”
+const MY_RECIPES_KEY = "cos_retete_retetele_mele_v1"; // rețetele scrise de tine
+const SHARED_RECIPES_CACHE_KEY = "cos_retete_retete_comune_v1"; // cele aprobate, pentru când n-ai net
+const RECIPE_WAIT_DAYS = 7; // cât așteaptă o rețetă aprobarea
+const RECIPE_QUEUE_MAX = 300;
+const RECIPES_REFRESH_MS = 6 * 3600 * 1000; // lista aprobată se schimbă rar: nu o citim la fiecare revenire
+let baseRecipes = []; // din date.json
+let myRecipes = [];
+let sharedRecipes = {}; // „com_…” → rețetă aprobată
+let sendingRecipes = false;
+let draft = null; // ce e în fereastra „Rețeta ta”
+let draftOptions = [];
+let placingRecipe = ""; // rețeta ta pentru care alegi masa
+let myRecipeNote = "";
+let recipeQueue = []; // văzute de admin
+let recipeQueueError = "";
+let variantReports = []; // ce au trimis telefoanele, văzut de admin
+let variantAsked = null; // prețul care așteaptă răspunsul la „E o variantă mai scumpă?”
 let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
 let pantry = new Map(); // produse pe care le ai deja în casă → ziua în care le-ai marcat
 let pantryAsk = new Set(); // marcate altă dată: la planul nou întrebăm dacă mai sunt
@@ -296,6 +321,7 @@ let fishGoneKey = ""; // masa unde schimbarea a lăsat săptămâna fără peșt
 let receiptDraft = ""; // ce ai scris în caseta de bon, ca să nu se piardă la redesenare
 let pendingReceipt = 0; // suma din fereastra de bon deschisă
 let budgetInfoOpen = false; // textul de la butonul „i”
+let planFormOpen = false; // „Schimbă” de pe rândul cu setările
 const FREE_BUDGET_MIN = 20; // de la câți lei rămași vorbim de „buget liber”
 
 /* ----- App Check: baza de date primește cereri doar de pe site-ul nostru ----- */
@@ -445,18 +471,67 @@ function getProposal(storeId, ingId) {
   return validFor(myProposals[`${storeId}__${ingId}`], storeId, ingId);
 }
 
-// Ce găsești în fiecare magazin: propunerea ta, apoi oferta comună, apoi cea din date.json
+// Preț pe gram, ml sau bucată
+function unitOf(o, ing) {
+  return o.price / (o.bulk ? 1000 : o.size || ing.packSize);
+}
+
+// Prețul obișnuit: cel comun, altfel cel din date.json; null dacă nu există
+function usualUnit(storeId, ing) {
+  const o = getOverride(storeId, ing.id);
+  if (o) return unitOf(o, ing);
+  const base = ing.prices?.[storeId];
+  return base == null ? null : base / ing.packSize;
+}
+
+// Media variantelor, aprobată de admin: se folosește doar cât e mai scumpă decât prețul obișnuit
+function getBrandPrice(storeId, ingId) {
+  const o = sharedPrices[`v__${storeId}__${ingId}`];
+  const ing = ingById[ingId];
+  if (!o || !ing) return null;
+  const usual = usualUnit(storeId, ing);
+  return usual === null || unitOf(o, ing) > usual ? o : null;
+}
+
+// În ordine: varianta ta, propunerea ta, media de marcă (cu bifa), prețul comun, date.json
+function priceSource(storeId, ingId) {
+  const variant = myVariants[`${storeId}__${ingId}`];
+  if (variant) return { kind: "variant", o: variant };
+  const proposal = getProposal(storeId, ingId);
+  if (proposal) return { kind: "proposal", o: proposal };
+  const brand = brandMode && getBrandPrice(storeId, ingId);
+  if (brand) return { kind: "brand", o: brand };
+  const shared = getOverride(storeId, ingId);
+  return { kind: shared ? "shared" : "base", o: shared };
+}
+
 function applySharedPrices() {
   for (const ing of appData.ingredients) {
     ing.offers = {};
     for (const store of appData.stores) {
-      const o = getProposal(store.id, ing.id) || getOverride(store.id, ing.id);
+      const { o } = priceSource(store.id, ing.id);
       const price = o ? o.price : ing.prices?.[store.id];
       if (price == null) continue;
       const bulk = Boolean(o?.bulk);
       ing.offers[store.id] = { price, bulk, size: bulk ? 1000 : o?.size || ing.packSize };
     }
   }
+  updateBrandHint();
+}
+
+function setBrandMode(on) {
+  brandMode = Boolean(on);
+  applySharedPrices();
+}
+
+// Sub bifa „Cumpăr de marcă” spunem pentru câte produse avem deja prețul mărcii
+function updateBrandHint() {
+  const hint = document.getElementById("brandHint");
+  if (!hint) return;
+  const count = appData.ingredients.filter((ing) => appData.stores.some((s) => getBrandPrice(s.id, ing.id))).length;
+  hint.textContent = count
+    ? `Calculează cu prețul mediu al mărcilor, acolo unde îl avem: ${countWord(count, "produs", "produse")} acum.`
+    : "Încă nu avem prețuri de marcă. Se adună din prețurile trimise de utilizatori; până atunci, calculul e cu cele obișnuite.";
 }
 
 // Cât plătești într-un magazin: pachete întregi sau, la kg, exact cantitatea necesară
@@ -520,9 +595,11 @@ function isOldPrice(at) {
 }
 
 function updatedPriceHtml(storeId, ingId) {
-  const mine = getProposal(storeId, ingId);
-  const o = mine || getOverride(storeId, ingId);
+  const { kind, o } = priceSource(storeId, ingId);
   if (!o) return "";
+  if (kind === "variant") return `<div class="updated-note pending">Prețul tău (variantă mai scumpă)</div>`;
+  if (kind === "brand") return `<div class="updated-note">Preț de marcă (medie) ${formatDate(o.at)}</div>`;
+  const mine = kind === "proposal";
   const ing = ingById[ingId];
   const otherSize = o.bulk || (o.size != null && o.size !== ing.packSize);
   const initialSize = otherSize ? ` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
@@ -561,8 +638,10 @@ async function syncSharedPrices() {
 // Pe net slab nu ținem omul pe loc: după câteva secunde mergem mai departe cu prețurile salvate
 async function syncBeforePlanning(maxWaitMs = 2500) {
   let tooLate = false;
-  const sync = syncSharedPrices().then((changed) => {
-    if (changed && tooLate) refreshDisplayedPrices();
+  const sync = Promise.all([syncSharedPrices(), syncRecipes()]).then(([prices, recipes]) => {
+    if (!tooLate) return;
+    if (prices) refreshDisplayedPrices();
+    else if (recipes) onRecipesChanged();
   });
   await Promise.race([sync, new Promise((resolve) => setTimeout(resolve, maxWaitMs))]);
   tooLate = true;
@@ -779,7 +858,7 @@ function shopItemHtml(storeId, i) {
         ${moreNote}
         ${updatedPriceHtml(storeId, i.id)}
         <details class="item-more" data-keep="item-${escapeHtml(storeId)}-${escapeHtml(i.id)}">
-          <summary><span class="muted">${buy}</span><span class="item-more-link">detalii</span></summary>
+          <summary><span class="muted">${buy}</span><span class="item-more-link" aria-hidden="true"></span></summary>
           <div class="muted">${more}</div>
           ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">Am deja în casă</button>`}
         </details>
@@ -1616,6 +1695,8 @@ function showKeptList(failed) {
     "afterbegin",
     `<div class="card notice too-small">${title}<p>${escapeHtml(failed.error || failed.emptyReason)}</p><p><b>Lista de mai jos e cea de dinainte.</b></p></div>`
   );
+  planFormOpen = true; // ai ce schimba: formularul rămâne la vedere
+  updatePlanLine();
 }
 
 // „Alt meniu”: aceleași setări, alte rețete
@@ -1645,6 +1726,7 @@ function showOtherMenu(previous) {
   if (!next.storeGroups) return showKeptList(next);
   if (previous.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
   lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+  myRecipeNote = placingRecipe = "";
   budgetInfoOpen = false;
   const ids = next.daySchedule ? planRecipeIds(next) : [];
   const fresh = ids.filter((id) => !before.has(id)).length;
@@ -1671,6 +1753,7 @@ function restoreSavedList() {
   if (!saved?.result?.storeGroups) return false;
   try {
     lastResult = saved.result;
+    setBrandMode(lastResult.prefs?.brand);
     const stockChanged = syncStock(lastResult);
     // Date sau reguli noi: aceleași mese, recalculate. Dacă una nu mai e permisă, facem plan nou
     if (saved.stamp !== dataStamp || !recipesStillMatch(lastResult)) {
@@ -1815,6 +1898,11 @@ function forgetProposal(key) {
 async function sendProposal(storeId, ingId, entry) {
   const key = `${storeId}__${ingId}`;
   const id = `${deviceToken()}__${key}`;
+  await putProposal(id, storeId, ingId, entry);
+  setMyProposals({ ...myProposals, [key]: { id, ...entry } });
+}
+
+async function putProposal(id, storeId, ingId, entry) {
   const { ok, status, data } = await requestJson(proposalUrl(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -1832,7 +1920,73 @@ async function sendProposal(storeId, ingId, entry) {
     })
   });
   if (!ok || !data.name) throw new Error(`HTTP ${status}`);
-  setMyProposals({ ...myProposals, [key]: { id, ...entry } });
+}
+
+/* ----- Variante mai scumpe: prețul tău, plus un raport pentru medie ----- */
+
+function loadMyVariants() {
+  const saved = readStored(VARIANT_KEY) || {};
+  myVariants = Object.fromEntries(Object.entries(saved).filter(([, v]) => v?.price > 0 && v.size > 0));
+}
+
+function setMyVariants(next) {
+  myVariants = next;
+  writeStored(VARIANT_KEY, Object.keys(next).length ? next : null);
+  applySharedPrices();
+}
+
+function removeVariant(key) {
+  if (!myVariants[key]) return;
+  const next = { ...myVariants };
+  delete next[key];
+  setMyVariants(next);
+}
+
+// Raportul ajută la media „de marcă”; fără internet se trimite data viitoare
+async function sendVariantReports() {
+  for (const [key, v] of Object.entries(myVariants)) {
+    if (v.sent) continue;
+    const [storeId, ingId] = key.split("__");
+    try {
+      await putProposal(`${deviceToken()}__var__${key}`, storeId, ingId, v);
+    } catch {
+      return;
+    }
+    if (myVariants[key] === v) setMyVariants({ ...myVariants, [key]: { ...v, sent: true } });
+  }
+}
+
+function saveVariant(entry) {
+  const { storeId, ingId } = editTarget;
+  const key = `${storeId}__${ingId}`;
+  setMyVariants({ ...myVariants, [key]: entry });
+  forgetProposal(key); // e altă variantă, nu o scumpire
+  document.getElementById("priceDialog").close();
+  refreshDisplayedPrices();
+  sendVariantReports();
+}
+
+// Mult peste prețul obișnuit: poate e altă variantă (marcă, sort), nu o scumpire
+function checkVariant(entry, proceed) {
+  const { storeId, ingId } = editTarget;
+  const ing = ingById[ingId];
+  const usual = usualUnit(storeId, ing);
+  if (usual === null || unitOf(entry, ing) <= usual * VARIANT_OVER + 1e-9) return proceed(entry);
+  variantAsked = { entry, proceed };
+  const more = Math.round((unitOf(entry, ing) / usual - 1) * 100);
+  const nu = writeRole() ? "îl salvăm pentru toți" : "îl propunem ca preț nou pentru toți";
+  document.getElementById("variantAskText").textContent =
+    `Costă cu ${more}% mai mult decât prețul obișnuit (${perUnitText(usual * 1000, 1000, ing.unit)}). ` +
+    `„Da”: rămâne doar prețul tău. „Nu”: ${nu}.`;
+  showVariantAsk(true);
+}
+
+// Cât aștepți răspunsul, celelalte butoane sunt ascunse
+function showVariantAsk(on) {
+  if (!on) variantAsked = null;
+  document.getElementById("variantAsk").hidden = !on;
+  document.getElementById("priceActions").hidden = on;
+  if (on) ["directBtn", "proposeHint", "pendingNote", "dialogExtra", "variantRemoveBtn"].forEach((id) => (document.getElementById(id).hidden = true));
 }
 
 // Propunerile care nu mai sunt în baza de date au fost aprobate sau respinse
@@ -1940,7 +2094,8 @@ function showPriceStep() {
   document.getElementById("loginForm").hidden = true;
   document.getElementById("priceForm").hidden = false;
   document.getElementById("priceTitle").textContent = ing.name;
-  const nowLabel = getProposal(storeId, ingId) ? "propunerea ta:" : "acum";
+  const { kind } = priceSource(storeId, ingId);
+  const nowLabel = { variant: "prețul tău:", proposal: "propunerea ta:", brand: "de marcă:" }[kind] || "acum";
   document.getElementById("priceSubtitle").textContent = `${storeById[storeId]?.name || storeId} · ${nowLabel} ${now}`;
 
   document.getElementById("sellModeRow").hidden = ing.unit !== "g";
@@ -1955,7 +2110,18 @@ function showPriceStep() {
     ? ""
     : `Revino la inițial (${formatLei(override.base)} pentru ${formatQty(ing.packSize, ing.unit)})`;
   updatePriceActions();
+  showVariantAsk(false);
+  updateVariantRemove();
   formStart = formValues();
+}
+
+function updateVariantRemove() {
+  const { storeId, ingId } = editTarget;
+  const button = document.getElementById("variantRemoveBtn");
+  const ing = ingById[ingId];
+  const usual = usualUnit(storeId, ing);
+  button.hidden = !myVariants[`${storeId}__${ingId}`];
+  button.textContent = "Renunță la prețul tău" + (usual === null ? "" : ` (revine la ${perUnitText(usual * 1000, 1000, ing.unit)})`);
 }
 
 function formValues() {
@@ -2047,6 +2213,7 @@ async function submitProposal(entry) {
   setPriceFormBusy(true);
   try {
     await sendProposal(storeId, ingId, entry);
+    removeVariant(`${storeId}__${ingId}`);
     document.getElementById("priceDialog").close();
     refreshDisplayedPrices();
   } catch (err) {
@@ -2076,6 +2243,7 @@ async function submitPrice(entry) {
   try {
     await writeSharedPrice(key, entry, role);
     forgetProposal(key); // prețul salvat direct înlocuiește propunerea ta
+    if (entry) removeVariant(key); // și varianta ta
     document.getElementById("priceDialog").close();
     refreshDisplayedPrices();
   } catch (err) {
@@ -2151,20 +2319,42 @@ function wirePriceEditing() {
     const connected = Boolean(writeRole());
     const entry = readPriceForm(connected ? "Salvezi?" : "Trimiți?");
     if (!entry) return;
-    if (connected) submitPrice(entry);
-    else submitProposal(entry);
+    checkVariant(entry, connected ? submitPrice : submitProposal);
   });
 
   // „Salvează direct”: parola acum, apoi salvează ce ai scris (dacă ai schimbat ceva)
   document.getElementById("directBtn")?.addEventListener("click", () => {
-    let entry = null;
-    if (formValues() !== formStart) {
-      entry = readPriceForm("Salvezi?");
-      if (!entry) return;
-    }
-    pendingEntry = entry;
-    showLoginStep("editor");
-    focusDialogField();
+    const login = (entry) => {
+      pendingEntry = entry;
+      showLoginStep("editor");
+      focusDialogField();
+    };
+    if (formValues() === formStart) return login(null);
+    const entry = readPriceForm("Salvezi?");
+    if (entry) checkVariant(entry, login);
+  });
+
+  // schimbi prețul după întrebare: întrebarea dispare
+  document.getElementById("priceForm").addEventListener("input", () => {
+    if (!variantAsked) return;
+    showVariantAsk(false);
+    updatePriceActions();
+    updateVariantRemove();
+  });
+  document.getElementById("variantNoBtn").addEventListener("click", () => {
+    if (!variantAsked) return;
+    const { entry, proceed } = variantAsked;
+    showVariantAsk(false);
+    updatePriceActions();
+    proceed(entry);
+  });
+  document.getElementById("variantYesBtn").addEventListener("click", () => {
+    if (variantAsked) saveVariant(variantAsked.entry);
+  });
+  document.getElementById("variantRemoveBtn").addEventListener("click", () => {
+    removeVariant(`${editTarget.storeId}__${editTarget.ingId}`);
+    dialog.close();
+    refreshDisplayedPrices();
   });
 
   document.getElementById("revertPriceBtn").addEventListener("click", () => submitPrice(null));
@@ -2199,8 +2389,10 @@ function revealAdmin() {
 
 function parseProposal(doc) {
   const f = doc.fields || {};
+  const id = String(doc.name).split("/").pop();
   return {
-    id: String(doc.name).split("/").pop(),
+    id,
+    variant: id.includes("__var__"),
     updateTime: doc.updateTime || "",
     ing: f.ing?.stringValue || "",
     store: f.store?.stringValue || "",
@@ -2244,6 +2436,127 @@ function proposalHtml(p, index) {
     </li>`;
 }
 
+// Un grup pe produs și magazin, cu un singur raport pe telefon, din ultimele 90 de zile
+function variantGroups() {
+  const limit = Date.now() - VARIANT_MAX_DAYS * DAY_MS;
+  const groups = new Map();
+  for (const p of variantReports) {
+    const ing = ingById[p.ing];
+    const store = storeById[p.store];
+    if (!ing || !store) continue;
+    const key = `${p.store}__${p.ing}`;
+    const group = groups.get(key) || { key, ing, store, all: [], fresh: new Map() };
+    group.all.push(p);
+    if (p.price > 0 && p.size > 0 && Date.parse(p.sentAt) >= limit) group.fresh.set(p.id.split("__var__")[0], p);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+function readyVariants() {
+  return variantGroups().filter((g) => g.fresh.size >= VARIANT_MIN_REPORTS);
+}
+
+// Media prețului pe unitate, pusă pe pachetul din date.json (sau pe kg, dacă majoritatea sunt la kg)
+function variantAverage({ ing, store, fresh }) {
+  const reports = [...fresh.values()];
+  const unit = reports.reduce((sum, p) => sum + p.price / (p.bulk ? 1000 : p.size), 0) / reports.length;
+  const bulk = reports.filter((p) => p.bulk).length * 2 > reports.length;
+  const size = bulk ? 1000 : ing.packSize;
+  return {
+    price: Math.round(unit * size * 100) / 100,
+    size,
+    bulk,
+    base: ing.prices?.[store.id] ?? null,
+    baseSize: ing.packSize,
+    at: new Date().toISOString()
+  };
+}
+
+function variantHtml(g) {
+  const usual = getOverride(g.store.id, g.ing.id);
+  const base = g.ing.prices?.[g.store.id] ?? null;
+  const now = usual ? offerText(usual.price, usual.size || g.ing.packSize, usual.bulk, g.ing.unit)
+    : base !== null ? offerText(base, g.ing.packSize, false, g.ing.unit) : "fără preț";
+  const avg = variantAverage(g);
+  const sent = [...g.fresh.values()].map((p) => offerText(p.price, p.size, p.bulk, g.ing.unit)).join("; ");
+  const key = escapeHtml(g.key);
+  return `
+    <li class="proposal">
+      <div><strong>${escapeHtml(g.ing.name)}</strong> · ${escapeHtml(g.store.name)}</div>
+      <span class="muted">Acum: ${escapeHtml(now)}</span>
+      <span class="muted">${countWord(g.fresh.size, "telefon", "telefoane")}: ${escapeHtml(sent)}</span>
+      <span class="proposed">Medie: <strong>${escapeHtml(offerText(avg.price, avg.size, avg.bulk, g.ing.unit))}</strong></span>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" data-variant="reject" data-key="${key}">Respinge</button>
+        <button type="button" class="btn-primary" data-variant="approve" data-key="${key}">Aprobă</button>
+      </div>
+    </li>`;
+}
+
+function approvedVariantsHtml() {
+  return Object.entries(sharedPrices)
+    .filter(([key]) => key.startsWith("v__"))
+    .map(([key, o]) => {
+      const [, storeId, ingId] = key.split("__");
+      const ing = ingById[ingId];
+      const name = `${ing?.name || ingId} · ${storeById[storeId]?.name || storeId}`;
+      const price = offerText(o.price, o.size || ing?.packSize, o.bulk, ing?.unit);
+      return `<li><span>${escapeHtml(name)}: ${escapeHtml(price)}</span>
+        <button type="button" class="link-btn" data-variant="remove" data-key="${escapeHtml(key)}">Șterge</button></li>`;
+    })
+    .join("");
+}
+
+function renderVariants() {
+  const box = document.getElementById("variantBox");
+  if (!box) return;
+  const groups = variantGroups();
+  const ready = groups.filter((g) => g.fresh.size >= VARIANT_MIN_REPORTS);
+  const waiting = groups.filter((g) => g.fresh.size && g.fresh.size < VARIANT_MIN_REPORTS).length;
+  const approved = approvedVariantsHtml();
+  box.hidden = !ready.length && !waiting && !approved;
+  document.getElementById("variantTitle").textContent = `Variante mai scumpe (${ready.length})`;
+  const note = document.getElementById("variantWaiting");
+  note.textContent = waiting
+    ? `Mai strâng prețuri pentru ${countWord(waiting, "produs", "produse")} (sub ${VARIANT_MIN_REPORTS} telefoane).`
+    : "";
+  note.hidden = !waiting;
+  document.getElementById("variantList").innerHTML = ready.map(variantHtml).join("");
+  document.getElementById("variantApprovedBox").hidden = !approved;
+  document.getElementById("variantApproved").innerHTML = approved;
+}
+
+// Aprobarea scrie media la prețurile de marcă; în ambele cazuri rapoartele se șterg
+async function decideVariant(key, approve) {
+  const group = variantGroups().find((g) => g.key === key);
+  if (!group) return;
+  if (approve) {
+    await writeSharedPrice(`v__${key}`, variantAverage(group), "admin");
+    refreshDisplayedPrices();
+  }
+  const token = await getIdToken("admin");
+  const gone = new Set();
+  for (const p of group.all) {
+    const check = p.updateTime ? `?currentDocument.updateTime=${encodeURIComponent(p.updateTime)}` : "";
+    const { ok } = await requestJson(`${PROPOSALS_URL}/${encodeURIComponent(p.id)}${check}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!ok) return refreshAdmin();
+    gone.add(p.id);
+  }
+  proposalsLoad++;
+  variantReports = variantReports.filter((p) => !gone.has(p.id));
+  renderAdmin();
+}
+
+async function removeApprovedVariant(key) {
+  await writeSharedPrice(key, null, "admin");
+  refreshDisplayedPrices();
+  renderAdmin();
+}
+
 function renderAdmin(error = "") {
   const list = document.getElementById("adminList");
   if (!list) return;
@@ -2251,8 +2564,11 @@ function renderAdmin(error = "") {
   const count = `${proposals.length}${proposalsMore ? "+" : ""}`;
   document.getElementById("adminTitle").textContent =
     error && !proposals.length ? "Propuneri" : `Propuneri (${count})`;
+  const toDo = proposals.length + readyVariants().length + recipeQueue.length;
   document.getElementById("adminOpenBtn").textContent =
-    proposals.length ? `Pagina de admin (${count})` : "Pagina de admin";
+    toDo ? `Pagina de admin (${toDo}${proposalsMore ? "+" : ""})` : "Pagina de admin";
+  renderVariants();
+  renderRecipeQueue();
   const tooMany = proposalsMore
     ? `Sunt foarte multe: aici încap cel mult ${ADMIN_MAX_PROPOSALS.toLocaleString("ro-RO")}. Restul apar după ce rezolvi din acestea și deschizi iar pagina.`
     : "";
@@ -2286,6 +2602,8 @@ async function refreshAdmin() {
   const load = ++proposalsLoad;
   if (!getSession("admin")) {
     proposals = [];
+    variantReports = [];
+    recipeQueue = [];
     proposalsMore = false;
     resetStats();
     return;
@@ -2307,7 +2625,18 @@ async function refreshAdmin() {
       page = data.nextPageToken || "";
     } while (page && docs.length < ADMIN_MAX_PROPOSALS);
     proposalsMore = Boolean(page) || docs.length > ADMIN_MAX_PROPOSALS;
-    proposals = docs.slice(0, ADMIN_MAX_PROPOSALS).map(parseProposal).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+    const all = docs.slice(0, ADMIN_MAX_PROPOSALS).map(parseProposal).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+    proposals = all.filter((p) => !p.variant);
+    variantReports = all.filter((p) => p.variant);
+    recipeQueueError = "";
+    try {
+      await loadRecipeQueue(token, load);
+    } catch (err) {
+      recipeQueueError = err.message === "HTTP 403"
+        ? "Baza de date refuză rețetele: publică regulile noi din Firebase."
+        : "Nu am putut încărca rețetele trimise.";
+    }
+    if (load !== proposalsLoad) return;
     renderAdmin();
   } catch (err) {
     if (load !== proposalsLoad) return;
@@ -2378,6 +2707,24 @@ function wireAdmin() {
 
   const stats = document.getElementById("statsBox");
   stats?.addEventListener("toggle", () => { if (stats.open) loadStats(); });
+
+  document.getElementById("variantBox")?.addEventListener("click", async (e) => {
+    const button = e.target.closest("button[data-variant]");
+    if (!button) return;
+    button.closest("li").querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const { variant: action, key } = button.dataset;
+    try {
+      if (action === "remove") await removeApprovedVariant(key);
+      else await decideVariant(key, action === "approve");
+    } catch (err) {
+      if (err.message === "NO_SESSION") return refreshAdmin();
+      renderAdmin(
+        err.message === "HTTP 403"
+          ? "Baza de date refuză: verifică UID-ul de admin din regulile Firebase."
+          : "Nu am reușit. Verifică internetul și încearcă din nou."
+      );
+    }
+  });
 
   document.getElementById("adminList")?.addEventListener("click", async (e) => {
     const button = e.target.closest("button[data-action]");
@@ -4342,7 +4689,7 @@ function atLeastCovered(eco, coveredMeals, mealsPerDay) {
 function autonomyKey(result) {
   const { storeIds, cuisines, exclusions, diets } = result.prefs;
   return JSON.stringify([dataStamp, result.budget, result.people, result.mealsPerDay, result.batch, storeIds, cuisines,
-    exclusions, diets, result.stock || {}, sharedPrices, myProposals, readTaste().hidden]);
+    exclusions, diets, result.stock || {}, sharedPrices, myProposals, readTaste().hidden, brandMode, myVariants]);
 }
 
 // Estimarea durează câteva zecimi de secundă: o refacem doar când se schimbă ceva din cele de mai sus
@@ -4580,7 +4927,8 @@ function lighterSide(recipe, rules) {
 function prepareRecipe(recipe, rules, goal) {
   const ready =
     (goal === "rafinate" && lighterSide(recipe, rules)) || withAllowedSide(recipe, rules) || adaptRecipe(recipe, rules);
-  return ready && limitRefined(scalePortion(ready));
+  // rețetele oamenilor rămân cu cantitățile confirmate de ei
+  return ready && (ready.source ? ready : limitRefined(scalePortion(ready)));
 }
 
 const QUICK_MIN = 30; // „Rapid” bifat singur: doar rețete gata în atâtea minute, din orice bucătărie
@@ -4596,13 +4944,14 @@ function buildCandidates(prefs, nutritionGoal, people) {
   const rules = exclusionRules(prefs);
   const hidden = new Set(readTaste().hidden);
   return appData.recipes
-    .filter((r) => inChosenCuisines(r, prefs.cuisines) && !hidden.has(r.id))
+    .filter((r) => inChosenCuisines(r, prefs.cuisines) && !hidden.has(r.id) && !extrasNeeded(r).length)
+    .filter((r) => !(r.extras?.length && hasDietRules(rules)))
     .map((r) => prepareRecipe(r, rules, nutritionGoal))
     .filter(Boolean)
     .map((r) => enrichRecipe(r, nutritionGoal, prefs.storeIds, people));
 }
 
-const STORE_MIN_SAVING = 10; // lei: pentru o economie mai mică nu merită un magazin în plus
+const STORE_MIN_SAVING = 10; // lei: pentru o economie mai mică nu merită un magazin în plus (suma apare și în Ghid, index.html)
 
 const cheapestQuote = (ing, storeIds, qty) =>
   storeIds.map((sid) => quoteStore(ing, sid, qty)).filter(Boolean).sort((a, b) => a.subtotal - b.subtotal)[0];
@@ -4899,7 +5248,7 @@ function runPlanner(prefs, avoid) {
     noFish, // „Post cu pește” la un buget la care peștele nu încape
     at: Date.now(), // când a fost făcut planul
     // Filtrele cu care s-a calculat planul, pentru „Schimbă rețeta”
-    prefs: { storeIds: prefs.storeIds, cuisines: prefs.cuisines, exclusions: prefs.exclusions, diets: prefs.diets || [] }
+    prefs: { storeIds: prefs.storeIds, cuisines: prefs.cuisines, exclusions: prefs.exclusions, diets: prefs.diets || [], brand: Boolean(prefs.brand) }
   };
   result.ecoKey = autonomyKey(result);
   return result;
@@ -5038,13 +5387,17 @@ function hideRecipe(result, slot) {
   return !stuck.size;
 }
 
+// O rețetă a unui om, ștearsă între timp, rămâne în planul salvat până o schimbi
+const isUserRecipe = (id) => /^(u|com)_/.test(id);
+
 // Rețetele păstrate arată la fel cu regulile de acum (excluderi, regim, porții)?
 function recipesStillMatch(result) {
   const byId = Object.fromEntries(appData.recipes.map((r) => [r.id, r]));
   const rules = exclusionRules(result.prefs);
   const key = (recipe) => recipe.ingredients.map((i) => `${i.id}:${i.qty}`).join();
   return planSlots(result).every((s) => {
-    const now = byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules, result.nutritionGoal);
+    if (!byId[s.recipe.id]) return isUserRecipe(s.recipe.id);
+    const now = prepareRecipe(byId[s.recipe.id], rules, result.nutritionGoal);
     return now && key(now) === key(s.recipe);
   });
 }
@@ -5055,7 +5408,11 @@ function rebuildPlan(result) {
   const slots = planSlots(result);
   if (!result.prefs) return false;
   const rules = exclusionRules(result.prefs);
-  const fresh = slots.map((s) => byId[s.recipe.id] && prepareRecipe(byId[s.recipe.id], rules, result.nutritionGoal));
+  const fresh = slots.map((s) =>
+    byId[s.recipe.id]
+      ? prepareRecipe(byId[s.recipe.id], rules, result.nutritionGoal)
+      : isUserRecipe(s.recipe.id) ? s.recipe : null
+  );
   if (!fresh.every(Boolean)) return false;
   slots.forEach((s, i) => {
     s.recipe = enrichRecipe(fresh[i], result.nutritionGoal, result.prefs.storeIds, result.people);
@@ -5078,6 +5435,7 @@ function wireRecipeSwap() {
     const key = `${day}-${index}`;
     lastResult.prefs = lastResult.prefs || readFormPrefs();
     lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+    myRecipeNote = placingRecipe = "";
     const fishless = weeksWithoutFish(planSlots(lastResult));
     if (btn.classList.contains("fav-btn")) {
       const on = !readTaste().fav.includes(slot.recipe.id);
@@ -5307,6 +5665,8 @@ function sendListText(result) {
     }
   }
   if (total) lines.push("", `Total estimat: ${formatLei(total)}`);
+  const separate = planExtras(result);
+  if (separate.length) lines.push("", "De cumpărat separat:", ...separate.map(([text]) => `- ${text}`));
   const extra = own.filter((p) => !p.done);
   if (extra.length) lines.push("", "Altele:", ...extra.map((p) => `- ${p.name}`));
   if (lines.length === 1) lines.push("", "Nu mai e nimic de cumpărat.");
@@ -5314,6 +5674,8 @@ function sendListText(result) {
   if (notes.length) lines.push("", ...notes.map((n) => `⚠ ${n}`));
   return lines.join("\n");
 }
+
+const SHARE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4l4 4M6 11H5v10h14V11h-1"/></svg>`;
 
 // Prin fereastra de partajare a telefonului (Mesaje, WhatsApp); altfel se copiază
 function shareList() {
@@ -5331,10 +5693,29 @@ function shareList() {
   navigator.share({ text }).catch((err) => err?.name === "AbortError" || copy());
 }
 
+// Când ai deja planul tău, formularul se strânge într-un rând: „400 lei · 4 persoane · 7 zile · Schimbă”.
+// Rămâne deschis la prima folosire, la erori și când banii nu ajung nici pentru jumătate din mese
+function updatePlanLine() {
+  const line = document.getElementById("planLine");
+  const ready = Boolean(lastResult && loadPrefs() && !tooSmallText(lastResult));
+  line.hidden = !ready;
+  document.getElementById("plannerForm").classList.toggle("collapsed", ready && !planFormOpen);
+  const button = document.getElementById("planToggleBtn");
+  button.textContent = planFormOpen ? "Închide" : "Schimbă";
+  button.setAttribute("aria-expanded", String(planFormOpen));
+  if (!ready) return;
+  document.getElementById("planLineText").textContent = [
+    `${String(lastResult.budget).replace(".", ",")} lei`,
+    countWord(lastResult.people, "persoană", "persoane"),
+    countWord(lastResult.days, "zi", "zile")
+  ].join(" · ");
+}
+
 function renderResults(result) {
   const container = document.getElementById("results");
   lastResult = result.storeGroups ? result : null;
   if (lastResult) updateTotals(lastResult);
+  updatePlanLine();
   writeStored(PLAN_KEY, lastResult && { stamp: dataStamp, result: lastResult });
 
   if (result.error) {
@@ -5384,6 +5765,8 @@ function renderResults(result) {
       }
     }
   }
+  const separate = planExtras(result).map(([text, names]) => `  - ${text} (pentru ${names})`);
+  if (separate.length) linesForCopy.push("", "De cumpărat separat (fără preț):", ...separate);
   if (own.length) linesForCopy.push("", "Produse proprii:", ...own.map((p) => `  ${p.done ? "✓" : "-"} ${p.name}`));
   const taken = takenFromStock(result);
   if (taken.length) {
@@ -5441,11 +5824,9 @@ function renderResults(result) {
               <details class="shop-cat" data-key="${g.storeId}|${c.id}" open>
                 <summary class="shop-cat-head">
                   <span class="shop-cat-title">
-                    <span class="shop-cat-chevron" aria-hidden="true"></span>
                     <span>${escapeHtml(c.name)}</span>
-                    <span class="cat-count">${c.items.length}</span>
+                    <span class="shop-cat-chevron" aria-hidden="true"></span>
                   </span>
-                  <span class="shop-cat-subtotal">${formatLei(c.subtotal)}</span>
                 </summary>
                 <ul class="shop-list">
                   ${c.items.map((i) => shopItemHtml(g.storeId, i)).join("")}
@@ -5496,6 +5877,7 @@ function renderResults(result) {
                 ? `<p>A doua porție din ce ai gătit ${cookedOn} (${escapeHtml(cooking[0].slotLabel.toLowerCase())}). O scoți din frigider și o încălzești, dacă se mănâncă caldă.</p>`
                 : `<p><strong>Ingrediente (${persLabel}${double ? ` × ${meals} mese` : ""}):</strong> ${ingList}</p>
                   ${double ? `<p class="muted">Porția pentru ${cooking[1].slotLabel === "Prânz" ? "mâine la prânz" : "mâine"} pune-o la frigider în cel mult 2 ore.</p>` : ""}
+                  ${r.extras?.length ? `<p><strong>De cumpărat separat:</strong> ${r.extras.map(escapeHtml).join(", ")} (rețeta e pentru ${countWord(r.servings, "porție", "porții")}). Nu intră în preț și calorii.</p>` : ""}
                   ${swapsNoteHtml(r, rules)}
                   <ol>${stepsHtml}</ol>`;
               const key = `${d.day}-${slotIndex}`;
@@ -5514,7 +5896,7 @@ function renderResults(result) {
 
               return `
               <div class="recipe-slot">
-              <details class="recipe-card" data-key="${key}"${today ? " open" : ""}>
+              <details class="recipe-card" data-key="${key}">
                 <summary>
                   <div class="slot-label">${escapeHtml(slot.slotLabel)}${pill ? ` · <span class="repeat-pill">${pill}</span>` : ""}</div>
                   <div class="recipe-head">
@@ -5522,10 +5904,11 @@ function renderResults(result) {
                     <span class="badge">${escapeHtml(cuisineLabel)}</span>
                   </div>
                   <div class="muted">
-                    ${startsEveningBefore(slot) ? "<strong>începe de cu seară</strong> · " : ""}${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)} per pers.${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
+                    ${startsEveningBefore(slot) ? "<strong>începe de cu seară</strong> · " : ""}${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min${recipeKcal(r) === null ? "" : ` · ${kcalText(recipeKcal(r)).replace(" · ", "")} per pers.`}${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
                   </div>
                 </summary>
                 <div class="recipe-body">
+                  <p class="muted nutri-line">Pe persoană: ${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)}</p>
                   ${body}
                 </div>
               </details>
@@ -5603,40 +5986,20 @@ function renderResults(result) {
     ${unclear.map((text) => `<div class="card notice exclusion-warn">⚠ ${escapeHtml(text)}</div>`).join("")}
     <div class="card summary-grid">
       ${exampleHtml}
-      <div>
-        <div class="label">Total estimat</div>
-        <div class="big-val">${formatLei(result.totalCost)}</div>
-      </div>
-      <div>
-        <div class="label">Rămas din buget<button type="button" class="info-btn" aria-label="Informații despre suma rămasă" aria-controls="budgetInfo" aria-expanded="${budgetInfoOpen}">i</button></div>
-        <div class="big-val accent">${formatLei(result.remainingBudget)}</div>
-      </div>
+      <span>Total <strong class="big-val">${formatLei(result.totalCost)}</strong></span>
+      <span>Rămân <strong class="big-val accent">${formatLei(result.remainingBudget)}</strong><button type="button" class="info-btn" aria-label="Informații despre suma rămasă" aria-controls="budgetInfo" aria-expanded="${budgetInfoOpen}">i</button></span>
       <p id="budgetInfo" class="budget-info"${budgetInfoOpen ? "" : " hidden"}>${budgetInfoHtml(result)}</p>
-      <div>
-        <div class="label">Cost real / pers. / zi</div>
-        <div class="big-val">${formatLei(result.actualCostPerPersonDay)}</div>
-      </div>
-      <div>
-        <div class="label">Mese acoperite</div>
-        <div class="big-val">${result.coveredMeals} / ${result.targetMeals}</div>
-      </div>
       ${oneStoreHtml(result)}
     </div>
 
     <div class="card mode-card ${meta.cls}">
-      <div class="mode-head">
-        <span class="mode-badge">${escapeHtml(meta.label)} <span class="mode-origin">(${modeOrigin})</span></span>
-        <span class="mode-rate">${formatLei(result.budgetPerPersonDay)}/pers./zi</span>
-      </div>
-      ${shortfallHtml}
-      ${overBudgetHtml}
-      ${proteinWarnHtml}
-      ${repeatHtml}
-      ${fishNote}
       <details class="plan-info" data-keep="plan-info">
-        <summary><span class="fold-chevron" aria-hidden="true"></span>Detalii despre plan</summary>
+        <summary><span class="mode-badge">${escapeHtml(meta.label)}</span><span class="plan-more">Detalii</span></summary>
         <p class="mode-desc">${escapeHtml((rules.diets.size || rules.excluded.size) && !lowSpend ? neutralModeDesc(result.mode, rules.excluded) : meta.desc)}</p>
         <div class="mode-meta-row">
+          <span><strong>Mese acoperite:</strong> ${result.coveredMeals} / ${result.targetMeals}</span>
+          <span><strong>Cost real/pers./zi:</strong> ${formatLei(result.actualCostPerPersonDay)}</span>
+          <span><strong>Buget:</strong> ${formatLei(result.budgetPerPersonDay)}/pers./zi · mod ${modeOrigin}</span>
           <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
           <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}${nutrientText(result.avgProteinPerDay, dailyValue(planSlots(result), result.mealsPerDay, "carbs"), dailyValue(planSlots(result), result.mealsPerDay, "fat"), result.avgFiberPerDay)}</span>
           <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
@@ -5644,6 +6007,11 @@ function renderResults(result) {
         <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
         <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină${result.nutritionGoal === "rafinate" ? "; pâinea, lipiile sau orezul alături apar doar unde e nevoie" : " (cu garnitură)"}.</p>${cookingNote(result)}
       </details>
+      ${shortfallHtml}
+      ${overBudgetHtml}
+      ${proteinWarnHtml}
+      ${repeatHtml}
+      ${fishNote}
     </div>
 
     <div class="tabs" role="tablist" aria-label="Alege ce vezi">
@@ -5654,11 +6022,9 @@ function renderResults(result) {
     <div class="card" id="panelShop" role="tabpanel" aria-labelledby="tabShop"${activeTab === "shop" ? "" : " hidden"}>
       <div class="card-header">
         <h2>Listă de cumpărături</h2>
-        <div class="header-actions">
-          <button type="button" id="sendListBtn" class="btn-secondary">Trimite</button>
-          <button type="button" id="copyListBtn" class="btn-secondary">Copiază</button>
-        </div>
+        <button type="button" id="copyListBtn" class="link-btn">Copiază</button>
       </div>
+      <button type="button" id="sendListBtn" class="btn-primary send-list-btn">${SHARE_ICON}Trimite lista</button>
       <p class="muted send-note" hidden></p>
       ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
       ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
@@ -5669,16 +6035,12 @@ function renderResults(result) {
       ${fromStockHtml(result)}
       ${groupsHtml}
       ${pantryHtml(result)}
+      ${extrasHtml(result)}
       ${ownHtml()}
       ${shoppedHtml(result)}
       ${receiptHtml(result)}
       ${stockBoxHtml()}
-      <p class="muted footnote">${
-        result.multiStoreSelected
-          ? `Fiecare produs e luat de unde costă cel mai puțin, dintre magazinele din listă. Un magazin în plus apare de obicei doar dacă economisești măcar ${STORE_MIN_SAVING} lei.`
-          : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
-      } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
-      <p class="muted">Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare. La „detalii” vezi prețul pe pachet, cât folosești și butonul „Am deja în casă”. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
+      <p class="muted footnote"><strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru. Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
       }${
         pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
@@ -5695,6 +6057,7 @@ function renderResults(result) {
       <div class="days-wrap">${scheduleHtml}</div>
       ${tasteBoxHtml()}
     </div>
+    ${myRecipesHtml(result)}
     </div>
   `;
   shownDay = new Date().toDateString();
@@ -5795,6 +6158,7 @@ function updateMoreSummary() {
     if (field(id).value !== "auto") parts.push(field(id).selectedOptions[0].text);
   }
   if (field("batch").value === "1") parts.push("gătit la fiecare masă");
+  if (field("brand").checked) parts.push("de marcă");
   box.textContent = parts.join(" · ");
 }
 
@@ -5857,6 +6221,7 @@ function populateForm(prefs) {
   document.querySelectorAll('input[name="diet"]').forEach((el) => {
     el.checked = diets.includes(el.value);
   });
+  document.getElementById("brand").checked = Boolean(prefs?.brand);
   updateDietNote();
 
   updateSelectionCounters();
@@ -5882,7 +6247,8 @@ function readFormPrefs() {
     storeIds,
     exclusions: document.getElementById("exclusions").value,
     diets: [...document.querySelectorAll('input[name="diet"]:checked')].map((el) => el.value),
-    cuisines
+    cuisines,
+    brand: document.getElementById("brand").checked
   };
 }
 
@@ -5920,7 +6286,7 @@ function wireControls() {
   });
   window.addEventListener("resize", updateAllCarouselEdges);
 
-  for (const id of ["mealsPerDay", "budgetMode", "nutritionGoal", "batch"]) {
+  for (const id of ["mealsPerDay", "budgetMode", "nutritionGoal", "batch", "brand"]) {
     document.getElementById(id)?.addEventListener("change", updateMoreSummary);
   }
   // cât e pliat, rândurile cu pastile nu au lățime: marginea se calculează la deschidere
@@ -5930,7 +6296,7 @@ function wireControls() {
 /* ----- Copia de siguranță și îndemnul „pe ecranul principal” ----- */
 
 // Doar datele tale: parolele, sesiunile, codul telefonului și cache-ul de prețuri nu intră în copie
-const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY, TASTE_KEY, RECEIPTS_KEY];
+const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY, TASTE_KEY, RECEIPTS_KEY, VARIANT_KEY, MY_RECIPES_KEY];
 const HINT_KEY = "cos_retete_indemn_v1"; // îndemnul de instalare a fost închis
 let pendingBackup = null; // copia aleasă, până confirmi încărcarea
 
@@ -6058,8 +6424,10 @@ function setupInstallHint(firstRun) {
 // După „Calculează planul” rezultatul apare sus pe ecran
 function showResults() {
   document.activeElement?.blur?.(); // închide tastatura
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById("results").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  // cu formularul strâns, planul e chiar sus
+  if (document.getElementById("plannerForm").classList.contains("collapsed")) window.scrollTo({ top: 0, behavior });
+  else document.getElementById("results").scrollIntoView({ behavior, block: "start" });
 }
 
 /* ----- Butonul cu 3 linii: „Despre”, ghidul și sfaturile ----- */
@@ -6109,21 +6477,911 @@ async function planFromForm() {
   const previous = lastResult;
   // Dacă zilele planului vechi au cam trecut, probabil l-ai gătit: acum alegem altceva
   const cooked = Boolean(previous?.at && !previous.shopped && Date.now() - previous.at >= Math.max(2, previous.days - 1) * DAY_MS);
+  setBrandMode(prefs.brand);
   const next = planOrKeep(previous, prefs, cooked);
   if (!next.storeGroups && previous) {
+    setBrandMode(previous.prefs?.brand); // lista veche rămâne calculată ca înainte
     showKeptList(next);
   } else {
     // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
     if (previous?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
     lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+    myRecipeNote = placingRecipe = "";
     budgetInfoOpen = false;
     menuNote = "";
     activeTab = "shop";
+    planFormOpen = false;
     renderResults(next);
   }
   refreshAdmin();
   if (!prefs.storeIds.length || !prefs.cuisines.length) document.getElementById("moreOptions").open = true;
   showResults();
+}
+
+/* ----- „Rețetele mele”: le scrii tu, iar după aprobare le primesc toți ----- */
+
+const MEAL_TYPES = { principal: "Prânz / cină", mic_dejun: "Mic dejun" };
+const RECIPE_STATUS = {
+  approved: "Aprobată: o primesc toți",
+  waiting: "În așteptare la admin",
+  unsent: "Netrimisă încă, reîncerc automat",
+  local: "Doar pe telefonul tău"
+};
+
+const hasKey = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+const $id = (id) => document.getElementById(id);
+const randomHex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+const daysSince = (iso) => (Date.now() - Date.parse(iso)) / 86400000;
+
+function parseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+// O rețetă scrisă de un om: doar câmpurile știute, în limitele lor; altfel null
+function cleanRecipe(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = typeof raw.name === "string" ? raw.name.trim() : "";
+  const { mealType, cuisine, servings, timeMin } = raw;
+  const ingredients = Array.isArray(raw.ingredients) ? raw.ingredients : [];
+  const whole = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  const valid = (i) => i && hasKey(ingById, i.id) && typeof i.qty === "number" && i.qty > 0 && i.qty <= 100000;
+  if (!name || name.length > 80 || !hasKey(MEAL_TYPES, mealType) || cuisine === "rapid" || !hasKey(cuisineById, cuisine)) return null;
+  if (!whole(servings, 50) || !whole(timeMin, 600) || !ingredients.length || ingredients.length > 40 || !ingredients.every(valid)) return null;
+  const texts = (list, length) =>
+    (Array.isArray(list) ? list : []).filter((t) => typeof t === "string" && t.trim() && t.length <= length).slice(0, 20).map((t) => t.trim());
+  return {
+    name,
+    mealType,
+    cuisine,
+    servings,
+    timeMin,
+    ingredients: ingredients.map((i) => ({ id: i.id, qty: i.qty })),
+    extras: texts(raw.extras, 80),
+    steps: texts(raw.steps, 300),
+    garnitura: (Array.isArray(raw.garnitura) ? raw.garnitura : []).filter((id) => hasKey(SIDE_DISHES, id)).slice(0, 6)
+  };
+}
+
+// Ce trebuie cumpărat în afara aplicației; ce e „(opțional)” nu contează
+const extrasNeeded = (recipe) => (recipe.extras || []).filter((t) => !/\(opțional\)/i.test(t));
+
+// Ce e scris de mână la „separat” nu poate fi verificat la alergii și regim
+const hasDietRules = (rules) => Boolean(rules.diets.size || rules.excluded.size || rules.health.length || rules.unknown.length);
+
+// Rețeta unui om în forma celorlalte: cantitățile rămân cele confirmate de el
+function toAppRecipe(recipe, id, source) {
+  return {
+    ...recipe,
+    id,
+    source,
+    steps: recipe.steps.length ? recipe.steps : ["Gătește după rețeta ta; cantitățile de mai sus sunt pentru porțiile din plan."],
+    garnitura: recipe.garnitura.length ? recipe.garnitura : undefined
+  };
+}
+
+// Rețetele de bază, cele aprobate de admin și ale tale (copia ta are prioritate)
+function mergeRecipes() {
+  const mine = new Set(myRecipes.map((r) => `com_${r.id}`));
+  appData.recipes = [
+    ...baseRecipes,
+    ...Object.entries(sharedRecipes).filter(([id]) => !mine.has(id)).map(([id, r]) => toAppRecipe(r, id, "comune")),
+    ...myRecipes.map(({ id, at, sentAt, local, ...r }) => toAppRecipe(r, id, "mine"))
+  ];
+}
+
+function loadMyRecipes() {
+  const saved = readStored(MY_RECIPES_KEY);
+  myRecipes = (Array.isArray(saved) ? saved : []).flatMap((r) => {
+    if (!r || !/^u_[a-z0-9]+$/.test(r.id)) return [];
+    // un produs scos din aplicație nu trebuie să-ți șteargă toată rețeta
+    const clean = cleanRecipe({ ...r, ingredients: (r.ingredients || []).filter((i) => i && hasKey(ingById, i.id)) });
+    return clean ? [{ id: r.id, at: r.at, sentAt: r.sentAt || "", local: Boolean(r.local), ...clean }] : [];
+  });
+  sharedRecipes = parseSharedRecipes(readStored(SHARED_RECIPES_CACHE_KEY)?.fields);
+}
+
+const saveMyRecipes = () => writeStored(MY_RECIPES_KEY, myRecipes.length ? myRecipes : null);
+
+/* ----- Trimiterea la admin și rețetele aprobate (Firebase) ----- */
+
+function parseSharedRecipes(fields) {
+  const recipes = {};
+  for (const [id, value] of Object.entries(fields || {})) {
+    const recipe = /^com_[A-Za-z0-9_]+$/.test(id) ? cleanRecipe(parseJson(value?.stringValue)) : null;
+    if (recipe) recipes[id] = recipe;
+  }
+  return recipes;
+}
+
+// true = lista aprobată s-a schimbat
+function setSharedRecipes(fields) {
+  writeStored(SHARED_RECIPES_CACHE_KEY, { at: Date.now(), fields });
+  const next = parseSharedRecipes(fields);
+  if (JSON.stringify(next) === JSON.stringify(sharedRecipes)) return false;
+  sharedRecipes = next;
+  mergeRecipes();
+  return true;
+}
+
+function recipeStatus(recipe) {
+  if (hasKey(sharedRecipes, `com_${recipe.id}`)) return "approved";
+  if (recipe.local || (recipe.sentAt && daysSince(recipe.sentAt) >= RECIPE_WAIT_DAYS)) return "local";
+  return recipe.sentAt ? "waiting" : "unsent";
+}
+
+const submissionUrl = (id) => `${SUBMITTED_URL}/${encodeURIComponent(`${deviceToken()}__${id}`)}?key=${FIREBASE_API_KEY}`;
+
+// La admin pleacă doar titlul, rețeta și data
+async function putSubmission(mine, at) {
+  const { id, at: created, sentAt, local, ...recipe } = mine;
+  const { ok, status, data } = await requestJson(submissionUrl(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      fields: {
+        titlu: { stringValue: recipe.name },
+        reteta: { stringValue: JSON.stringify(recipe) },
+        at: { timestampValue: at }
+      }
+    })
+  });
+  if (!ok || !data.name) throw new Error(`HTTP ${status}`);
+}
+
+// Rețetele netrimise (fără net) pleacă data viitoare
+async function sendMyRecipes() {
+  if (sendingRecipes) return false;
+  sendingRecipes = true;
+  let sent = false;
+  try {
+    let next;
+    while ((next = myRecipes.find((r) => !r.sentAt && !r.local))) {
+      const at = new Date().toISOString();
+      await putSubmission(next, at);
+      next.sentAt = at;
+      sent = true;
+      saveMyRecipes();
+    }
+  } catch {
+    // fără net sau baza de date refuză: rămân netrimise
+  }
+  sendingRecipes = false;
+  return sent;
+}
+
+async function findDecidedRecipes() {
+  const checks = myRecipes.filter((r) => recipeStatus(r) === "waiting").map(async (r) => {
+    try {
+      const { status, data } = await requestJson(submissionUrl(r.id), { cache: "no-store" });
+      return status === 404 && data.error?.status === "NOT_FOUND" ? r : null;
+    } catch {
+      return null; // fără internet: rămâne în așteptare
+    }
+  });
+  return (await Promise.all(checks)).filter(Boolean);
+}
+
+async function fetchSharedRecipes() {
+  try {
+    const { ok, status, data } = await requestJson(`${RECIPES_URL}?key=${FIREBASE_API_KEY}`, { cache: "no-store" });
+    if (status === 404 && data.error?.status === "NOT_FOUND") return {};
+    return ok && data.name ? data.fields || {} : null;
+  } catch {
+    return null;
+  }
+}
+
+// Întâi ce a decis adminul, apoi lista aprobată: la aprobare rețeta se scrie înainte de ștergere
+async function syncRecipes() {
+  const decided = await findDecidedRecipes();
+  const age = Date.now() - (readStored(SHARED_RECIPES_CACHE_KEY)?.at || 0);
+  if (!decided.length && age >= 0 && age < RECIPES_REFRESH_MS) return false;
+  const fields = await fetchSharedRecipes();
+  if (!fields) return false;
+  let changed = setSharedRecipes(fields);
+  for (const r of decided.filter((x) => myRecipes.includes(x) && !hasKey(sharedRecipes, `com_${x.id}`))) {
+    r.local = true; // respinsă sau expirată: rămâne doar la tine
+    changed = true;
+  }
+  if (changed) saveMyRecipes();
+  return changed;
+}
+
+function onRecipesChanged() {
+  redraw();
+  if (document.body.classList.contains("admin-view")) renderRecipeQueue();
+}
+
+/* ----- Ce ingrediente propunem după titlu: din rețete care există, nimic inventat ----- */
+
+// Cuvinte care nu spun ce fel e („sarmale ca la mama acasă”)
+const TITLE_FILLER = new Set(
+  "de cu si la in din pe ca a al ale o un reteta retete casa mea mele mamei bunicii bunica mama traditionala traditional traditionale simpla simplu rapida rapid buna bun bune gustoasa gustos acasa stil dupa sau mancare fel pentru".split(" ")
+);
+const TITLE_SYNONYMS = {
+  tocan: "tocanit", sarmalut: "sarmal", parjoal: "chiftel", chiftelut: "chiftel", vacut: "vit", vitel: "vit", gulyas: "gulas",
+  bolonez: "bolognes", bolognez: "bolognes", spaghett: "spaghet", macaroan: "past", macaron: "past", moussak: "musac",
+  musak: "musac", beuf: "boeuf", oua: "ou", chicken: "pui", pork: "porc"
+};
+// Felul în sine nu e un ingredient („salată de boeuf” nu cere salată verde)
+const DISH_WORDS = new Set(
+  "ciorb sup tocanit friptur pizz placint chiftel sarmal musac pilaf risott omlet clatit budinc tart curry chil gulas papricas ostropel zacusc chec prajitur lasagn burger wrap sandvis salat crem sos piur gratin rulad snitel".split(" ")
+);
+const SWEET_DISHES = new Set(["chec", "prajitur", "clatit", "omlet", "budinc"]);
+const GROUND_DISHES = new Set(["chiftel", "sarmal", "musac", "lasagn", "burger"]);
+const CUT_FOR = { pui: "piept_pui", porc: "muschi_porc", vita: "vita_bucati", carne: "muschi_porc" };
+const GROUND_FOR = { porc: "carne_porc_tocata", vita: "carne_vita", carne: "carne_porc_tocata" };
+const PROTEIN_TAGS = ["carne", "peste", "leguminoase", "soia"];
+const TITLE_BANNED = { vegan: ["carne", "peste", "lactate", "oua"], vegetarian: ["carne", "peste"] };
+const RESTRICTION_WORDS = /\b(de post|post|vegana?|vegetariana?|fara carne)\b/g;
+
+const isProtein = (id) => (ingById[id]?.tags || []).some((t) => PROTEIN_TAGS.includes(t));
+const plainTitle = (text) => normalizeText(text).replace(/[^a-z]+/g, " ").trim();
+
+function stemWord(word) {
+  let stem = word.length > 4 ? word.replace(/(urilor|urile|ului|ul)$/, "") : word;
+  while (stem.length > 3 && /[aeiu]$/.test(stem)) stem = stem.slice(0, -1);
+  return hasKey(TITLE_SYNONYMS, stem) ? TITLE_SYNONYMS[stem] : stem;
+}
+
+const titleWords = (text) => plainTitle(text).split(" ").filter((w) => w && !TITLE_FILLER.has(w)).map(stemWord);
+
+// Alimentele numite în titlu („chiftele de linte” → linte), cu produsele care le acoperă
+function titleFoods(cleaned) {
+  const words = cleaned.split(" ").filter(Boolean);
+  const foods = [];
+  for (let i = 0; i < words.length; i++) {
+    for (let length = Math.min(3, words.length - i); length > 0; length--) {
+      const phrase = words.slice(i, i + length).join(" ");
+      if (length === 1 && (TITLE_FILLER.has(phrase) || DISH_WORDS.has(stemWord(phrase)))) break;
+      const food = lookupFood(phrase)?.food;
+      if (!food || food.optional) continue;
+      const ids = ingredientsOf(food).filter((id) => hasKey(ingById, id));
+      if (!ids.length) continue;
+      foods.push({ word: words[i + length - 1], ids });
+      i += length - 1;
+      break;
+    }
+  }
+  return foods;
+}
+
+// Toate felurile din care putem porni: ale oamenilor, baza de feluri obișnuite, rețetele aplicației
+function titleCandidates() {
+  const data = (r) => ({
+    mealType: r.mealType || "principal",
+    cuisine: r.cuisine,
+    servings: r.servings,
+    timeMin: r.timeMin,
+    ingredients: r.ingredients.map(({ id, qty }) => ({ id, qty })),
+    extras: r.extras || [],
+    garnitura: r.garnitura || [],
+    steps: r.steps || []
+  });
+  const byId = Object.fromEntries(baseRecipes.map((r) => [r.id, r]));
+  const list = [];
+  const add = (priority, name, recipe, aliases = []) =>
+    list.push({ priority, name, data: data(recipe), words: titleWords(name), aliases: aliases.map(titleWords) });
+  for (const r of [...Object.values(sharedRecipes), ...myRecipes]) add(0, r.name, r);
+  for (const dish of appData.feluri || []) {
+    const recipe = dish.recipe ? byId[dish.recipe] : null;
+    if (!dish.recipe) add(1, dish.name, { ...dish, steps: [] }, dish.aliases);
+    else if (recipe) add(1, recipe.name, recipe, dish.aliases);
+  }
+  for (const r of baseRecipes) add(2, r.name, r);
+  return list;
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
+}
+
+const qtyPerServing = (list, id) =>
+  median(list.flatMap((c) => c.data.ingredients.filter((i) => i.id === id).map((i) => i.qty / c.data.servings)));
+
+function pickFood(food, dish) {
+  const preferred = (GROUND_DISHES.has(dish) ? GROUND_FOR : CUT_FOR)[food.word];
+  return food.ids.includes(preferred) ? preferred : food.ids.find((id) => !/_(fg|fl)$/.test(id)) || food.ids[0];
+}
+
+// Fără rețeta exactă: ce se pune în mai mult de jumătate din felurile asemănătoare, plus ce ai numit
+function usualIngredients(pool, dish, foods) {
+  const similar = dish ? pool.filter((c) => c.words.includes(dish)) : [];
+  const namedProtein = foods.some((f) => f.ids.some(isProtein));
+  const counts = {};
+  similar.forEach((c) => new Set(c.data.ingredients.map((i) => i.id)).forEach((id) => (counts[id] = (counts[id] || 0) + 1)));
+  const usual = similar.length >= 2
+    ? Object.keys(counts).filter((id) => counts[id] > similar.length / 2 && !(namedProtein && isProtein(id)))
+    : [];
+  const ids = [...usual];
+  for (const food of foods) if (!ids.some((id) => food.ids.includes(id))) ids.push(pickFood(food, dish));
+  const servings = 4;
+  const ingredients = ids.map((id) => {
+    const each = (similar.length && qtyPerServing(similar, id)) || qtyPerServing(pool, id) || (ingById[id].unit === "buc" ? 1 : 100);
+    return { id, qty: roundQty(each * servings, id) };
+  });
+  return { ingredients, kind: usual.length ? "usual" : ids.length ? "title" : "none" };
+}
+
+// Propunerea pentru un titlu: felul exact, apoi cele apropiate, apoi doar ce e sigur
+function suggestRecipe(title) {
+  const plain = plainTitle(title);
+  const restriction = /\b(post|vegana?)\b/.test(plain) ? "vegan" : /\b(vegetariana?|fara carne)\b/.test(plain) ? "vegetarian" : "";
+  const cleaned = plain.replace(RESTRICTION_WORDS, " ");
+  const words = titleWords(cleaned);
+  const foods = titleFoods(cleaned);
+  // ce ai numit în titlu rămâne permis („de post cu pește”)
+  const named = new Set(foods.flatMap((f) => f.ids.flatMap((id) => ingById[id].tags || [])));
+  const banned = (TITLE_BANNED[restriction] || []).filter((t) => !named.has(t));
+  const pool = titleCandidates().filter(
+    (c) => !c.data.ingredients.some((i) => (ingById[i.id]?.tags || []).some((t) => banned.includes(t)))
+  );
+
+  const dish = words.find((w) => DISH_WORDS.has(w));
+  const names = (c) => [c.words, ...c.aliases].filter((a) => a.length);
+  const sameAsTitle = (a) => a.length === words.length && a.every((w) => words.includes(w));
+  const inTitle = (c) => Math.max(0, ...names(c).filter((a) => a.every((w) => words.includes(w))).map((a) => a.length));
+  const covers = (c, food) =>
+    c.data.ingredients.some((i) => food.ids.includes(i.id)) || c.data.garnitura.some((id) => food.ids.includes(id));
+  const hasFoods = (c) => foods.every((f) => covers(c, f));
+  const rank = (list) =>
+    list.sort((a, b) => a.priority - b.priority || inTitle(b) - inTitle(a) || a.words.length - b.words.length || a.name.localeCompare(b.name, "ro"));
+  const tiers = words.length
+    ? [
+        pool.filter((c) => names(c).some(sameAsTitle)),
+        pool.filter((c) => names(c).some((a) => words.every((w) => a.includes(w)))),
+        pool.filter((c) => inTitle(c) && hasFoods(c)),
+        dish && foods.length ? pool.filter((c) => c.words.includes(dish) && hasFoods(c)) : []
+      ]
+    : [];
+  const ranked = [];
+  for (const tier of tiers) {
+    for (const c of rank(tier)) if (!ranked.some((r) => r.name === c.name)) ranked.push(c);
+  }
+
+  const fromMatch = (c) => {
+    // garnitura numită în titlu trece prima
+    const wanted = c.data.garnitura.filter((id) => foods.some((f) => f.ids.includes(id)));
+    return {
+      ...c.data,
+      name: c.name,
+      sourceName: c.name,
+      kind: "match",
+      ingredients: c.data.ingredients.map((i) => ({ ...i })),
+      garnitura: [...wanted, ...c.data.garnitura.filter((id) => !wanted.includes(id))],
+      alternatives: []
+    };
+  };
+  if (ranked.length) return { ...fromMatch(ranked[0]), alternatives: ranked.slice(1, 3).map(fromMatch) };
+
+  const { ingredients, kind } = words.length ? usualIngredients(pool, dish, foods) : { ingredients: [], kind: "none" };
+  return {
+    name: "",
+    sourceName: "",
+    kind,
+    mealType: SWEET_DISHES.has(dish) ? "mic_dejun" : "principal",
+    cuisine: "romanesc",
+    servings: 4,
+    timeMin: 45,
+    ingredients,
+    extras: [],
+    garnitura: [],
+    steps: [],
+    alternatives: []
+  };
+}
+
+/* ----- Fereastra „Rețeta ta” ----- */
+
+const SOURCE_TEXT = {
+  match: (s) => `Am pornit de la „${s.name}”. Corectează ce e diferit la tine.`,
+  usual: () => "Nu avem felul ăsta: am pus ce se folosește de obicei la cele asemănătoare. Verifică bine.",
+  title: () => "Nu avem felul ăsta: am pus doar ce spune titlul. Adaugă restul.",
+  none: () => "Nu avem felul ăsta. Adaugă tu ingredientele."
+};
+
+function showRecipeText(id, text) {
+  const box = $id(id);
+  box.textContent = text;
+  box.hidden = !text;
+}
+
+function openRecipeDialog() {
+  draft = null;
+  draftOptions = [];
+  $id("recipeForm").reset();
+  $id("recipeDraft").hidden = true;
+  $id("recipeClose").hidden = false;
+  showRecipeText("recipeNameError", "");
+  showRecipeText("recipeError", "");
+  $id("recipeDialog").showModal();
+  $id("recipeName").focus();
+}
+
+function proposeRecipe() {
+  const name = $id("recipeName").value.trim();
+  showRecipeText("recipeNameError", name ? "" : "Scrie numele felului.");
+  if (!name) return;
+  const main = suggestRecipe(name);
+  draftOptions = [main, ...main.alternatives];
+  loadSuggestion(main);
+}
+
+// Ce propune aplicația intră în fereastră, de unde corectezi
+function loadSuggestion(s) {
+  draft = {
+    base: { servings: s.servings, ingredients: s.ingredients },
+    items: s.ingredients.map((i) => ({ ...i })),
+    extras: [...s.extras],
+    garnitura: s.garnitura,
+    edited: false
+  };
+  $id("recipeServings").value = s.servings;
+  $id("recipeTime").value = s.timeMin;
+  $id("recipeMeal").value = s.mealType;
+  $id("recipeCuisine").value = s.cuisine;
+  $id("recipeSide").value = s.garnitura[0] || "";
+  $id("recipeSteps").value = s.steps.join("\n");
+  $id("recipeSource").textContent = SOURCE_TEXT[s.kind](s);
+  $id("recipeAlts").innerHTML = draftOptions
+    .map((o, i) => (o === s ? "" : `<button type="button" class="link-btn recipe-alt" data-i="${i}">Sau: ${escapeHtml(o.name)}</button>`))
+    .join("");
+  $id("recipeChecked").checked = false;
+  showRecipeText("recipeError", "");
+  renderDraftRows();
+  renderDraftExtras();
+  $id("recipeDraft").hidden = false;
+  $id("recipeClose").hidden = true; // jos sunt „Anulează” și „Salvează”
+}
+
+function renderDraftRows() {
+  $id("recipeItems").innerHTML = draft.items
+    .map((item) => {
+      const ing = ingById[item.id];
+      const name = escapeHtml(ing.name);
+      const value = item.qty > 0 ? String(item.qty).replace(".", ",") : "";
+      return `<li data-id="${escapeHtml(item.id)}">
+        <span class="ri-name">${name}</span>
+        <input type="text" inputmode="decimal" autocomplete="off" value="${value}" aria-label="Cantitate: ${name}" />
+        <span class="ri-unit">${escapeHtml(ing.unit)}</span>
+        <button type="button" class="ri-remove" aria-label="Scoate: ${name}">×</button>
+      </li>`;
+    })
+    .join("");
+}
+
+function renderDraftExtras() {
+  $id("recipeExtras").innerHTML = draft.extras
+    .map((text, i) => `<li><span class="ri-name">${escapeHtml(text)}</span>
+      <button type="button" class="ri-remove" data-i="${i}" aria-label="Scoate: ${escapeHtml(text)}">×</button></li>`)
+    .join("");
+}
+
+// Alt număr de porții: cantitățile propuse cresc la fel, dacă nu le-ai corectat
+function rescaleDraft() {
+  const servings = Number($id("recipeServings").value);
+  if (!draft || draft.edited || !Number.isInteger(servings) || servings < 1 || servings > 50) return;
+  // schimbăm doar valorile: o listă refăcută ar scoate din pagină câmpul pe care tocmai apeși
+  for (const item of draft.items) {
+    const base = draft.base.ingredients.find((b) => b.id === item.id);
+    if (!base) continue;
+    item.qty = roundQty((base.qty * servings) / draft.base.servings, item.id);
+    const input = $id("recipeItems").querySelector(`li[data-id="${item.id}"] input`);
+    if (input) input.value = String(item.qty).replace(".", ",");
+  }
+}
+
+function addExtra() {
+  const input = $id("recipeExtra");
+  const text = input.value.trim().slice(0, 80);
+  if (!draft || !text || draft.extras.length >= 20) return;
+  draft.extras.push(text);
+  input.value = "";
+  renderDraftExtras();
+}
+
+function saveRecipeDraft() {
+  if (!draft) return;
+  addExtra(); // ce e scris și neadăugat intră și el
+  const fail = (text) => showRecipeText("recipeError", text);
+  const name = $id("recipeName").value.trim();
+  const servings = Number($id("recipeServings").value);
+  const timeMin = Number($id("recipeTime").value);
+  const steps = $id("recipeSteps").value.split("\n").map((t) => t.trim()).filter(Boolean);
+  if (!name) return fail("Scrie numele felului.");
+  if (!Number.isInteger(servings) || servings < 1 || servings > 50) return fail("Porțiile: un număr întreg între 1 și 50.");
+  if (!Number.isInteger(timeMin) || timeMin < 1 || timeMin > 600) return fail("Timpul: între 1 și 600 de minute.");
+  if (!draft.items.length) return fail("Adaugă cel puțin un ingredient.");
+  const empty = draft.items.find((i) => !(i.qty > 0 && i.qty <= 100000));
+  if (empty) return fail(`Completează cantitatea la „${ingById[empty.id].name}”.`);
+  if (steps.length > 20 || steps.some((t) => t.length > 300)) return fail("Cel mult 20 de pași, fiecare de cel mult 300 de caractere.");
+  if (!$id("recipeChecked").checked) return fail("Bifează „Am verificat ingredientele și cantitățile”.");
+  const side = $id("recipeSide").value;
+  const recipe = cleanRecipe({
+    name,
+    servings,
+    timeMin,
+    mealType: $id("recipeMeal").value,
+    cuisine: $id("recipeCuisine").value,
+    ingredients: draft.items,
+    extras: draft.extras,
+    steps,
+    garnitura: side === (draft.garnitura[0] || "") ? draft.garnitura : side ? [side] : []
+  });
+  if (!recipe || JSON.stringify(recipe).length > 3900) return fail("Rețeta e prea lungă: scurtează pașii.");
+  myRecipes = [{ id: `u_${randomHex(8)}`, at: new Date().toISOString(), sentAt: "", local: false, ...recipe }, ...myRecipes];
+  saveMyRecipes();
+  mergeRecipes();
+  $id("recipeDialog").close();
+  placingRecipe = "";
+  myRecipeNote = `„${recipe.name}” e salvată. Apasă „Pune în meniu” ca s-o gătești.`;
+  redraw();
+  sendMyRecipes().then((sent) => sent && redraw());
+}
+
+/* ----- Cardul „Rețetele mele” din Meniu ----- */
+
+const slotType = (result, slot) =>
+  getSlotDefinitions(result.mealsPerDay).find((d) => d.label === slot.slotLabel)?.mealType || "principal";
+
+// Mesele unde poate intra: de azi înainte, de același tip (a doua porție urmează gătirea)
+function placeOptions(result, recipe) {
+  const today = new Date().setHours(0, 0, 0, 0);
+  const meals = result.daySchedule.flatMap((d) =>
+    d.slots
+      .map((slot, index) => ({ day: d.day, index, slot }))
+      .filter(({ slot }) => !slot.leftover && slot.recipe.id !== recipe.id && slotType(result, slot) === recipe.mealType)
+  );
+  const upcoming = meals.filter(({ day }) => {
+    const date = dayDate(result, day);
+    return !date || date.getTime() >= today;
+  });
+  return upcoming.length ? upcoming : meals;
+}
+
+function placeHtml(result, recipe) {
+  const options = placeOptions(result, recipe);
+  if (!options.length) {
+    const what = recipe.mealType === "mic_dejun" ? "mic dejun (alege 3 mese în „Schimbă”)" : "prânz sau cină";
+    return `<p class="muted mr-chooser">Nu am alt loc: planul de acum nu are ${what}.</p>`;
+  }
+  return `<div class="mr-chooser">
+    <select class="mr-slot" aria-label="La ce masă?">${options
+      .map(({ day, index, slot }) =>
+        `<option value="${day}-${index}">${escapeHtml(`${dayName(result, day)} · ${slot.slotLabel} (acum: ${slot.recipe.name})`)}</option>`)
+      .join("")}</select>
+    <button type="button" class="btn-primary mr-put" data-id="${escapeHtml(recipe.id)}">Pune</button>
+  </div>`;
+}
+
+function myRecipesHtml(result) {
+  const rows = myRecipes
+    .map((r) => {
+      const status = recipeStatus(r);
+      const left = status === "waiting" ? Math.min(RECIPE_WAIT_DAYS, Math.ceil(RECIPE_WAIT_DAYS - daysSince(r.sentAt))) : 0;
+      const id = escapeHtml(r.id);
+      return `
+      <li>
+        <div class="mr-info">
+          <strong>${escapeHtml(r.name)}</strong>
+          <div class="muted"><span class="mr-status">${RECIPE_STATUS[status]}${left ? ` (mai are ${countWord(left, "zi", "zile")})` : ""}</span> · ${countWord(r.servings, "porție", "porții")} · ${MEAL_TYPES[r.mealType]}</div>
+        </div>
+        <div class="mr-actions">
+          <button type="button" class="btn-secondary mr-plan" data-id="${id}" aria-expanded="${placingRecipe === r.id}">Pune în meniu</button>
+          ${status === "approved" ? "" : `<button type="button" class="link-btn mr-delete" data-id="${id}">Șterge</button>`}
+        </div>
+        ${placingRecipe === r.id ? placeHtml(result, r) : ""}
+      </li>`;
+    })
+    .join("");
+  return `
+    <div class="card" id="myRecipesCard">
+      <div class="card-header">
+        <h2>Rețetele mele</h2>
+        <button type="button" id="addRecipeBtn" class="btn-secondary">+ Rețeta mea</button>
+      </div>
+      ${myRecipeNote ? `<p class="muted menu-note">${escapeHtml(myRecipeNote)}</p>` : ""}
+      ${rows ? `<ul id="myRecipes" class="my-recipes">${rows}</ul>` : `<p class="muted">Scrie numele unui fel: îți propunem ingredientele, le corectezi și îl pui în meniu.</p>`}
+    </div>`;
+}
+
+function putMyRecipe(result, key, id) {
+  const [day, index] = key.split("-").map(Number);
+  const slot = result.daySchedule.find((d) => d.day === day)?.slots[index];
+  const recipe = appData.recipes.find((r) => r.id === id);
+  placingRecipe = "";
+  if (!slot || !recipe) return redraw();
+  result.prefs = result.prefs || readFormPrefs();
+  const rules = exclusionRules(result.prefs);
+  const ready = prepareRecipe(recipe, rules, result.nutritionGoal);
+  lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+  if (!ready) {
+    myRecipeNote = `„${recipe.name}” nu se potrivește cu excluderile sau regimul tău.`;
+    return redraw();
+  }
+  const pick = enrichRecipe(ready, result.nutritionGoal, result.prefs.storeIds, result.people);
+  const original = slot.original || slot.recipe.id;
+  for (const s of cookingOf(result, slot)) {
+    s.original = original;
+    s.recipe = pick;
+    delete s.seen;
+    if (pick.id === original) delete s.original;
+  }
+  recomputePlan(result);
+  lastSwapKey = key;
+  myRecipeNote = `„${recipe.name}” e în meniu: ${dayName(result, day)}, ${slot.slotLabel.toLowerCase()}.`;
+  if (ready.extras?.length && hasDietRules(rules)) myRecipeNote += " Ce cumperi separat nu e verificat la excluderi: uită-te pe etichetă.";
+  redraw();
+}
+
+// Ștearsă: mesele ei revin la ce era înainte sau primesc altă rețetă
+function removeFromPlan(result, id) {
+  result.prefs = result.prefs || readFormPrefs();
+  for (const slot of planSlots(result).filter((s) => s.recipe.id === id)) {
+    if (slot.recipe.id !== id) continue; // schimbată deja odată cu perechea
+    if (slot.original && appData.recipes.some((r) => r.id === slot.original)) revertRecipe(result, slot);
+    if (slot.recipe.id === id) swapRecipe(result, slot, slotType(result, slot));
+  }
+}
+
+function deleteMyRecipe(id) {
+  const recipe = myRecipes.find((r) => r.id === id);
+  if (!recipe) return;
+  const sent = recipeStatus(recipe) === "waiting" ? " E deja trimisă, deci adminul o mai poate aproba." : "";
+  if (!confirm(`Ștergi „${recipe.name}” din rețetele tale?${sent}`)) return;
+  myRecipes = myRecipes.filter((r) => r.id !== id);
+  saveMyRecipes();
+  mergeRecipes();
+  if (lastResult) removeFromPlan(lastResult, id);
+  placingRecipe = "";
+  myRecipeNote = `Am șters „${recipe.name}”.`;
+  redraw();
+}
+
+// Ce cumperi separat pentru rețetele din plan: [text, „Ciorbă de burtă (de 2 ori)”]
+function planExtras(result) {
+  const uses = new Map();
+  for (const slot of planSlots(result)) {
+    if (slot.leftover) continue;
+    for (const text of slot.recipe.extras || []) {
+      const names = uses.get(text) || new Map();
+      names.set(slot.recipe.name, (names.get(slot.recipe.name) || 0) + 1);
+      uses.set(text, names);
+    }
+  }
+  return [...uses].map(([text, names]) => [
+    text,
+    [...names].map(([name, times]) => (times > 1 ? `${name} (de ${countWord(times, "dată", "ori")})` : name)).join(", ")
+  ]);
+}
+
+function extrasHtml(result) {
+  const extras = planExtras(result);
+  if (!extras.length) return "";
+  return `
+    <div class="own-products">
+      <strong>De cumpărat separat</strong> <span class="muted">· fără preț în aplicație, nu intră în total</span>
+      <ul class="shop-list">${extras
+        .map(([text, names]) => `<li class="shop-item"><div class="shop-info"><strong>${escapeHtml(text)}</strong><div class="muted">pentru ${escapeHtml(names)}</div></div></li>`)
+        .join("")}</ul>
+    </div>`;
+}
+
+function wireMyRecipes() {
+  $id("recipeCuisine").innerHTML = appData.cuisines
+    .filter((c) => c.id !== "rapid")
+    .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
+    .join("");
+  $id("recipeSide").innerHTML = `<option value="">fără</option>${Object.entries(SIDE_DISHES)
+    .map(([id, side]) => `<option value="${id}">${escapeHtml(side.label)}</option>`)
+    .join("")}`;
+  $id("recipeAdd").innerHTML = `<option value="">+ Adaugă ingredient…</option>${stockOptionsHtml()}`;
+
+  $id("results").addEventListener("click", (e) => {
+    const button = e.target.closest("#addRecipeBtn, .mr-plan, .mr-put, .mr-delete");
+    if (!button) return;
+    if (button.id === "addRecipeBtn") return openRecipeDialog();
+    const id = button.dataset.id;
+    if (button.classList.contains("mr-delete")) return deleteMyRecipe(id);
+    if (!lastResult) return;
+    if (button.classList.contains("mr-put")) return putMyRecipe(lastResult, button.closest("li").querySelector(".mr-slot").value, id);
+    placingRecipe = placingRecipe === id ? "" : id;
+    myRecipeNote = "";
+    redraw();
+  });
+
+  const onEnter = (id, action) =>
+    $id(id).addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      action();
+    });
+  onEnter("recipeName", proposeRecipe);
+  onEnter("recipeExtra", addExtra);
+  $id("recipeForm").addEventListener("submit", (e) => e.preventDefault());
+  $id("recipeDialog").querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $id("recipeDialog").close()));
+  $id("suggestBtn").addEventListener("click", proposeRecipe);
+  $id("recipeAlts").addEventListener("click", (e) => {
+    const button = e.target.closest(".recipe-alt");
+    if (button) loadSuggestion(draftOptions[Number(button.dataset.i)]);
+  });
+  $id("recipeServings").addEventListener("input", rescaleDraft);
+  $id("recipeItems").addEventListener("input", (e) => {
+    const item = draft?.items.find((i) => i.id === e.target.closest("li")?.dataset.id);
+    if (!item) return;
+    item.qty = readQty(e.target.value); // „1.500” înseamnă o mie cinci sute, ca în restul aplicației
+    draft.edited = true;
+  });
+  $id("recipeItems").addEventListener("click", (e) => {
+    const li = e.target.closest(".ri-remove")?.closest("li");
+    if (!li) return;
+    draft.items = draft.items.filter((i) => i.id !== li.dataset.id);
+    renderDraftRows();
+  });
+  $id("recipeAdd").addEventListener("change", (e) => {
+    const id = e.target.value;
+    e.target.value = "";
+    if (!draft || !hasKey(ingById, id)) return;
+    if (!draft.items.some((i) => i.id === id)) {
+      draft.items.push({ id, qty: 0 });
+      renderDraftRows();
+    }
+    $id("recipeItems").querySelector(`li[data-id="${id}"] input`).focus();
+  });
+  $id("recipeExtras").addEventListener("click", (e) => {
+    const button = e.target.closest(".ri-remove");
+    if (!button) return;
+    draft.extras.splice(Number(button.dataset.i), 1);
+    renderDraftExtras();
+  });
+  $id("recipeExtraBtn").addEventListener("click", addExtra);
+  $id("recipeSaveBtn").addEventListener("click", saveRecipeDraft);
+}
+
+/* ----- Admin: rețetele de aprobat ----- */
+
+async function loadRecipeQueue(token, load) {
+  const docs = [];
+  let page = "";
+  do {
+    const next = page ? `&pageToken=${encodeURIComponent(page)}` : "";
+    const { ok, status, data } = await requestJson(`${SUBMITTED_URL}?pageSize=100${next}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store"
+    });
+    if (load !== proposalsLoad) return;
+    if (!ok) throw new Error(`HTTP ${status}`);
+    docs.push(...(data.documents || []));
+    page = data.nextPageToken || "";
+  } while (page && docs.length < RECIPE_QUEUE_MAX);
+  const items = docs.map(parseSubmission).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+  const expired = items.filter((i) => daysSince(i.sentAt) >= RECIPE_WAIT_DAYS);
+  // trecute de 7 zile: se șterg; rețeta rămâne pe telefonul celui care a trimis-o
+  for (const old of expired) await deleteSubmission(old, token);
+  if (load === proposalsLoad) recipeQueue = items.filter((i) => !expired.includes(i));
+}
+
+function parseSubmission(doc) {
+  const f = doc.fields || {};
+  return {
+    id: String(doc.name).split("/").pop(),
+    updateTime: doc.updateTime,
+    sentAt: String(doc.updateTime || f.at?.timestampValue || ""), // ora serverului, nu a telefonului
+    title: String(f.titlu?.stringValue || ""),
+    recipe: cleanRecipe(parseJson(f.reteta?.stringValue))
+  };
+}
+
+async function deleteSubmission(item, token) {
+  const check = item.updateTime ? `?currentDocument.updateTime=${encodeURIComponent(item.updateTime)}` : "";
+  const { ok } = await requestJson(`${SUBMITTED_URL}/${encodeURIComponent(item.id)}${check}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  return ok;
+}
+
+function queueHtml(item) {
+  const r = item.recipe;
+  const left = Math.min(RECIPE_WAIT_DAYS, Math.max(1, Math.ceil(RECIPE_WAIT_DAYS - daysSince(item.sentAt))));
+  const sent = new Date(item.sentAt);
+  const when = Number.isNaN(sent.getTime())
+    ? ""
+    : `Trimisă ${sent.toLocaleString("ro-RO", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · `;
+  const details = !r
+    ? `<span class="muted">Rețetă incompletă sau cu produse necunoscute: nu se poate aproba.</span>`
+    : `
+      <span class="muted">${MEAL_TYPES[r.mealType]} · ${escapeHtml(cuisineById[r.cuisine].name)} · ${countWord(r.servings, "porție", "porții")} · ${r.timeMin} min</span>
+      <span>${r.ingredients.map((i) => `${escapeHtml(ingById[i.id].name)} ${formatQty(i.qty, ingById[i.id].unit)}`).join(", ")}</span>
+      ${r.garnitura.length ? `<span class="muted">Garnitură: ${escapeHtml(SIDE_DISHES[r.garnitura[0]].label)}</span>` : ""}
+      ${r.extras.length ? `<span class="muted">Separat: ${r.extras.map(escapeHtml).join(", ")}</span>` : ""}
+      ${r.steps.length ? `<details><summary>Pași (${r.steps.length})</summary><ol>${r.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol></details>` : ""}`;
+  return `
+    <li class="proposal" data-id="${escapeHtml(item.id)}">
+      <div><strong>${escapeHtml(r?.name || item.title || "(fără titlu)")}</strong></div>
+      <span class="muted">${escapeHtml(when)}mai are ${countWord(left, "zi", "zile")}</span>
+      ${details}
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary recipe-no">Respinge</button>
+        <button type="button" class="btn-primary recipe-ok"${r ? "" : " disabled"}>Aprobă</button>
+      </div>
+    </li>`;
+}
+
+function renderRecipeQueue() {
+  const box = $id("recipeBox");
+  if (!box) return;
+  const approved = Object.entries(sharedRecipes);
+  box.hidden = !recipeQueue.length && !approved.length && !recipeQueueError;
+  $id("recipeTitle").textContent = `Rețete de aprobat (${recipeQueue.length})`;
+  showRecipeText("recipeQueueMsg", recipeQueueError || (recipeQueue.length ? "" : "Nicio rețetă de aprobat."));
+  $id("recipeQueue").innerHTML = recipeQueue.map(queueHtml).join("");
+  $id("recipeApprovedBox").hidden = !approved.length;
+  $id("recipeApproved").innerHTML = approved
+    .map(([key, r]) => `<li><span>${escapeHtml(r.name)}</span>
+      <button type="button" class="link-btn recipe-remove" data-key="${escapeHtml(key)}">Șterge</button></li>`)
+    .join("");
+}
+
+// json = null șterge rețeta aprobată
+async function writeSharedRecipe(key, json, token) {
+  const { ok, status, data } = await requestJson(`${RECIPES_URL}?updateMask.fieldPaths=${key}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ fields: json === null ? {} : { [key]: { stringValue: json } } })
+  });
+  if (!ok || !data.name) {
+    if (status === 401) delete idTokens.admin;
+    throw new Error(`HTTP ${status}`);
+  }
+  setSharedRecipes(data.fields || {});
+}
+
+// Aprobarea scrie rețeta pentru toți, apoi o șterge din cele de aprobat
+async function decideRecipe(item, approve) {
+  const token = await getIdToken("admin");
+  if (approve) {
+    const json = JSON.stringify(item.recipe);
+    const base = `com_${(item.id.split("__")[1] || item.id).replace(/[^A-Za-z0-9_]/g, "_").slice(0, 60)}`;
+    let key = base;
+    for (let n = 2; hasKey(sharedRecipes, key) && JSON.stringify(sharedRecipes[key]) !== json; n++) key = `${base}_${n}`;
+    await writeSharedRecipe(key, json, token);
+  }
+  if (!(await deleteSubmission(item, token))) return refreshAdmin();
+  proposalsLoad++;
+  recipeQueue = recipeQueue.filter((x) => x.id !== item.id);
+  renderAdmin();
+  redraw();
+}
+
+function wireRecipeAdmin() {
+  $id("recipeBox")?.addEventListener("click", async (e) => {
+    const button = e.target.closest(".recipe-ok, .recipe-no, .recipe-remove");
+    if (!button) return;
+    const li = button.closest("li");
+    li.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try {
+      if (button.classList.contains("recipe-remove")) {
+        await writeSharedRecipe(button.dataset.key, null, await getIdToken("admin"));
+        renderAdmin();
+        redraw();
+      } else {
+        const item = recipeQueue.find((x) => x.id === li.dataset.id);
+        if (item) await decideRecipe(item, button.classList.contains("recipe-ok"));
+      }
+    } catch (err) {
+      if (err.message === "NO_SESSION") return refreshAdmin();
+      recipeQueueError = err.message === "HTTP 403"
+        ? "Baza de date refuză: verifică regulile Firebase."
+        : "Nu am reușit. Verifică internetul și încearcă din nou.";
+      renderAdmin();
+    }
+  });
 }
 
 async function init() {
@@ -6154,10 +7412,15 @@ async function init() {
 
   sharedPrices = loadCachedPrices();
   myProposals = readStored(MINE_KEY) || {};
+  loadMyVariants();
+  brandMode = Boolean(loadPrefs()?.brand);
   applySharedPrices();
   loadMarks();
   loadStock();
   loadOwn();
+  baseRecipes = appData.recipes;
+  loadMyRecipes();
+  mergeRecipes();
 
   const saved = loadPrefs();
   populateForm(saved);
@@ -6167,9 +7430,16 @@ async function init() {
   showAdminScreen(); // adminul nu vede întâi aplicația și apoi pagina lui
   wireShoppingMarks();
   wireRecipeSwap();
+  wireMyRecipes();
+  wireRecipeAdmin();
   wireReceipts();
   wireBudgetInfo();
   wireTabs();
+
+  document.getElementById("planToggleBtn").addEventListener("click", () => {
+    planFormOpen = !planFormOpen;
+    updatePlanLine();
+  });
 
   const form = document.getElementById("plannerForm");
   form.addEventListener("submit", async (e) => {
@@ -6196,6 +7466,8 @@ async function init() {
   }
   refreshAdmin();
   countVisit();
+  sendVariantReports();
+  sendMyRecipes().then((sent) => sent && redraw());
 
   // Când revii în aplicație, preia prețurile schimbate între timp
   document.addEventListener("visibilitychange", async () => {
@@ -6205,11 +7477,14 @@ async function init() {
     if (lastResult && shownDay !== new Date().toDateString()) {
       if (syncStock(lastResult)) recomputePlan(lastResult);
       redraw();
-      // altă zi: deschise rămân doar rețetele de azi
-      document.querySelectorAll("#results details.recipe-card").forEach((d) => (d.open = Boolean(d.closest(".day-block.today"))));
+      // altă zi: rețetele pornesc închise
+      document.querySelectorAll("#results details.recipe-card").forEach((d) => (d.open = false));
     }
     if (await syncSharedPrices()) refreshDisplayedPrices();
+    if (await syncRecipes()) onRecipesChanged();
     refreshAdmin();
+    sendVariantReports();
+    sendMyRecipes().then((sent) => sent && redraw());
   });
 }
 
