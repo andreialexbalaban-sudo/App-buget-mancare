@@ -124,10 +124,10 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 
 ## Prețurile comune (Firebase)
 - Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`; propunerile care așteaptă aprobare, în colecția `propuneri`.
-- Statisticile de folosire stau în colecția `statistici`: un document pe zi (`AAAA-LL-ZZ`, cu `telefoane`, `noi`, `h00`…`h23`) și `total`. Sunt doar numărători, fără nimic despre persoană. Aplicația doar adaugă +1; citește numai adminul. Costă 1–4 scrieri pe zi de telefon. Fiind fără cont, cineva rău intenționat poate umfla cifrele.
+- Statisticile de folosire stau în colecția `statistici`: un document pe zi (`AAAA-LL-ZZ`, cu `telefoane`, `noi`, `h00`…`h23`) și `total` (`telefoane`, plus `h02` și `h05` = telefoane care au ajuns să deschidă aplicația în 2, respectiv 5 zile diferite). Sunt doar numărători, fără nimic despre persoană. Aplicația doar adaugă +1; citește numai adminul. Costă 1–4 scrieri pe zi de telefon. Fiind fără cont, cineva rău intenționat poate umfla cifrele.
 - Două conturi, cu parole diferite:
   - `editor@example.com` — salvează direct (parola o poți da unor persoane de încredere);
-  - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu).
+  - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu). Conectat cu el, aplicația se deschide pe pagina de admin (doar propuneri și statistici); „Vezi aplicația” te duce la restul, iar alegerea se ține minte.
 - Fără parolă, oricine poate trimite propuneri; ele nu schimbă prețurile celorlalți până nu le aprobi. Nu primești notificări: le vezi când deschizi aplicația conectat ca admin.
 - `date.json` are prioritate: dacă schimbi acolo prețul unui produs într-un magazin sau gramajul lui, editarea veche din aplicație nu se mai aplică.
 - `apiKey` din `app.js` e publică prin design; protecția vine din parole (folosește parole lungi) și din regulile de mai jos.

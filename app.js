@@ -248,6 +248,8 @@ const DEVICE_KEY = "cos_retete_telefon_v1";
 const STATS_KEY = "cos_retete_statistici_v1"; // ce am numărat deja de pe acest telefon
 const STATS_HOURS_PER_DAY = 3; // cel mult atâtea scrieri pe zi de telefon
 const STATS_DAYS = 30; // câte zile vede adminul
+const STATS_RETURN_DAYS = [2, 5]; // „total” numără telefoanele ajunse la atâtea zile diferite
+const ADMIN_VIEW_KEY = "cos_retete_admin_ecran_v1"; // "app" cât adminul a ales să vadă aplicația
 // Butonul „Admin” apare doar după codul scris la buget. Aici e amprenta codului, nu codul.
 const ADMIN_CODE_HASH = "64f774e63a619ec8dd2659ffe1cd105ce1a7fb9c23e32d5c0105e9fed966d015";
 
@@ -1970,7 +1972,9 @@ function wirePriceEditing() {
       await signIn(loginRole, password);
       if (loginRole === "admin") {
         dialog.close();
+        writeStored(ADMIN_VIEW_KEY, null);
         refreshAdmin();
+        window.scrollTo(0, 0);
       } else if (pendingEntry) {
         // ai apăsat „Salvează direct”: salvăm ce ai scris, dacă n-ai închis fereastra
         const entry = pendingEntry;
@@ -2040,9 +2044,11 @@ async function isAdminCode(text) {
 function revealAdmin() {
   adminRevealed = true;
   document.getElementById("budget").value = loadPrefs()?.budget ?? 150;
+  const connected = Boolean(getSession("admin"));
+  if (connected) writeStored(ADMIN_VIEW_KEY, null);
   refreshAdmin();
-  const target = getSession("admin") ? "adminBox" : "adminLink";
-  document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (connected) window.scrollTo(0, 0);
+  else document.getElementById("adminLink")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function parseProposal(doc) {
@@ -2094,20 +2100,36 @@ function renderAdmin(error = "") {
   const message = document.getElementById("adminMsg");
   document.getElementById("adminTitle").textContent =
     error && !proposals.length ? "Propuneri" : `Propuneri (${proposals.length})`;
+  document.getElementById("adminOpenBtn").textContent =
+    proposals.length ? `Pagina de admin (${proposals.length})` : "Pagina de admin";
   message.textContent = error || (proposals.length ? "" : "Nicio propunere de aprobat.");
   message.hidden = !message.textContent;
   list.innerHTML = proposals.map(proposalHtml).join("");
 }
 
-// Lista apare doar pe telefonul conectat ca admin
-async function refreshAdmin() {
+// Pagina de admin are doar propunerile și statisticile; restul aplicației se ascunde
+function showAdminScreen() {
   const box = document.getElementById("adminBox");
-  const link = document.getElementById("adminLink");
-  if (!box || !link) return;
+  if (!box) return;
   const connected = Boolean(getSession("admin"));
-  box.hidden = !connected;
-  link.hidden = connected || !adminRevealed;
-  if (!connected) {
+  const on = connected && readStored(ADMIN_VIEW_KEY) !== "app";
+  const wasOn = document.body.classList.contains("admin-view");
+  document.body.classList.toggle("admin-view", on);
+  box.hidden = !on;
+  document.getElementById("adminOpenBtn").hidden = !connected || on;
+  document.getElementById("adminLink").hidden = connected || !adminRevealed;
+  if (on && !wasOn) {
+    const stats = document.getElementById("statsBox");
+    if (stats.open) loadStats();
+    else stats.open = true; // deschiderea le încarcă
+  }
+}
+
+// Propunerile se citesc doar pe telefonul conectat ca admin
+async function refreshAdmin() {
+  showAdminScreen();
+  if (!document.getElementById("adminBox")) return;
+  if (!getSession("admin")) {
     proposals = [];
     resetStats();
     return;
@@ -2174,7 +2196,17 @@ function wireAdmin() {
     adminRevealed = false;
     clearSession("admin");
     refreshAdmin();
+    window.scrollTo(0, 0);
   });
+
+  // trecerea între pagina de admin și aplicație, fără să ieși din cont
+  const switchScreen = (screen) => {
+    writeStored(ADMIN_VIEW_KEY, screen);
+    refreshAdmin();
+    window.scrollTo(0, 0);
+  };
+  document.getElementById("adminAppBtn")?.addEventListener("click", () => switchScreen("app"));
+  document.getElementById("adminOpenBtn")?.addEventListener("click", () => switchScreen(null));
 
   const stats = document.getElementById("statsBox");
   stats?.addEventListener("toggle", () => { if (stats.open) loadStats(); });
@@ -2215,6 +2247,10 @@ function roDayHour(date = new Date()) {
   return { day: `${p.year}-${p.month}-${p.day}`, hour: String(Number(p.hour) % 24).padStart(2, "0") };
 }
 
+// „h” + două cifre: în documentul unei zile e ora, în „total” e numărul de zile
+// (regulile din Firebase acceptă deja aceste câmpuri)
+const hField = (n) => `h${String(n).padStart(2, "0")}`;
+
 function statsDocName(id) {
   return `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/statistici/${id}`;
 }
@@ -2237,13 +2273,17 @@ async function countVisit() {
   if (countingVisit || getSession("admin") || /bot[\/;]|crawl|spider/i.test(navigator.userAgent)) return;
   const { day, hour } = roDayHour();
   const seen = readStored(STATS_KEY) || {};
-  const hours = seen.day === day ? seen.hours || [] : [];
+  const today = seen.day === day;
+  const hours = today ? seen.hours || [] : [];
   if (hours.includes(hour) || hours.length >= STATS_HOURS_PER_DAY) return;
+  // În câte zile diferite a fost deschisă aplicația aici (telefoanele numărate dinainte au măcar una)
+  const days = (seen.days || (seen.day ? 1 : 0)) + (today ? 0 : 1);
   const fields = [`h${hour}`];
   if (!hours.length) fields.push("telefoane");
   if (!seen.day) fields.push("noi");
   const writes = [addOne(day, fields)];
   if (!seen.day) writes.push(addOne("total", ["telefoane"]));
+  else if (!today && STATS_RETURN_DAYS.includes(days)) writes.push(addOne("total", [hField(days)]));
   countingVisit = true;
   try {
     const { ok } = await requestJson(`${DOCS_URL}:commit?key=${FIREBASE_API_KEY}`, {
@@ -2251,7 +2291,7 @@ async function countVisit() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ writes })
     });
-    if (ok) writeStored(STATS_KEY, { day, hours: [...hours, hour] });
+    if (ok) writeStored(STATS_KEY, { day, hours: [...hours, hour], days });
   } catch {
     // fără internet sau limita zilnică: încercăm la următoarea deschidere
   } finally {
@@ -2293,7 +2333,12 @@ function renderStats(days, docs) {
 
   const count = (d, field) => readNumber(docs[d]?.[field]) || 0;
   const byHour = (list) =>
-    Array.from({ length: 24 }, (_, h) => list.reduce((s, d) => s + count(d, `h${String(h).padStart(2, "0")}`), 0));
+    Array.from({ length: 24 }, (_, h) => list.reduce((s, d) => s + count(d, hField(h)), 0));
+  const returning = (d) => Math.max(0, count(d, "telefoane") - count(d, "noi")); // au mai fost în altă zi
+  const entries = (d) => byHour([d]).reduce((s, n) => s + n, 0);
+  const all = count("total", "telefoane");
+  const cameBack = Math.min(all, count("total", hField(STATS_RETURN_DAYS[0])));
+  const often = Math.min(cameBack, count("total", hField(STATS_RETURN_DAYS[1])));
   const shown = days.slice(0, oldest ? days.indexOf(oldest) + 1 : 1);
   const busiest = Math.max(1, ...shown.map((d) => count(d, "telefoane")));
   const label = (d) =>
@@ -2303,6 +2348,7 @@ function renderStats(days, docs) {
       <summary><span><span class="fold-chevron" aria-hidden="true"></span>${label(d)}</span>
         <span class="stats-bar" aria-hidden="true"><i style="width:${Math.round((count(d, "telefoane") / busiest) * 100)}%"></i></span>
         <strong>${count(d, "telefoane")}</strong></summary>
+      <p class="muted stats-day">${countWord(count(d, "noi"), "nou", "noi")} · ${countWord(returning(d), "revenit", "reveniți")} · ${countWord(entries(d), "intrare", "intrări")}</p>
       ${hourChart(byHour([d]))}
     </details></li>`;
 
@@ -2312,10 +2358,17 @@ function renderStats(days, docs) {
       <div><strong>${count(days[1], "telefoane")}</strong><span>ieri</span></div>
       <div><strong>${count("total", "telefoane")}</strong><span>de la început</span></div>
     </div>
-    <p class="muted">Telefoane care au deschis aplicația. „De la început” numără fiecare telefon o singură dată.</p>
+    <p class="muted">Telefoane care au deschis aplicația. „De la început” numără fiecare telefon o singură dată. Cel de admin nu se numără.</p>
+    <h3>Cine revine</h3>
+    <div class="stats-split">
+      <div><strong>${all - cameBack}</strong><span>o singură zi</span></div>
+      <div><strong>${cameBack - often}</strong><span>2–4 zile</span></div>
+      <div><strong>${often}</strong><span>5+ zile</span></div>
+    </div>
+    <p class="muted">${cameBack} din ${countWord(all, "telefon", "telefoane")} ${cameBack === 1 ? "a revenit" : "au revenit"} în altă zi. Reveniți azi: ${returning(days[0])}, ieri: ${returning(days[1])}.</p>
     <h3>La ce ore, în ultimele 7 zile</h3>
     ${hourChart(byHour(days.slice(0, 7)))}
-    <p class="muted">Un telefon apare în cel mult 3 ore pe zi.</p>
+    <p class="muted">Un telefon apare în cel mult 3 ore pe zi; o astfel de oră înseamnă o „intrare”.</p>
     <h3>Pe zile (atinge o zi pentru ore)</h3>
     <ul class="stats-days">${shown.map(row).join("")}</ul>`;
 }
@@ -5755,6 +5808,7 @@ async function init() {
   wireControls();
   wirePriceEditing();
   wireAdmin();
+  showAdminScreen(); // adminul nu vede întâi aplicația și apoi pagina lui
   wireShoppingMarks();
   wireRecipeSwap();
   wireReceipts();
@@ -5799,7 +5853,7 @@ async function init() {
   document.addEventListener("visibilitychange", async () => {
     if (document.visibilityState !== "visible") return;
     countVisit();
-    if (document.getElementById("statsBox")?.open) loadStats();
+    if (document.body.classList.contains("admin-view") && document.getElementById("statsBox")?.open) loadStats();
     if (lastResult && shownDay !== new Date().toDateString()) {
       redraw();
       // altă zi: deschise rămân doar rețetele de azi

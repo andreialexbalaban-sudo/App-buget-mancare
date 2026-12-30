@@ -1102,6 +1102,15 @@
       font-size: 17px;
     }
 
+    /* Pagina de admin: doar propunerile și statisticile */
+    body.admin-view .app > :not(.app-header, #errorBox, #adminBox, .recaptcha-note),
+    body.admin-view .app-header .menu-btn,
+    body.admin-view .app-header p { display: none; }
+    .admin-nav { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .admin-nav .link-btn { padding: 8px 0; font-size: 13px; } /* loc de atins cu degetul */
+    .admin-open { display: block; width: 100%; margin: 0 0 12px; }
+    .admin-open[hidden] { display: none; }
+
     .admin-box > p {
       margin: 8px 0 0;
     }
@@ -1119,10 +1128,10 @@
     .stats-box > summary { padding: 12px 0 2px; font-size: 14px; font-weight: 700; color: var(--accent); }
     .stats-box h3 { margin: 16px 0 8px; font-size: 14px; }
     .stats-box p { margin: 8px 0 0; font-size: 12.5px; }
-    .stats-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
-    .stats-nums > div { padding: 8px 4px; background: var(--accent-soft); border-radius: 10px; }
-    .stats-nums strong { display: block; font-size: 22px; color: var(--accent); }
-    .stats-nums span { display: block; font-size: 12px; color: var(--muted); }
+    .stats-nums, .stats-split { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
+    .stats-nums > div, .stats-split > div { padding: 8px 4px; background: var(--accent-soft); border-radius: 10px; }
+    .stats-nums strong, .stats-split strong { display: block; font-size: 22px; color: var(--accent); }
+    .stats-nums span, .stats-split span { display: block; font-size: 12px; color: var(--muted); }
     .stats-hours { display: flex; align-items: flex-end; gap: 2px; height: 56px; border-bottom: 1px solid var(--border); }
     .stats-col { flex: 1; min-width: 0; background: var(--accent); border-radius: 2px 2px 0 0; }
     .stats-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
@@ -1658,10 +1667,15 @@
       </div>
     </section>
 
+    <button type="button" id="adminOpenBtn" class="btn-secondary admin-open" hidden>Pagina de admin</button>
+
     <section id="adminBox" class="card admin-box" hidden>
+      <div class="admin-nav">
+        <button type="button" id="adminAppBtn" class="link-btn">‹ Vezi aplicația</button>
+        <button type="button" id="adminLogoutBtn" class="link-btn">Ieși din admin</button>
+      </div>
       <div class="admin-head">
         <h2 id="adminTitle">Propuneri</h2>
-        <button type="button" id="adminLogoutBtn" class="link-btn">Ieși din admin</button>
       </div>
       <p id="adminMsg" class="muted" hidden></p>
       <ul id="adminList" class="admin-list"></ul>
@@ -1875,7 +1889,7 @@
           <h3>6. Bine de știut</h3>
           <ul>
             <li>Planul, lista, cămara și bonurile rămân pe telefonul tău. Din când în când salvează o copie, din „Copia de siguranță a datelor” (jos de tot).</li>
-            <li>Numărăm anonim câte telefoane folosesc aplicația și la ce ore, ca să știm dacă e de folos. Se trimit doar numărători, nu date despre tine.</li>
+            <li>Numărăm anonim câte telefoane folosesc aplicația, dacă revin și la ce ore, ca să știm dacă e de folos. Se trimit doar numărători, nu date despre tine.</li>
             <li>Merge și fără internet. Pe iPhone o pui pe ecranul principal din Safari: Partajare → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.</li>
             <li>Pe Android o adaugi pe ecranul principal din meniul browserului (⋮).</li>
           </ul>
