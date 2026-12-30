@@ -206,7 +206,7 @@ service cloud.firestore {
 
 ## Reguli pentru orice modificare făcută cu AI
 1. Păstrează separarea clară: datele de bază stau în `date.json`, prețurile actualizate din aplicație în Firebase, logica în `app.js`, interfața în `index.html`.
-2. Totul rămâne gratuit, fără abonamente. Singurul serviciu extern este Firebase (planul gratuit), doar pentru prețurile comune și statisticile anonime; aplicația merge și fără internet.
+2. Totul rămâne gratuit, fără abonamente. Serviciile externe sunt Firebase (planul gratuit), pentru prețurile comune și statisticile anonime, și reCAPTCHA, pentru App Check; aplicația merge și fără internet.
 3. Folosește doar căi relative (`./`) în cod, `manifest.json` și `sw.js` pentru compatibilitate cu GitHub Pages.
 4. Când modifici codul sau datele, actualizează numărul versiunii de cache din `sw.js`.
 5. Pentru modificări mici, arată exact unde și ce se schimbă; fișiere complete doar la cerere sau când e cu adevărat necesar și sigur.

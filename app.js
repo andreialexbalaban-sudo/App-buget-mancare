@@ -290,7 +290,74 @@ let pendingReceipt = 0; // suma din fereastra de bon deschisă
 let budgetInfoOpen = false; // textul de la butonul „i”
 const FREE_BUDGET_MIN = 20; // de la câți lei rămași vorbim de „buget liber”
 
+/* ----- App Check: baza de date primește cereri doar de pe site-ul nostru ----- */
+
+const APP_ID = "1:675001768209:web:662fd31df6ec480d1894b0";
+const RECAPTCHA_SITE_KEY = "6LfZmVQuAAAAAKGAy_QOx54xiRDPaHYeeJBC5e0J"; // publică, legată de domeniu
+const APP_CHECK_KEY = "cos_retete_appcheck_v1";
+const APP_CHECK_URL = `https://firebaseappcheck.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/apps/${APP_ID}:exchangeRecaptchaEnterpriseToken?key=${FIREBASE_API_KEY}`;
+let appCheck = null; // { token, expiresAt }
+let appCheckPending = null;
+let appCheckRetryAt = 0;
+
+function loadRecaptcha() {
+  return new Promise((resolve, reject) => {
+    if (window.grecaptcha?.enterprise) return window.grecaptcha.enterprise.ready(resolve);
+    const script = document.createElement("script");
+    script.src = `https://www.google.com/recaptcha/enterprise.js?render=${RECAPTCHA_SITE_KEY}`;
+    script.onload = () => window.grecaptcha.enterprise.ready(resolve);
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("reCAPTCHA nu s-a încărcat"));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+async function newAppCheckToken() {
+  await loadRecaptcha();
+  const proof = await window.grecaptcha.enterprise.execute(RECAPTCHA_SITE_KEY, { action: "fire_app_check" });
+  const res = await fetch(APP_CHECK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ recaptchaEnterpriseToken: proof })
+  });
+  if (!res.ok) throw new Error(`App Check HTTP ${res.status}`);
+  const data = await res.json();
+  // îl reînnoim cu 5 minute înainte să expire
+  appCheck = { token: data.token, expiresAt: Date.now() + (parseInt(data.ttl, 10) - 300) * 1000 };
+  try {
+    localStorage.setItem(APP_CHECK_KEY, JSON.stringify(appCheck));
+  } catch {}
+  return appCheck.token;
+}
+
+// Dacă verificarea nu merge (fără internet, script blocat), cererea pleacă fără ea
+async function appCheckToken() {
+  try {
+    appCheck = appCheck || JSON.parse(localStorage.getItem(APP_CHECK_KEY));
+  } catch {}
+  if (appCheck && Date.now() < appCheck.expiresAt) return appCheck.token;
+  if (navigator.onLine === false || Date.now() < appCheckRetryAt) return "";
+  if (!appCheckPending) {
+    appCheckPending = newAppCheckToken()
+      .catch((error) => {
+        console.warn(error);
+        appCheckRetryAt = Date.now() + 60000;
+        return "";
+      })
+      .finally(() => (appCheckPending = null));
+  }
+  let timer;
+  const tooSlow = new Promise((resolve) => (timer = setTimeout(resolve, 5000, "")));
+  return Promise.race([appCheckPending, tooSlow]).finally(() => clearTimeout(timer));
+}
+
 async function requestJson(url, options = {}) {
+  if (url.startsWith(DOCS_URL)) {
+    const token = await appCheckToken();
+    if (token) options = { ...options, headers: { ...options.headers, "X-Firebase-AppCheck": token } };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {

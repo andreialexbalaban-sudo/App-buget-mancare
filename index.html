@@ -2,13 +2,15 @@
 <html lang="ro">
 <head>
   <meta charset="UTF-8" />
-  <!-- Protecție CSP: rulează doar scripturile din aplicație, iar date pleacă doar spre Firebase.
+  <!-- Protecție CSP: rulează doar scripturile din aplicație și reCAPTCHA (App Check),
+       iar date pleacă doar spre Firebase și reCAPTCHA.
        Dacă adăugăm un serviciu extern nou, trebuie trecut aici, altfel e blocat. -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self';
+    script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;
+    frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/;
     style-src 'self' 'unsafe-inline';
-    connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com;
+    connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://www.google.com/recaptcha/;
     object-src 'none';
     base-uri 'none';
     form-action 'self'
@@ -1609,6 +1611,10 @@
       padding: 12px;
       font-size: 15px;
     }
+    /* insigna reCAPTCHA e înlocuită de textul de la finalul paginii */
+    .grecaptcha-badge { visibility: hidden; }
+    .recaptcha-note { text-align: center; font-size: 0.75rem; margin: 16px 0 0; }
+    .recaptcha-note a { color: inherit; }
   </style>
 </head>
 <body>
@@ -1806,6 +1812,8 @@
       </div>
       <p id="backupMsg" class="muted" role="status" hidden></p>
     </details>
+
+    <p class="muted recaptcha-note">Protejat de reCAPTCHA. Se aplică <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Politica de confidențialitate</a> și <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Termenii</a> Google.</p>
 
     <button type="button" id="adminLink" class="link-btn admin-link" hidden>Admin</button>
   </main>
