@@ -280,6 +280,7 @@ const RECEIPTS_KEY = "cos_retete_bonuri_v1"; // sumele de pe bon
 let cart = { day: "", items: {} }; // items: { id produs: cantitatea pusă în coș }
 let pantry = new Map(); // produse pe care le ai deja în casă → ziua în care le-ai marcat
 let pantryAsk = new Set(); // marcate altă dată: la planul nou întrebăm dacă mai sunt
+let pantryQty = new Map(); // cât cerea planul când ai marcat: dacă cere vizibil mai mult, întrebăm din nou
 let stock = {}; // cămara: { id produs: { qty, at } } = ce îți rămâne după cumpărături
 let recent = null; // { at, before, bought, manual } de la ultimul „Am făcut cumpărăturile”
 let planStock = {}; // { id: cantitate } pe care calculul coșului o scade din necesar
@@ -287,6 +288,7 @@ let dataStamp = ""; // se schimbă când se schimbă date.json
 let lastSwapKey = ""; // ultima masă schimbată: acolo arătăm totalul nou
 let noAltKey = ""; // masa pentru care nu există altă rețetă
 let tasteNote = ""; // masa unde tocmai ai apăsat „Favorită”
+let fishGoneKey = ""; // masa unde schimbarea a lăsat săptămâna fără pește („post cu pește”)
 let receiptDraft = ""; // ce ai scris în caseta de bon, ca să nu se piardă la redesenare
 let pendingReceipt = 0; // suma din fereastra de bon deschisă
 let budgetInfoOpen = false; // textul de la butonul „i”
@@ -307,11 +309,13 @@ function loadRecaptcha() {
     if (window.grecaptcha?.enterprise) return window.grecaptcha.enterprise.ready(resolve);
     const script = document.createElement("script");
     script.src = `https://www.google.com/recaptcha/enterprise.js?render=${RECAPTCHA_SITE_KEY}`;
-    script.onload = () => window.grecaptcha.enterprise.ready(resolve);
-    script.onerror = () => {
+    const fail = () => {
       script.remove();
       reject(new Error("reCAPTCHA nu s-a încărcat"));
     };
+    // un blocant de reclame poate pune un script gol în loc: fără verificarea aceasta, cererea ar aștepta
+    script.onload = () => (window.grecaptcha?.enterprise?.ready ? window.grecaptcha.enterprise.ready(resolve) : fail());
+    script.onerror = fail;
     document.head.appendChild(script);
   });
 }
@@ -334,6 +338,13 @@ async function newAppCheckToken() {
   return appCheck.token;
 }
 
+// Cel mult 8 secunde: o verificare care nu mai răspunde nu trebuie să țină pe loc fiecare cerere
+function withDeadline(promise, ms) {
+  let timer;
+  const deadline = new Promise((_, reject) => (timer = setTimeout(reject, ms, new Error("App Check nu răspunde"))));
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+
 // Dacă verificarea nu merge (fără internet, script blocat), cererea pleacă fără ea
 async function appCheckToken() {
   try {
@@ -342,7 +353,7 @@ async function appCheckToken() {
   if (appCheck && Date.now() < appCheck.expiresAt) return appCheck.token;
   if (navigator.onLine === false || Date.now() < appCheckRetryAt) return "";
   if (!appCheckPending) {
-    appCheckPending = newAppCheckToken()
+    appCheckPending = withDeadline(newAppCheckToken(), 8000)
       .catch((error) => {
         console.warn(error);
         appCheckRetryAt = Date.now() + 60000;
@@ -556,6 +567,7 @@ function refreshDisplayedPrices() {
       }
     }
   }
+  updateAutonomy(lastResult);
   redraw();
 }
 
@@ -578,6 +590,7 @@ function redraw() {
 
 // Totalurile numără doar ce ai de cumpărat (fără ce ai deja în casă)
 function updateTotals(result) {
+  recheckPantry(result);
   let total = 0;
   for (const g of result.storeGroups) {
     g.subtotal = 0;
@@ -620,10 +633,11 @@ function loadMarks() {
   const items = Array.isArray(savedPantry) ? Object.fromEntries(savedPantry.map((id) => [id, ""])) : savedPantry?.items || {};
   pantry = new Map(Object.entries(items).filter(([id]) => ingById[id]));
   pantryAsk = new Set((savedPantry?.ask || []).filter((id) => ingById[id]));
+  pantryQty = new Map(Object.entries(savedPantry?.qty || {}).filter(([id, qty]) => (pantry.has(id) || pantryAsk.has(id)) && qty > 0));
 }
 
 function savePantry() {
-  writeStored(PANTRY_KEY, { items: Object.fromEntries(pantry), ask: [...pantryAsk] });
+  writeStored(PANTRY_KEY, { items: Object.fromEntries(pantry), ask: [...pantryAsk], qty: Object.fromEntries(pantryQty) });
 }
 
 function listItems(result) {
@@ -663,16 +677,35 @@ function clearCart() {
   writeStored(CART_KEY, null);
 }
 
+// Cât cere lista de acum dintr-un produs (cu tot cu ce se ia din cămară)
+const neededFor = (item) => item.neededQty + (item.fromStock || 0);
+
 function togglePantry(ingId) {
   pantryAsk.delete(ingId);
+  pantryQty.delete(ingId);
   if (pantry.has(ingId)) {
     pantry.delete(ingId);
   } else {
     pantry.set(ingId, new Date().toDateString());
+    const item = lastResult && listItems(lastResult).find((i) => i.id === ingId);
+    if (item) pantryQty.set(ingId, neededFor(item));
     delete cart.items[ingId];
     writeStored(CART_KEY, cart);
   }
   savePantry();
+}
+
+// Marcajul „Am deja în casă” a fost pentru o cantitate: la peste 10% în plus, întrebăm din nou
+function recheckPantry(result) {
+  let changed = false;
+  for (const item of listItems(result)) {
+    const had = pantryQty.get(item.id);
+    if (!had || !pantry.has(item.id) || neededFor(item) <= had * 1.1 + 1e-9) continue;
+    pantry.delete(item.id);
+    pantryAsk.add(item.id);
+    changed = true;
+  }
+  if (changed) savePantry();
 }
 
 // La un plan nou, ce ai marcat în altă zi sau înainte de cumpărături poate s-a terminat
@@ -700,7 +733,7 @@ function pantryAskHtml(result) {
         <li class="shop-item">
           <div class="shop-info">
             <strong>${escapeHtml(i.name)}</strong>
-            <div class="muted">planul cere ${formatQty(i.neededQty + (i.fromStock || 0), i.unit)}</div>
+            <div class="muted">planul cere ${formatQty(neededFor(i), i.unit)}${pantryQty.has(i.id) ? ` · ai bifat pentru ${formatQty(pantryQty.get(i.id), i.unit)}` : ""}</div>
           </div>
           <button type="button" class="link-btn ask-yes" data-ing="${escapeHtml(i.id)}">Da, am</button>
           <button type="button" class="link-btn ask-no" data-ing="${escapeHtml(i.id)}">Nu</button>
@@ -796,9 +829,8 @@ function wireShoppingMarks() {
     }
     const qtyInput = e.target.closest(".stock-qty");
     if (qtyInput && lastResult) {
-      const typed = qtyInput.value.trim().replace(",", "."); // tastatura românească scrie virgulă
-      const value = Number(typed);
-      if (typed !== "" && value >= 0 && Number.isFinite(value)) editStock(lastResult, qtyInput.dataset.ing, value);
+      const value = readQty(qtyInput.value);
+      if (value >= 0 && Number.isFinite(value)) editStock(lastResult, qtyInput.dataset.ing, value);
       redrawAt(".stock-box");
       return;
     }
@@ -835,6 +867,7 @@ function wireShoppingMarks() {
       redraw();
     } else if (no) {
       pantryAsk.delete(no.dataset.ing);
+      pantryQty.delete(no.dataset.ing);
       savePantry();
       redraw();
     } else if (e.target.closest(".ask-all")) {
@@ -848,7 +881,7 @@ function wireShoppingMarks() {
       redrawAt(".stock-box");
     } else if (e.target.closest("#stockAddBtn")) {
       const id = box.querySelector("#stockAddId").value;
-      const qty = Number(box.querySelector("#stockAddQty").value.trim().replace(",", ".")); // virgula românească
+      const qty = readQty(box.querySelector("#stockAddQty").value);
       const valid = Boolean(ingById[id]) && qty >= 0.1 && Number.isFinite(qty);
       box.querySelector("#stockAddError").hidden = valid;
       if (!valid) return;
@@ -866,6 +899,9 @@ function wireShoppingMarks() {
       otherMenu();
     } else if (e.target.closest("#shoppedBtn")) {
       markShopped(lastResult);
+      redrawAt("#shoppedBtn, .shopped-note");
+    } else if (e.target.closest("#shoppedMoreBtn")) {
+      markShoppedMore(lastResult);
       redrawAt("#shoppedBtn, .shopped-note");
     } else if (e.target.closest("#undoShoppedBtn")) {
       undoShopped(lastResult);
@@ -967,7 +1003,7 @@ function takenFromStock(result) {
 
 // Cămara după mesele din plan = ce aveai + ce ai luat − cât cer mesele
 function applyShopping(result) {
-  const { at, before, bought, manual } = result.shopped;
+  const { at, before, bought, manual, boughtAt = {} } = result.shopped;
   const need = slotCounts(planSlots(result), result.people);
   const listed = new Map(listItems(result).map((i) => [i.id, i]));
   for (const id of new Set([...Object.keys(before), ...Object.keys(bought), ...Object.keys(need)])) {
@@ -981,10 +1017,44 @@ function applyShopping(result) {
       continue;
     }
     const left = keptQty(id, (before[id]?.qty || 0) + got - used, listed.get(id)?.packSize || ingById[id].packSize);
-    if (left) stock[id] = { qty: left, at: got ? at : before[id].at, ...(until && { until }) };
+    if (left) stock[id] = { qty: left, at: got ? boughtAt[id] || at : before[id].at, ...(until && { until }) };
     else delete stock[id];
   }
   saveStock();
+}
+
+// Bifat după „Am făcut cumpărăturile”: a doua tură de cumpărături
+function boughtSince(result) {
+  return Object.entries(cart.items).filter(
+    ([id, qty]) => ingById[id] && !pantry.has(id) && qty > (result.shopped.bought[id] || 0) + 1e-9
+  );
+}
+
+// „Am mai cumpărat”: ce ai bifat în plus intră în cămară, prima tură rămâne
+function markShoppedMore(result) {
+  const now = Date.now();
+  const shopped = result.shopped;
+  shopped.boughtAt = shopped.boughtAt || {};
+  for (const [id, qty] of boughtSince(result)) {
+    // corectat de mână între timp: adăugăm doar ce ai luat în plus peste ce ai spus
+    if (shopped.manual[id] && keepDays(id)) {
+      stock[id] = { qty: Math.round(((freshStock()[id]?.qty || 0) + qty - (shopped.bought[id] || 0)) * 10) / 10, at: now };
+    }
+    shopped.bought[id] = qty;
+    shopped.boughtAt[id] = now;
+    pantryAsk.delete(id);
+    pantryQty.delete(id);
+  }
+  savePantry();
+  saveStock();
+  if (recent?.at === shopped.at) {
+    recent = { ...recent, bought: { ...shopped.bought } };
+    saveRecent();
+  }
+  shopped.own = [...(shopped.own || []), ...own.filter((p) => p.done)];
+  own = own.filter((p) => !p.done);
+  saveOwn();
+  applyShopping(result);
 }
 
 // „Am făcut cumpărăturile”: dacă ai bifat ceva, numărăm doar ce e bifat; altfel toată lista
@@ -994,9 +1064,15 @@ function markShopped(result) {
   const bought = ticked.length
     ? ticked.map((i) => [i.id, cart.items[i.id]])
     : items.map((i) => [i.id, i.bulk ? i.neededQty : i.packs * i.packSize]);
+  // bifate în coș, dar ieșite între timp de pe listă (ex. după „Schimbă rețeta”): tot le-ai cumpărat
+  const onList = new Set(listItems(result).map((i) => i.id));
+  bought.push(...Object.entries(cart.items).filter(([id]) => ingById[id] && !onList.has(id) && !pantry.has(id)));
   result.shopped = { at: Date.now(), before: freshStock(), bought: Object.fromEntries(bought), manual: {} };
   // ce ai cumpărat ține de cămară de acum, nu mai întrebăm de el
-  bought.forEach(([id]) => pantryAsk.delete(id));
+  bought.forEach(([id]) => {
+    pantryAsk.delete(id);
+    pantryQty.delete(id);
+  });
   savePantry();
   recent = { ...result.shopped, before: { ...result.shopped.before }, manual: {} };
   saveRecent();
@@ -1075,6 +1151,7 @@ function addStock(result, id, qty) {
   // cantitatea spune mai mult decât „Am deja în casă”
   if (!result.shopped) pantry.delete(id);
   pantryAsk.delete(id);
+  pantryQty.delete(id);
   savePantry();
   stockSetByHand(result, id);
 }
@@ -1178,8 +1255,12 @@ function fromStockHtml(result) {
 
 function shoppedHtml(result) {
   if (result.shopped) {
+    const extra = boughtSince(result).length + own.filter((p) => p.done).length;
+    const more = extra
+      ? `<button type="button" id="shoppedMoreBtn" class="btn-secondary shopped-btn">✓ Am mai cumpărat: adaugă în cămară (${countWord(extra, "produs", "produse")})</button>`
+      : "";
     return `<div class="shopped-note">✓ Am notat în cămară ce îți rămâne după acest plan.
-      <button type="button" id="undoShoppedBtn" class="link-btn">Anulează</button></div>`;
+      <button type="button" id="undoShoppedBtn" class="link-btn">Anulează</button></div>${more}`;
   }
   return `<button type="button" id="shoppedBtn" class="btn-secondary shopped-btn">✓ Am făcut cumpărăturile</button>
     <p class="muted shopped-hint">Notez ce îți rămâne, ca data viitoare să nu cumperi din nou.</p>`;
@@ -1441,9 +1522,21 @@ function tasteBoxHtml() {
 
 const wrongInResult = (r) => wrongMeals({ selectedSlots: planSlots(r) }, r.mealsPerDay);
 
-// Meniul fără rețetele recente e bun dacă acoperă aceleași mese, nu repetă mai mult și folosește bugetul la fel
+// Cât trece planul peste limitele de ouă și de ingredient principal și câte săptămâni n-au pește
+function balanceOf(result) {
+  const types = Object.fromEntries(getSlotDefinitions(result.mealsPerDay).map((d) => [d.label, d.mealType]));
+  const slots = planSlots(result);
+  const over = overLimits(slots, types, slots.length / result.mealsPerDay, mainIngredient);
+  const fishless = result.prefs?.diets?.includes("post_peste") ? weeksWithoutFish(slots) : 0;
+  return { eggs: over.eggs, main: over.main, fishless };
+}
+
+// Meniul fără rețetele recente e bun dacă acoperă aceleași mese, nu repetă mai mult, e la fel de echilibrat
+// și folosește bugetul la fel
 function isAsGood(result, free) {
   if (result.error || result.emptyReason || free.error || free.emptyReason) return false;
+  const [a, b] = [balanceOf(free), balanceOf(result)];
+  if (b.eggs > a.eggs + 0.001 || b.main > a.main || b.fishless > a.fishless) return false;
   return (
     result.coveredMeals >= free.coveredMeals &&
     mostRepeated(result) <= mostRepeated(free) &&
@@ -1484,6 +1577,35 @@ function planWithMemory(prefs) {
   return best;
 }
 
+// Planul nou se calculează cu istoricul și cu „Am deja în casă” pregătite pentru el. Dacă nu iese
+// și exista deja o listă, le punem la loc, ca lista să rămână cum era
+function planOrKeep(previous, prefs, remember) {
+  const history = readStored(HISTORY_KEY);
+  const home = new Map(pantry);
+  const ask = new Set(pantryAsk);
+  if (remember) rememberMenu(previous);
+  askAboutPantry(Boolean(previous?.shopped));
+  const next = planWithMemory(prefs);
+  if (!next.storeGroups && previous) {
+    writeStored(HISTORY_KEY, history);
+    pantry = home;
+    pantryAsk = ask;
+    savePantry();
+  }
+  return next;
+}
+
+// Nu a ieșit un plan nou: lista de dinainte rămâne, cu motivul deasupra ei
+function showKeptList(failed) {
+  activeTab = "shop";
+  refreshDisplayedPrices(); // între timp poate au venit prețuri noi
+  const title = failed.tooSmall ? "<strong>Buget prea mic</strong>" : "";
+  document.getElementById("results").insertAdjacentHTML(
+    "afterbegin",
+    `<div class="card notice too-small">${title}<p>${escapeHtml(failed.error || failed.emptyReason)}</p><p><b>Lista de mai jos e cea de dinainte.</b></p></div>`
+  );
+}
+
 // „Alt meniu”: aceleași setări, alte rețete
 function otherMenu() {
   const previous = lastResult;
@@ -1496,7 +1618,6 @@ function otherMenu() {
 }
 
 function showOtherMenu(previous) {
-  rememberMenu(previous);
   const before = new Set(planRecipeIds(previous));
   const prefs = {
     ...previous.prefs,
@@ -1508,11 +1629,11 @@ function showOtherMenu(previous) {
     nutritionGoal: previous.goalChoice || previous.nutritionGoal,
     batch: previous.batch ? "2" : "1"
   };
+  const next = planOrKeep(previous, prefs, true);
+  if (!next.storeGroups) return showKeptList(next);
   if (previous.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
-  lastSwapKey = noAltKey = tasteNote = "";
+  lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
   budgetInfoOpen = false;
-  askAboutPantry(Boolean(previous.shopped));
-  const next = planWithMemory(prefs);
   const ids = next.daySchedule ? planRecipeIds(next) : [];
   const fresh = ids.filter((id) => !before.has(id)).length;
   menuNote = fresh
@@ -1522,17 +1643,23 @@ function showOtherMenu(previous) {
   scrollUnderTabs(document.getElementById("panelMenu"), true);
 }
 
+// Între timp ceva din cămară poate fi expirat: lista se face din ce mai e acolo (după cumpărături nu)
+function syncStock(result) {
+  if (result.shopped) return false;
+  const have = stockQty();
+  const key = (qty) => JSON.stringify(Object.entries(qty || {}).sort());
+  if (key(result.stock) === key(have)) return false;
+  result.stock = have;
+  return true;
+}
+
 // Planul rămâne cel salvat până apeși „Calculează planul” sau „Alt meniu”; la redeschidere se actualizează doar prețurile
 function restoreSavedList() {
   const saved = readStored(PLAN_KEY);
   if (!saved?.result?.storeGroups) return false;
   try {
     lastResult = saved.result;
-    // Între timp ceva din cămară poate fi expirat: lista se face din ce mai e acolo
-    const have = stockQty();
-    const stockKey = (qty) => JSON.stringify(Object.entries(qty || {}).sort());
-    const stockChanged = !lastResult.shopped && stockKey(lastResult.stock) !== stockKey(have);
-    if (stockChanged) lastResult.stock = have;
+    const stockChanged = syncStock(lastResult);
     // Date sau reguli noi: aceleași mese, recalculate. Dacă una nu mai e permisă, facem plan nou
     if (saved.stamp !== dataStamp || !recipesStillMatch(lastResult)) {
       if (!rebuildPlan(lastResult)) {
@@ -1854,8 +1981,15 @@ function loginErrorText(err) {
   return "Nu m-am putut conecta. Verifică internetul și încearcă din nou.";
 }
 
+// „1.000” sau „1 000” înseamnă o mie; „1,5” și „1.5” înseamnă unu și jumătate. NaN dacă e gol sau nu e număr
+function readQty(text) {
+  let t = String(text).replace(/\s/g, "");
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "");
+  return t === "" ? NaN : Number(t.replace(",", "."));
+}
+
 function parseSize(text, unit) {
-  const value = Math.round(Number(String(text).trim().replace(",", ".")));
+  const value = Math.round(readQty(text));
   const [min, max] = unit === "buc" ? [1, 100] : [5, 20000];
   return value >= min && value <= max ? value : null;
 }
@@ -2532,7 +2666,9 @@ const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|n|i|mi|imi|mie|place|pl
 const EXCLUSION_NOISE = new Set("de din cu la si nici nu mai deloc prea chiar foarte tare tot toate toata totul orice fel forma sub in mancare mancaruri retete crud cruda crude fiert fiarta fierte prajit prajita prajite gatit gatita gatite copt coapta coapte cruzi fierti prajiti gatiti copti proaspeti feliati rasi proaspat proaspata proaspete feliat feliata ras rasa extravirgin verde verzi rosu alb alba albe albi galben galbena galbene negru neagra negre severa sever grava grav puternica puternic usoara mare va rog pls multumesc inclusiv neaparat niciodata".split(" "));
 const CONNECTORS = new Set(["de", "din", "cu"]);
 // „ulei de arahide”, „pastă de susan”: contează ce urmează după „de”
-const CARRIERS = new Set("ulei pasta unt lapte sos suc faina crema seminte miez felii bucati zeama conserva bautura piure file frunze fire albus albusul galbenus galbenusul".split(" "));
+const CARRIERS = new Set("ulei pasta unt lapte sos suc faina crema seminte miez felii bucati zeama conserva bautura piure file frunze fire albus albusul galbenus galbenusul praf pudra granule fulgi".split(" "));
+// „ton în ulei”, „ceapă la cuptor”: ce urmează e felul de pregătire, nu alt aliment de scos
+const PREPARED = new Set(["in", "la", "pe"]);
 
 /* ----- Ce înseamnă fiecare aliment scris -----
    w = cum îl scriu oamenii (fără diacritice); i = produsele scoase; t = etichetele scoase;
@@ -2574,7 +2710,9 @@ const FOODS = [
   { w: "leustean", i: ["leustean"], m: ["bors"] },
   { w: "verdeturi|verdeata", t: ["verdeturi"] },
   { w: "mazare", i: ["mazare"], m: ["legume_congelate", "legume_ciorba"] },
-  { w: "porumb|porumb dulce", i: ["porumb"], m: MIX },
+  { w: "porumb", i: ["porumb", "malai"], m: MIX },
+  { w: "porumb dulce", i: ["porumb"], m: MIX },
+  { w: "faina de porumb|malai de porumb", i: ["malai"] },
   { w: "fasole", i: ["fasole_rosie", "fasole_alba", "fasole_neagra", "fasole_verde"], m: ["legume_congelate", "legume_ciorba"] },
   { w: "fasole boabe", i: ["fasole_rosie", "fasole_alba", "fasole_neagra"] },
   { w: "fasole verde|fasole pastai|pastai", i: ["fasole_verde"], m: ["legume_congelate", "legume_ciorba"] },
@@ -2662,7 +2800,7 @@ const FOODS = [
   { w: "unt de arahide|pasta de arahide", i: ["unt_arahide"] },
   { w: "migdala|migdale", i: ["migdale"] },
   { w: "samanta|seminte|seminte oleaginoase", t: ["seminte"], m: ["paine", "chifle"] },
-  { w: "susan|sesam", t: ["susan"], m: BREAD },
+  { w: "susan|sesam|sezam", t: ["susan"], m: BREAD },
   { w: "tahini|pasta de susan", i: ["tahini"] },
   { w: "chia|seminte de chia", i: ["chia"] },
   { w: "seminte de dovleac", i: ["seminte_dovleac"] },
@@ -2696,7 +2834,7 @@ const FOODS = [
   { w: "oregano", i: ["oregano"] },
   { w: "busuioc", i: ["busuioc_uscat"] },
   { w: "menta", i: ["menta"] },
-  { w: "mustar", i: ["mustar"], m: ["curry"] },
+  { w: "mustar|mustar de dijon|mustar clasic", i: ["mustar"], m: ["curry"] },
   { w: "picant|picanta|picante|iute|iuti", m: ["chorizo", "curry"] },
   { w: "otet", i: ["otet"] },
   { w: "bors", i: ["bors"] },
@@ -2797,8 +2935,14 @@ function parseExclusion(part) {
     if (hit) {
       found.push({ ...hit, word: text(i, i + len), at: i, len });
       i += len;
+      if (PREPARED.has(w[i])) {
+        let skip = Math.min(4, w.length - i - 1);
+        while (skip > 1 && !lookupFood(w.slice(i + 1, i + 1 + skip).join(" "))) skip--;
+        i += 1 + Math.max(0, skip);
+      }
     } else {
-      if (!EXCLUSION_NOISE.has(w[i])) rest.push(i);
+      // „semințe de in”: aici „in” e inul, nu „în”
+      if (!EXCLUSION_NOISE.has(w[i]) || (w[i] === "in" && CONNECTORS.has(w[i - 1]))) rest.push(i);
       i++;
     }
   }
@@ -2822,6 +2966,15 @@ const DIET_MODE_DESC = {
   mediu: "Combină surse accesibile de proteine cu cereale și legume, menținând varietate bună la un cost controlat.",
   complet: "Bugetul permite ingrediente variate și surse mai complete de nutrienți, cu repetare minimă între zile."
 };
+
+// Alimentele din textul de economie: cele excluse nu mai apar
+const STAPLES = [["cartofi", "cartofi"], ["orez", "orez"], ["fasole", "fasole_rosie"], ["linte", "linte"], ["varză", "varza"], ["mălai", "malai"]];
+
+function neutralModeDesc(mode, excluded) {
+  if (mode !== "economic") return DIET_MODE_DESC[mode];
+  const words = STAPLES.filter(([, id]) => !excluded.has(id)).map(([word]) => word);
+  return DIET_MODE_DESC.economic.replace(/ \([^)]*\)/, words.length ? ` (${words.join(", ")})` : "");
+}
 
 // Cuvinte scrise în câmp care înseamnă un regim întreg; restul se caută în numele produselor
 const DIET_WORDS = new Map(
@@ -3207,6 +3360,9 @@ function fillMeals(filled, group, recipe, mealsPerDay) {
   });
 }
 
+// Rețetele cu o noapte de așteptare (ex. năut la înmuiat): spunem din timp, nu când te apuci de gătit
+const startsEveningBefore = (slot) => Boolean(slot.recipe.de_cu_seara) && !slot.leftover;
+
 // Mesele grupate pe găteli: o gătire înseamnă una sau două mese
 function cookings(slots) {
   const byKey = new Map();
@@ -3481,46 +3637,99 @@ function buildPlanSlots({
 
 const hasFish = (recipe) => recipe.ingredients.some((i) => (ingById[i.id]?.tags || []).map(normalizeText).includes("peste"));
 
-// Cel puțin o gătire cu pește pe săptămână, dacă încape în buget. Schimbă mesele de prânz și cină care
-// scumpesc cel mai puțin lista. Întoarce false dacă există rețete cu pește, dar niciuna nu încape
-function addFish(plan, { candidates, budget, people, storeIds, mealsPerDay, days }) {
+// Săptămâni de 7 zile de la prima zi a planului; ultima poate fi mai scurtă
+const weekOf = (slot) => Math.floor((slot.day - 1) / 7);
+
+// Săptămânile în care nicio masă de prânz sau cină nu are pește
+function weeksWithoutFish(slots) {
+  const weeks = new Map();
+  for (const s of slots) {
+    if (s.slotLabel === "Mic dejun") continue;
+    weeks.set(weekOf(s), weeks.get(weekOf(s)) || hasFish(s.recipe));
+  }
+  return [...weeks.values()].filter((fish) => !fish).length;
+}
+
+// Schimbă între ele două găteli: aceleași rețete și cantități, deci aceeași listă de cumpărături
+function swapCookings(a, b) {
+  const [x, y] = [a[0].recipe, b[0].recipe];
+  for (const s of a) s.recipe = y;
+  for (const s of b) s.recipe = x;
+}
+
+const canSwapCookings = (a, b) =>
+  a.length === b.length && a[0].day !== b[0].day && a[0].recipe.id !== b[0].recipe.id &&
+  (a[0].slotLabel === "Mic dejun") === (b[0].slotLabel === "Mic dejun");
+
+// De câte ori apare o rețetă a doua oară în aceeași zi
+const sameDayRepeats = (slots) => slots.length - new Set(slots.map((s) => `${s.day}:${s.recipe.id}`)).size;
+
+// Cel puțin o gătire cu pește în fiecare săptămână, dacă încape în buget. Întâi mută în săptămânile fără
+// pește gătirile cu pește deja alese (aceeași listă), apoi schimbă mesele care scumpesc cel mai puțin lista.
+// Unde peștele se gătește proaspăt și nu încape altfel, o gătire pentru 2 mese se desface în două.
+// Întoarce false dacă există rețete cu pește, dar niciuna nu încape
+function addFish(plan, { candidates, budget, people, storeIds, mealsPerDay }) {
   const types = Object.fromEntries(getSlotDefinitions(mealsPerDay).map((d) => [d.label, d.mealType]));
   const fish = candidates.filter((c) => (c.mealType || "principal") === "principal" && hasFish(c));
   if (!fish.length) return true;
   const slots = plan.selectedSlots;
-  const cookings = new Map(); // o gătire = una sau două mese
-  for (const s of slots) {
-    if (types[s.slotLabel] !== "principal") continue;
-    const key = s.batch ?? s;
-    if (!cookings.has(key)) cookings.set(key, []);
-    cookings.get(key).push(s);
-  }
-  const groups = [...cookings.values()];
-  const wanted = Math.min(Math.ceil(days / 7), groups.length);
+  // o gătire = una sau două mese
+  const mainCookings = () => cookings(slots).filter((g) => types[g[0].slotLabel] === "principal");
   for (;;) {
-    const done = groups.filter((g) => hasFish(g[0].recipe)).length;
-    if (done >= wanted) return true;
+    moveFish(slots, mainCookings()); // și după fiecare pește adăugat: poate acoperi altă săptămână
+    const missing = weeksWithoutFish(slots);
     let best = null;
-    for (const group of groups.filter((g) => !hasFish(g[0].recipe))) {
-      for (const c of fish) {
-        if (group.length > 1 && c.proaspat) continue;
-        const counts = slotCounts(slots.map((s) => (group.includes(s) ? { ...s, recipe: c } : s)), people);
-        const basket = calcBasket(null, counts, storeIds, people, new Set());
-        if (basket.totalCost > budget) continue;
-        const used = plan.usageCount[c.id] || 0; // întâi un pește care nu e deja în plan
-        if (!best || used < best.used || (used === best.used && basket.totalCost < best.basket.totalCost)) {
-          best = { group, c, counts, basket, used };
+    for (const group of missing ? mainCookings().filter((g) => !hasFish(g[0].recipe)) : []) {
+      // toată gătirea sau, la una pentru 2 mese, doar o masă din ea (întâi a doua)
+      const targets = group.length > 1 ? [group, [group[1]], [group[0]]] : [group];
+      for (const target of targets) {
+        const split = target.length < group.length;
+        for (const c of fish) {
+          if (target.length > 1 && c.proaspat) continue;
+          const next = slots.map((s) => (target.includes(s) ? { ...s, recipe: c } : s));
+          if (weeksWithoutFish(next) >= missing) continue;
+          const counts = slotCounts(next, people);
+          const basket = calcBasket(null, counts, storeIds, people, new Set());
+          if (basket.totalCost > budget) continue;
+          const used = plan.usageCount[c.id] || 0; // întâi un pește care nu e deja în plan
+          const rank = [split ? 1 : 0, used, basket.totalCost];
+          if (!best || compareRanks(rank, best.rank) < 0) best = { group, target, c, counts, basket, rank };
         }
       }
     }
-    if (!best) return done > 0;
-    for (const s of best.group) s.recipe = best.c;
+    if (!best) return slots.some((s) => hasFish(s.recipe));
+    if (best.target.length < best.group.length) {
+      for (const s of best.group) {
+        delete s.batch;
+        delete s.leftover;
+      }
+    }
+    for (const s of best.target) s.recipe = best.c;
     Object.assign(plan, {
       counts: best.counts,
       totalCost: best.basket.totalCost,
       assignments: best.basket.assignments,
       usageCount: countRecipes(slots)
     });
+  }
+}
+
+function moveFish(slots, groups) {
+  for (;;) {
+    const missing = weeksWithoutFish(slots);
+    let best = null;
+    for (const a of missing ? groups.filter((g) => hasFish(g[0].recipe)) : []) {
+      for (const b of groups.filter((g) => !hasFish(g[0].recipe))) {
+        if (!canSwapCookings(a, b)) continue;
+        swapCookings(a, b);
+        const left = weeksWithoutFish(slots);
+        const repeats = sameDayRepeats(slots);
+        swapCookings(a, b);
+        if (left < missing && (!best || repeats < best.repeats)) best = { a, b, repeats };
+      }
+    }
+    if (!best) return;
+    swapCookings(best.a, best.b);
   }
 }
 
@@ -3531,7 +3740,7 @@ const compareRanks = (a, b) => a.reduce((diff, x, i) => diff || x - b[i], 0);
 // Fiecare favorită permisă de filtre ia locul unei găteli de același fel, o singură dată: unde nu pune
 // același ingredient principal de două ori pe zi, întâi în locul unei rețete repetate, cu cât mai puțină
 // schimbare de preț. Cele gătite de curând vin la urmă
-function addFavorites(plan, { candidates, budget, people, storeIds, mealsPerDay, days, avoid, keepFish }) {
+function addFavorites(plan, { candidates, budget, people, storeIds, mealsPerDay, avoid, keepFish }) {
   const marked = readTaste().fav;
   const late = (c) => Number(Boolean(avoid?.has(c.id)));
   const favorites = candidates
@@ -3547,9 +3756,6 @@ function addFavorites(plan, { candidates, budget, people, storeIds, mealsPerDay,
     const usage = countRecipes(slots);
     if (usage[fav.id]) continue;
     const groups = cookings(slots);
-    const mains = groups.filter((g) => types[g[0].slotLabel] === "principal");
-    const fishNow = mains.filter((g) => hasFish(g[0].recipe)).length;
-    const fishNeeded = keepFish ? Math.min(Math.ceil(days / 7), mains.length) : 0;
     const kind = mainIngredient(fav);
     const kinds = new Map(slots.map((s) => [s, mainIngredient(s.recipe)]));
     let best = null;
@@ -3557,8 +3763,9 @@ function addFavorites(plan, { candidates, budget, people, storeIds, mealsPerDay,
       const old = group[0].recipe;
       if (types[group[0].slotLabel] !== (fav.mealType || "principal") || marked.includes(old.id)) continue;
       if (group.length > 1 && fav.proaspat) continue;
-      if (hasFish(old) && !hasFish(fav) && fishNow <= fishNeeded) continue;
-      const counts = slotCounts(slots.map((s) => (group.includes(s) ? { ...s, recipe: fav } : s)), people);
+      const next = slots.map((s) => (group.includes(s) ? { ...s, recipe: fav } : s));
+      if (keepFish && weeksWithoutFish(next) > weeksWithoutFish(slots)) continue;
+      const counts = slotCounts(next, people);
       const basket = calcBasket(null, counts, storeIds, people, new Set());
       if (basket.totalCost > budget + 0.001) continue;
       const clash = kind && slots.some((s) => !group.includes(s) && kinds.get(s) === kind && group.some((g) => g.day === s.day));
@@ -3591,6 +3798,47 @@ const COOK_MAX = 90; // minute de gătit într-o zi
 const eggsPerPerson = (slots) =>
   slots.reduce((sum, s) => sum + s.recipe.ingredients.reduce((n, i) => n + (i.id === "oua" ? i.qty : 0), 0) / (s.recipe.servings || 1), 0);
 
+const eggCap = (length) => Math.max(4, (EGGS_PER_WEEK * length) / 7);
+
+// Cât trece fiecare săptămână peste limita de ouă (la planuri de cel mult o săptămână e destul totalul)
+function eggWeeksOver(slots, days) {
+  const weeks = [];
+  if (days > 7) for (const s of slots) weeks[weekOf(s)] = (weeks[weekOf(s)] || 0) + eggsPerPerson([s]);
+  return weeks.map((eggs, w) => Math.max(0, eggs - eggCap(Math.min(7, Math.ceil(days) - 7 * w))));
+}
+
+// Ouă peste limită: pe toată perioada și, peste o săptămână, pe fiecare săptămână în parte
+const eggExcess = (slots, days) =>
+  Math.max(0, eggsPerPerson(slots) - eggCap(days)) + eggWeeksOver(slots, days).reduce((sum, x) => sum + x, 0);
+
+// Ouăle strânse într-o săptămână trec în alta cu loc: aceleași rețete, deci aceeași listă
+function evenOutEggs(slots, days, keepFish) {
+  if (days <= 7) return;
+  const groups = cookings(slots);
+  for (;;) {
+    const excess = eggExcess(slots, days);
+    if (excess <= 0.001) return;
+    const fishless = keepFish ? weeksWithoutFish(slots) : 0;
+    let best = null;
+    for (let i = 0; i < groups.length; i++) {
+      for (let j = i + 1; j < groups.length; j++) {
+        const [a, b] = [groups[i], groups[j]];
+        if (!canSwapCookings(a, b) || eggsPerPerson([a[0]]) === eggsPerPerson([b[0]])) continue;
+        swapCookings(a, b);
+        const left = eggExcess(slots, days);
+        const ok = left < excess - 0.001 && (!keepFish || weeksWithoutFish(slots) <= fishless);
+        const repeats = ok ? sameDayRepeats(slots) : 0;
+        swapCookings(a, b);
+        if (ok && (!best || left < best.left - 0.001 || (left <= best.left + 0.001 && repeats < best.repeats))) {
+          best = { a, b, left, repeats };
+        }
+      }
+    }
+    if (!best) return;
+    swapCookings(best.a, best.b);
+  }
+}
+
 // Cât depășește planul limitele: ouă peste limită și mese în plus cu același ingredient principal
 function overLimits(slots, types, days, kindOf) {
   const mains = slots.filter((s) => types[s.slotLabel] === "principal");
@@ -3602,7 +3850,7 @@ function overLimits(slots, types, days, kindOf) {
   }
   const kinds = new Set(Object.keys(count).filter((kind) => count[kind] > cap));
   return {
-    eggs: Math.max(0, eggsPerPerson(slots) - Math.max(4, (EGGS_PER_WEEK * days) / 7)),
+    eggs: eggExcess(slots, days),
     main: [...kinds].reduce((n, kind) => n + count[kind] - cap, 0),
     kinds
   };
@@ -3610,7 +3858,8 @@ function overLimits(slots, types, days, kindOf) {
 
 // Schimbă gătelile care duc planul peste limite cu rețete apropiate ca preț. Nu atinge favoritele, nu
 // scoate peștele cerut, nu crește repetările, nu trece de 90% din buget (sau de cât era deja) și nu lasă
-// bani nefolosiți în plus. Dacă nu se poate, limita rămâne depășită
+// bani nefolosiți în plus. Dacă ouăle tot trec peste limită, mai încearcă o dată cu tot bugetul și fără
+// pragul de jos. Dacă nu se poate nici așa, limita rămâne depășită
 function keepWithinLimits(plan, { candidates, budget, people, storeIds, mealsPerDay, mode, nutritionGoal, keepFish }) {
   const types = Object.fromEntries(getSlotDefinitions(mealsPerDay).map((d) => [d.label, d.mealType]));
   const slots = plan.selectedSlots;
@@ -3624,10 +3873,11 @@ function keepWithinLimits(plan, { candidates, budget, people, storeIds, mealsPer
     if (!kinds.has(recipe)) kinds.set(recipe, mainIngredient(recipe));
     return kinds.get(recipe);
   };
+  evenOutEggs(slots, days, keepFish);
   let over = overLimits(slots, types, days, kindOf);
 
   // Cea mai bună rețetă care reduce depășirea, pentru o gătire (una sau două mese)
-  const replacement = (group) => {
+  const replacement = (group, { min, max, eggsOnly }) => {
     const old = group[0].recipe;
     const meals = group.length;
     const type = types[group[0].slotLabel];
@@ -3637,9 +3887,6 @@ function keepWithinLimits(plan, { candidates, budget, people, storeIds, mealsPer
     const today = new Set(sameDays.map((s) => s.recipe.id));
     const todayKinds = new Set(sameDays.map((s) => kindOf(s.recipe)));
     const otherMains = others.filter((s) => types[s.slotLabel] === "principal");
-    // „Post cu pește”: gătirile cu pește se numără ca în addFish
-    const fishLeft = cookings(otherMains).filter((g) => hasFish(g[0].recipe)).length;
-    const fishNeeded = keepFish ? Math.ceil(days / 7) : 0;
     const rest = calcBasket(null, slotCounts(others, people), storeIds, people, new Set());
     const share = ((plan.totalCost - rest.totalCost) / meals + old.stats.estCostForPeople) / 2;
 
@@ -3647,11 +3894,14 @@ function keepWithinLimits(plan, { candidates, budget, people, storeIds, mealsPer
     for (const cand of candidates) {
       if ((cand.mealType || "principal") !== type || cand.id === old.id || today.has(cand.id)) continue;
       if ((meals > 1 && cand.proaspat) || (usage[cand.id] || 0) + meals > repeatMax) continue;
-      if (hasFish(old) && !hasFish(cand) && fishLeft < fishNeeded) continue;
-      const next = overLimits(slots.map((s) => (group.includes(s) ? { ...s, recipe: cand } : s)), types, days, kindOf);
+      const changed = slots.map((s) => (group.includes(s) ? { ...s, recipe: cand } : s));
+      // „Post cu pește”: nicio săptămână nu rămâne fără pește din cauza schimbării
+      if (keepFish && weeksWithoutFish(changed) > weeksWithoutFish(slots)) continue;
+      const next = overLimits(changed, types, days, kindOf);
       if (next.eggs > over.eggs || next.main > over.main || next.eggs + next.main > over.eggs + over.main - 0.001) continue;
+      if (eggsOnly && next.eggs > over.eggs - 0.001) continue;
       const basket = calcBasket(cand, rest.counts, storeIds, people * meals, rest.usedStores);
-      if (basket.totalCost > Math.min(cap, budget) + 0.001 || basket.totalCost < floor - 0.001) continue;
+      if (basket.totalCost > max + 0.001 || basket.totalCost < min - 0.001) continue;
       const kind = kindOf(cand);
       const variety = {
         today: Boolean(kind) && todayKinds.has(kind),
@@ -3666,24 +3916,30 @@ function keepWithinLimits(plan, { candidates, budget, people, storeIds, mealsPer
     return best;
   };
 
-  while (over.eggs + over.main > 0.001) {
-    // gătelile care contribuie la depășire, cele cu mai multe ouă întâi
-    const guilty = cookings(slots)
-      .filter((g) => !favorites.has(g[0].recipe.id) &&
-        ((over.eggs > 0 && eggsPerPerson(g) > 0) || (types[g[0].slotLabel] === "principal" && over.kinds.has(kindOf(g[0].recipe)))))
-      .sort((a, b) => eggsPerPerson([b[0]]) - eggsPerPerson([a[0]]));
-    let pick = null;
-    for (const group of guilty) if ((pick = replacement(group))) break;
-    if (!pick) break;
-    for (const s of pick.group) s.recipe = pick.cand;
-    over = pick.next;
-    Object.assign(plan, {
-      counts: pick.basket.counts,
-      totalCost: pick.basket.totalCost,
-      assignments: pick.basket.assignments,
-      usageCount: countRecipes(slots)
-    });
+  // Întâi în limitele obișnuite; dacă ouăle tot trec peste, și cu rezerva de buget (niciodată peste buget)
+  for (const limits of [{ min: floor, max: Math.min(cap, budget) }, { min: 0, max: budget, eggsOnly: true }]) {
+    while (over.eggs + (limits.eggsOnly ? 0 : over.main) > 0.001) {
+      // gătelile care contribuie la depășire: întâi cele din săptămânile cu prea multe ouă, apoi cu cele mai multe ouă
+      const weekly = eggWeeksOver(slots, days);
+      const inFullWeek = (g) => Number(g.some((s) => weekly[weekOf(s)] > 0));
+      const guilty = cookings(slots)
+        .filter((g) => !favorites.has(g[0].recipe.id) &&
+          ((over.eggs > 0 && eggsPerPerson(g) > 0) || (types[g[0].slotLabel] === "principal" && over.kinds.has(kindOf(g[0].recipe)))))
+        .sort((a, b) => inFullWeek(b) - inFullWeek(a) || eggsPerPerson([b[0]]) - eggsPerPerson([a[0]]));
+      let pick = null;
+      for (const group of guilty) if ((pick = replacement(group, limits))) break;
+      if (!pick) break;
+      for (const s of pick.group) s.recipe = pick.cand;
+      over = pick.next;
+      Object.assign(plan, {
+        counts: pick.basket.counts,
+        totalCost: pick.basket.totalCost,
+        assignments: pick.basket.assignments,
+        usageCount: countRecipes(slots)
+      });
+    }
   }
+  evenOutEggs(slots, days, keepFish); // rețetele noi se pot împărți și mai bine pe săptămâni
 }
 
 // Mută gătelile între zile ca zilele să treacă cât mai puțin de COOK_MAX, apoi ca același fel să nu apară
@@ -3715,65 +3971,54 @@ function spreadCooking(slots) {
     }
     return total;
   };
-  const swap = (a, b) => {
-    const [x, y] = [a[0].recipe, b[0].recipe];
-    for (const s of a) s.recipe = y;
-    for (const s of b) s.recipe = x;
+  // Nicio mutare nu lasă o săptămână fără pește sau cu mai multe ouă peste limită
+  const days = Math.max(0, ...slots.map((s) => s.day));
+  const balance = () => ({ fishless: weeksWithoutFish(slots), eggs: eggExcess(slots, days) });
+  const keepsBalance = (before) => {
+    const after = balance();
+    return after.fishless <= before.fishless && after.eggs <= before.eggs + 0.001;
   };
-  const movable = (a, b) =>
-    a.length === b.length && a[0].day !== b[0].day && a[0].recipe.id !== b[0].recipe.id &&
-    (a[0].slotLabel === "Mic dejun") === (b[0].slotLabel === "Mic dejun");
 
   let now = score();
   while (now.over > 0) {
+    const before = balance();
     let best = null;
     for (let i = 0; i < groups.length; i++) {
       for (let j = i + 1; j < groups.length; j++) {
-        if (!movable(groups[i], groups[j])) continue;
-        swap(groups[i], groups[j]);
+        if (!canSwapCookings(groups[i], groups[j])) continue;
+        swapCookings(groups[i], groups[j]);
         const next = score();
-        swap(groups[i], groups[j]);
-        if (next.dups > now.dups || next.clashes > now.clashes || next.longest > now.longest) continue;
-        if (next.over < now.over && (!best || next.over < best.next.over)) best = { i, j, next };
+        const better = next.dups <= now.dups && next.clashes <= now.clashes && next.longest <= now.longest &&
+          next.over < now.over && (!best || next.over < best.next.over) && keepsBalance(before);
+        swapCookings(groups[i], groups[j]);
+        if (better) best = { i, j, next };
       }
     }
     if (!best) break;
-    swap(groups[best.i], groups[best.j]);
+    swapCookings(groups[best.i], groups[best.j]);
     now = best.next;
   }
 
-  // Repetările din aceeași zi: doar mutări care nu lungesc gătitul peste COOK_MAX, nu adună același
-  // ingredient principal într-o zi și nu lasă o săptămână fără pește sau cu mai multe ouă peste limită
-  const weekly = () => {
-    const fish = new Set();
-    const eggs = {};
-    for (const s of slots) {
-      const week = Math.ceil(s.day / 7);
-      if (hasFish(s.recipe)) fish.add(week);
-      eggs[week] = (eggs[week] || 0) + eggsPerPerson([s]);
-    }
-    return { fish: fish.size, eggs: Math.max(0, ...Object.values(eggs)) };
-  };
-  const start = weekly();
-  const eggMax = Math.max(start.eggs, EGGS_PER_WEEK) + 0.001;
-  const otherWeek = (a, b) => Number(Math.ceil(a[0].day / 7) !== Math.ceil(b[0].day / 7));
+  // Repetările din aceeași zi: doar mutări care nu lungesc gătitul peste COOK_MAX și nu adună același
+  // ingredient principal într-o zi
+  const otherWeek = (a, b) => Number(weekOf(a[0]) !== weekOf(b[0]));
   while (now.dups > 0) {
+    const before = balance();
     let best = null;
     for (let i = 0; i < groups.length; i++) {
       for (let j = i + 1; j < groups.length; j++) {
-        if (!movable(groups[i], groups[j])) continue;
-        swap(groups[i], groups[j]);
+        if (!canSwapCookings(groups[i], groups[j])) continue;
+        swapCookings(groups[i], groups[j]);
         const next = score();
-        const better = next.dups < now.dups && next.over <= now.over && next.clashes <= now.clashes;
-        const week = better ? weekly() : null;
-        swap(groups[i], groups[j]);
-        if (!better || week.fish < start.fish || week.eggs > eggMax) continue;
+        const better = next.dups < now.dups && next.over <= now.over && next.clashes <= now.clashes && keepsBalance(before);
+        swapCookings(groups[i], groups[j]);
+        if (!better) continue;
         const rank = [next.dups, next.over, next.clashes, otherWeek(groups[i], groups[j]), next.longest];
         if (!best || compareRanks(rank, best.rank) < 0) best = { i, j, next, rank };
       }
     }
     if (!best) break;
-    swap(groups[best.i], groups[best.j]);
+    swapCookings(groups[best.i], groups[best.j]);
     now = best.next;
   }
 }
@@ -4053,6 +4298,38 @@ function estimateMaxEconomicDays({ budget, people, mealsPerDay, storeIds, candid
   };
 }
 
+// Autonomia nu poate fi mai mică decât mesele pe care planul le acoperă deja
+function atLeastCovered(eco, coveredMeals, mealsPerDay) {
+  if (eco.capped || eco.days * mealsPerDay + eco.extraMeals >= coveredMeals) return eco;
+  return { days: Math.floor(coveredMeals / mealsPerDay), extraMeals: coveredMeals % mealsPerDay, capped: false };
+}
+
+// Tot ce influențează autonomia: setările, cămara, prețurile și rețetele ascunse
+function autonomyKey(result) {
+  const { storeIds, cuisines, exclusions, diets } = result.prefs;
+  return JSON.stringify([dataStamp, result.budget, result.people, result.mealsPerDay, result.batch, storeIds, cuisines,
+    exclusions, diets, result.stock || {}, sharedPrices, myProposals, readTaste().hidden]);
+}
+
+// Estimarea durează câteva zecimi de secundă: o refacem doar când se schimbă ceva din cele de mai sus
+function updateAutonomy(result) {
+  if (!result.prefs || !result.maxEco) return;
+  const key = autonomyKey(result);
+  if (result.ecoKey === key) return;
+  const eco = withStock(result.stock, () =>
+    estimateMaxEconomicDays({
+      budget: result.budget,
+      people: result.people,
+      mealsPerDay: result.mealsPerDay,
+      storeIds: result.prefs.storeIds,
+      candidates: buildCandidates(result.prefs, result.nutritionGoal, result.people),
+      batch: result.batch
+    })
+  );
+  result.maxEco = atLeastCovered(eco, result.coveredMeals, result.mealsPerDay);
+  result.ecoKey = key;
+}
+
 function enrichRecipe(recipe, nutritionGoal, storeIds, people) {
   const enriched = { ...recipe, stats: computeRecipeStats(recipe, nutritionGoal, storeIds, people) };
   enriched.resolvedTier = inferTier(enriched);
@@ -4116,8 +4393,9 @@ const STEP_UNITS = [
   ["adâncitură", "adâncituri", "o"]
 ];
 const STEP_UNIT_BY_WORD = new Map(STEP_UNITS.flatMap((u) => [[u[0], u], [u[1], u]]));
+const WORD_NUMBERS = { o: 1, un: 1, "jumătate de": 0.5, "două": 2, doi: 2, trei: 3, patru: 4, cinci: 5, "șase": 6, "șapte": 7, opt: 8, "nouă": 9, zece: 10 };
 const STEP_COUNT = new RegExp(
-  `(^|[\\s(])(o|un|jumătate de|\\d+(?:[–-]\\d+)?) (${[...STEP_UNIT_BY_WORD.keys()].join("|")})(?![a-zăâîșț])`,
+  `(^|[\\s(])(${Object.keys(WORD_NUMBERS).join("|")}|\\d+(?:[–-]\\d+)?) (${[...STEP_UNIT_BY_WORD.keys()].join("|")})(?![a-zăâîșț])`,
   "g"
 );
 
@@ -4132,13 +4410,14 @@ function scaleStepCounts(step, factor) {
   if (factor === 1) return step;
   return step
     .replace(STEP_COUNT, (match, before, amount, word, offset) => {
-      // „câte 3 linguri de aluat” sau „o lingură în fiecare farfurie” sunt pe bucată, nu se înmulțesc
-      const perPiece = /câte $/.test(step.slice(0, offset + before.length)) || step.slice(offset + match.length).split(/[,.;]/)[0].includes("în fiecare");
+      // „câte 3 linguri de aluat”, „pe fiecare jumătate de chiflă” sau „o lingură în fiecare farfurie” sunt pe
+      // bucată, nu se înmulțesc
+      const perPiece = /(câte|pe fiecare) $/.test(step.slice(0, offset + before.length)) || step.slice(offset + match.length).split(/[,.;]/)[0].includes("în fiecare");
       if (perPiece) return match;
       const unit = STEP_UNIT_BY_WORD.get(word);
       const scaled = amount
         .split(/[–-]/)
-        .map((x) => (x === "o" || x === "un" ? 1 : x === "jumătate de" ? 0.5 : Number(x)))
+        .map((x) => WORD_NUMBERS[x] ?? Number(x))
         .map((x) => (unit[3] ? Math.max(0.5, Math.round(x * factor * 2) / 2) : Math.max(1, Math.round(x * factor))));
       const first = scaled.length > 1 && scaled[0] !== scaled[1] ? `${String(scaled[0]).replace(".", ",")}–` : "";
       return before + first + countText(scaled[scaled.length - 1], unit);
@@ -4498,10 +4777,13 @@ function runPlanner(prefs, avoid) {
     if (helped.selectedSlots.length > plan.selectedSlots.length) plan = helped;
   }
   const fishDiet = exclusionRules(prefs).diets.has("post_peste");
-  let noFish = fishDiet && !addFish(plan, { candidates: choices, budget, people, storeIds: prefs.storeIds, mealsPerDay, days });
-  addFavorites(plan, { candidates, budget, people, storeIds: prefs.storeIds, mealsPerDay, days, avoid, keepFish: fishDiet });
+  let noFish = fishDiet && !addFish(plan, { candidates: choices, budget, people, storeIds: prefs.storeIds, mealsPerDay });
+  addFavorites(plan, { candidates, budget, people, storeIds: prefs.storeIds, mealsPerDay, avoid, keepFish: fishDiet });
   if (plan.selectedSlots.length >= targetMeals) {
     keepWithinLimits(plan, { candidates: choices, budget, people, storeIds: prefs.storeIds, mealsPerDay, mode, nutritionGoal, keepFish: fishDiet });
+  } else {
+    // Bani pentru mai puține mese: rețetele rămân, dar ouăle se împart pe săptămâni (aceeași listă)
+    evenOutEggs(plan.selectedSlots, plan.selectedSlots.length / mealsPerDay, fishDiet);
   }
   spreadCooking(plan.selectedSlots);
   noFish = noFish && !plan.selectedSlots.some((s) => hasFish(s.recipe));
@@ -4512,7 +4794,7 @@ function runPlanner(prefs, avoid) {
   }
   ({ assignments, totalCost } = fewerStores({ assignments, totalCost }, budget, prefs.storeIds));
 
-  const maxEco = withStock(have, () =>
+  const maxEco = atLeastCovered(withStock(have, () =>
     estimateMaxEconomicDays({
       budget,
       people,
@@ -4521,7 +4803,7 @@ function runPlanner(prefs, avoid) {
       candidates,
       batch
     })
-  );
+  ), plan.selectedSlots.length, mealsPerDay);
 
   if (!plan.selectedSlots.length) {
     // Doar rețetele care pot fi prima masă, ca suma anunțată să nu contrazică mesajul
@@ -4553,7 +4835,7 @@ function runPlanner(prefs, avoid) {
   }
   const daySchedule = [...dayMap.entries()].map(([day, slots]) => ({ day, slots }));
 
-  return {
+  const result = {
     daySchedule,
     usageCount: plan.usageCount,
     storeGroups,
@@ -4585,6 +4867,8 @@ function runPlanner(prefs, avoid) {
     // Filtrele cu care s-a calculat planul, pentru „Schimbă rețeta”
     prefs: { storeIds: prefs.storeIds, cuisines: prefs.cuisines, exclusions: prefs.exclusions, diets: prefs.diets || [] }
   };
+  result.ecoKey = autonomyKey(result);
+  return result;
 }
 
 /* ----- „Schimbă rețeta” ----- */
@@ -4628,6 +4912,7 @@ function recomputePlan(result) {
   Object.assign(result, nutrientAverages(slots, result.mealsPerDay));
   updateTotals(result);
   if (result.shopped) applyShopping(result); // alte mese, alte resturi
+  updateAutonomy(result);
 }
 
 // Altă rețetă pentru o gătire (una sau două mese): același tip, aceleași filtre, în buget
@@ -4662,15 +4947,22 @@ function swapRecipe(result, slot, mealType) {
   const recent = recentRecipes().all;
   const fav = new Set(readTaste().fav);
   // Întâi o favorită, apoi rețete nevăzute la masa asta, de preferat care nu sunt deja în plan
-  let pick =
-    best(pool.filter((c) => fav.has(c.id) && !seen.has(c.id) && !usage[c.id])) ||
-    best(pool.filter((c) => !seen.has(c.id) && !usage[c.id] && !recent.has(c.id))) ||
-    best(pool.filter((c) => !seen.has(c.id) && !usage[c.id])) ||
-    best(pool.filter((c) => !seen.has(c.id)));
-  if (!pick) {
-    seen.clear(); // le-ai văzut pe toate: o luăm de la capăt
-    pick = best(pool.filter((c) => !usage[c.id])) || best(pool);
-  }
+  const choose = (list) => {
+    const found =
+      best(list.filter((c) => fav.has(c.id) && !seen.has(c.id) && !usage[c.id])) ||
+      best(list.filter((c) => !seen.has(c.id) && !usage[c.id] && !recent.has(c.id))) ||
+      best(list.filter((c) => !seen.has(c.id) && !usage[c.id])) ||
+      best(list.filter((c) => !seen.has(c.id)));
+    if (found) return found;
+    const again = best(list.filter((c) => !usage[c.id])) || best(list);
+    if (again) seen.clear(); // le-ai văzut pe toate: o luăm de la capăt
+    return again;
+  };
+  // „Post cu pește”: dacă fără masa asta săptămâna rămâne fără pește, întâi alt pește
+  const fishWeeks = new Set(others.filter((o) => o.slotLabel !== "Mic dejun" && hasFish(o.recipe)).map(weekOf));
+  const needsFish = result.prefs.diets?.includes("post_peste") && slot.slotLabel !== "Mic dejun" &&
+    group.some((g) => !fishWeeks.has(weekOf(g)));
+  const pick = (needsFish && choose(pool.filter(hasFish))) || choose(pool);
   if (!pick) return false;
 
   const original = slot.original || slot.recipe.id;
@@ -4734,14 +5026,8 @@ function rebuildPlan(result) {
   slots.forEach((s, i) => {
     s.recipe = enrichRecipe(fresh[i], result.nutritionGoal, result.prefs.storeIds, result.people);
   });
+  delete result.ecoKey; // rețetele se pot fi schimbat: autonomia se reface
   recomputePlan(result);
-  result.maxEco = withStock(result.stock, () =>
-    estimateMaxEconomicDays({
-      ...result,
-      storeIds: result.prefs.storeIds,
-      candidates: buildCandidates(result.prefs, result.nutritionGoal, result.people)
-    })
-  );
   return true;
 }
 
@@ -4757,7 +5043,8 @@ function wireRecipeSwap() {
     const top = document.querySelector(anchor).getBoundingClientRect().top;
     const key = `${day}-${index}`;
     lastResult.prefs = lastResult.prefs || readFormPrefs();
-    lastSwapKey = noAltKey = tasteNote = "";
+    lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+    const fishless = weeksWithoutFish(planSlots(lastResult));
     if (btn.classList.contains("fav-btn")) {
       const on = !readTaste().fav.includes(slot.recipe.id);
       setTaste(slot.recipe.id, on ? "fav" : null);
@@ -4773,6 +5060,8 @@ function wireRecipeSwap() {
     } else {
       noAltKey = key;
     }
+    if (lastSwapKey && !btn.classList.contains("revert-btn") && lastResult.prefs.diets?.includes("post_peste") &&
+        weeksWithoutFish(planSlots(lastResult)) > fishless) fishGoneKey = key;
     redraw();
     // Rămâi la cardul apăsat, chiar dacă lista de deasupra și-a schimbat înălțimea
     window.scrollBy(0, document.querySelector(anchor).getBoundingClientRect().top - top);
@@ -5084,7 +5373,9 @@ function renderResults(result) {
   unclear.forEach((text) => linesForCopy.push(`⚠ ${text}`));
   linesForCopy.push("", "Plan pe zile:");
   for (const d of result.daySchedule) {
-    const dayStr = d.slots.map((s) => `${s.slotLabel}: ${s.recipe.name}${s.leftover ? ` (${leftoverText(result, s)})` : ""}`).join(" | ");
+    const dayStr = d.slots
+      .map((s) => `${s.slotLabel}: ${s.recipe.name}${s.leftover ? ` (${leftoverText(result, s)})` : ""}${startsEveningBefore(s) ? " (începe de cu seară)" : ""}`)
+      .join(" | ");
     linesForCopy.push(`- ${dayName(result, d.day)}: ${dayStr}`);
   }
   lastShoppingText = linesForCopy.join("\n");
@@ -5179,6 +5470,7 @@ function renderResults(result) {
               const isFav = taste.fav.includes(r.id);
               const note = [
                 noAltKey === key ? "Nu există altă rețetă care să încapă în buget și filtre." : "",
+                fishGoneKey === key ? "Săptămâna asta nu mai are pește: nicio altă rețetă cu pește nu încape." : "",
                 tasteNote === key ? "Favorită: are prioritate în planurile următoare." : "",
                 original ? `În loc de „${escapeHtml(original.name)}”${taste.hidden.includes(original.id) ? " (ascunsă)" : ""}` : "",
                 lastSwapKey === key ? `total listă ${formatLei(result.totalCost)}` : ""
@@ -5196,7 +5488,7 @@ function renderResults(result) {
                     <span class="badge">${escapeHtml(cuisineLabel)}</span>
                   </div>
                   <div class="muted">
-                    ${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)} per pers.${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
+                    ${startsEveningBefore(slot) ? "<strong>începe de cu seară</strong> · " : ""}${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min · ${kcalText(recipeKcal(r))}${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)} per pers.${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
                   </div>
                 </summary>
                 <div class="recipe-body">
@@ -5221,7 +5513,9 @@ function renderResults(result) {
         ${dayBody}
       </div>`;
       }
-      const dishes = d.slots.map((slot) => `<span>${escapeHtml(slot.recipe.name)}</span>`).join("");
+      const dishes = d.slots
+        .map((slot) => `<span>${escapeHtml(slot.recipe.name)}</span>${startsEveningBefore(slot) ? "<span>↳ începe de cu seară</span>" : ""}`)
+        .join("");
       return `
       <details class="day-block day-fold" data-keep="day-${d.day}"${!hasToday && dayIndex === 0 ? " open" : ""}>
         <summary><span class="day-head"><span class="fold-chevron" aria-hidden="true"></span>${dayName(result, d.day)}</span><span class="day-dishes">${dishes}</span></summary>
@@ -5307,7 +5601,7 @@ function renderResults(result) {
       ${fishNote}
       <details class="plan-info" data-keep="plan-info">
         <summary><span class="fold-chevron" aria-hidden="true"></span>Detalii despre plan</summary>
-        <p class="mode-desc">${escapeHtml(rules.diets.size && !lowSpend ? DIET_MODE_DESC[result.mode] : meta.desc)}</p>
+        <p class="mode-desc">${escapeHtml((rules.diets.size || rules.excluded.size) && !lowSpend ? neutralModeDesc(result.mode, rules.excluded) : meta.desc)}</p>
         <div class="mode-meta-row">
           <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
           <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}${nutrientText(result.avgProteinPerDay, dailyValue(planSlots(result), result.mealsPerDay, "carbs"), dailyValue(planSlots(result), result.mealsPerDay, "fat"), result.avgFiberPerDay)}</span>
@@ -5770,6 +6064,34 @@ function wireInfoDrawer() {
   }));
 }
 
+async function planFromForm() {
+  hideError();
+  if (await isAdminCode(document.getElementById("budget").value)) return revealAdmin();
+  const prefs = readFormPrefs();
+  savePrefs(prefs);
+  await syncBeforePlanning();
+  // o mică pauză, ca ecranul să apuce să arate „Calculez…”
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const previous = lastResult;
+  // Dacă zilele planului vechi au cam trecut, probabil l-ai gătit: acum alegem altceva
+  const cooked = Boolean(previous?.at && !previous.shopped && Date.now() - previous.at >= Math.max(2, previous.days - 1) * DAY_MS);
+  const next = planOrKeep(previous, prefs, cooked);
+  if (!next.storeGroups && previous) {
+    showKeptList(next);
+  } else {
+    // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
+    if (previous?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
+    lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+    budgetInfoOpen = false;
+    menuNote = "";
+    activeTab = "shop";
+    renderResults(next);
+  }
+  refreshAdmin();
+  if (!prefs.storeIds.length || !prefs.cuisines.length) document.getElementById("moreOptions").open = true;
+  showResults();
+}
+
 async function init() {
   const firstRun = !readStored(PLAN_KEY) && !readStored(PREFS_KEY);
   wireInfoDrawer(); // merge și dacă date.json nu se încarcă
@@ -5815,28 +6137,20 @@ async function init() {
   wireBudgetInfo();
   wireTabs();
 
-  document.getElementById("plannerForm").addEventListener("submit", async (e) => {
+  const form = document.getElementById("plannerForm");
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    hideError();
-    if (await isAdminCode(document.getElementById("budget").value)) return revealAdmin();
-    const prefs = readFormPrefs();
-    savePrefs(prefs);
-    await syncBeforePlanning();
-    // Dacă zilele planului vechi au cam trecut, probabil l-ai gătit: acum alegem altceva
-    if (lastResult?.at && !lastResult.shopped && Date.now() - lastResult.at >= Math.max(2, lastResult.days - 1) * DAY_MS) {
-      rememberMenu(lastResult);
+    // calculul la planuri lungi durează câteva secunde: arătăm că lucrăm și nu pornim încă unul
+    const button = form.querySelector("button[type=submit]");
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = "Calculez…";
+    try {
+      await planFromForm();
+    } finally {
+      button.disabled = false;
+      button.textContent = "Calculează planul";
     }
-    // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
-    if (lastResult?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
-    lastSwapKey = noAltKey = tasteNote = "";
-    budgetInfoOpen = false;
-    askAboutPantry(Boolean(lastResult?.shopped));
-    menuNote = "";
-    activeTab = "shop";
-    renderResults(planWithMemory(prefs));
-    refreshAdmin();
-    if (!prefs.storeIds.length || !prefs.cuisines.length) document.getElementById("moreOptions").open = true;
-    showResults();
   });
 
   // Pe net slab nu mai adăugăm așteptare la pornire: de la deschidere trec cel mult 3 secunde,
@@ -5855,6 +6169,7 @@ async function init() {
     countVisit();
     if (document.body.classList.contains("admin-view") && document.getElementById("statsBox")?.open) loadStats();
     if (lastResult && shownDay !== new Date().toDateString()) {
+      if (syncStock(lastResult)) recomputePlan(lastResult);
       redraw();
       // altă zi: deschise rămân doar rețetele de azi
       document.querySelectorAll("#results details.recipe-card").forEach((d) => (d.open = Boolean(d.closest(".day-block.today"))));

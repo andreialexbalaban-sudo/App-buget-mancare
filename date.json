@@ -8978,6 +8978,7 @@
       "mealType": "principal",
       "servings": 2,
       "timeMin": 60,
+      "de_cu_seara": true,
       "ingredients": [
         { "id": "naut_uscat", "qty": 125 },
         { "id": "ceapa", "qty": 50 },
