@@ -262,6 +262,10 @@ const sessions = {}; // ex: { editor: { refreshToken } }
 const idTokens = {}; // ex: { editor: { value, expiresAt } }
 let myProposals = {}; // ex: { "lidl__piept_pui": { id, price, size, bulk, base, baseSize, at } }
 let proposals = []; // lista văzută de admin
+// Cel mult atâtea se încarcă deodată, ca propunerile trimise cu nemiluita să nu consume citirile zilei
+const ADMIN_MAX_PROPOSALS = 2000;
+let proposalsMore = false; // în baza de date sunt mai multe decât cele încărcate
+let proposalsLoad = 0; // ca un răspuns întârziat să nu suprascrie o listă mai nouă
 let loginRole = "editor"; // cu ce cont ne conectăm acum
 let pendingEntry = null; // preț de salvat imediat după parolă
 let formStart = ""; // ce era scris în fereastră la deschidere
@@ -487,6 +491,14 @@ function formatDate(iso) {
   return Number.isNaN(d.getTime())
     ? ""
     : d.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+// „miercuri, 30.12.2026, 15:05”
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = d.toLocaleDateString("ro-RO", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  return `${day}, ${d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 // Data la care au fost luate prețurile din date.json (se schimbă la actualizarea lunară)
@@ -2195,7 +2207,9 @@ function parseProposal(doc) {
     price: readNumber(f.price),
     size: readNumber(f.size),
     bulk: f.bulk?.booleanValue === true,
-    at: f.at?.timestampValue || ""
+    at: f.at?.timestampValue || "",
+    // când a ajuns în baza de date: ora serverului, nu ceasul telefonului care a trimis
+    sentAt: doc.updateTime || f.at?.timestampValue || ""
   };
 }
 
@@ -2215,12 +2229,14 @@ function proposalHtml(p, index) {
     if (current) now = offerText(current.price, current.size || ing.packSize, current.bulk, ing.unit);
     else if (base !== null) now = offerText(base, ing.packSize, false, ing.unit);
     details = `<span class="muted">Acum: ${escapeHtml(now)}</span>
-      <span class="proposed">Propus: <strong>${escapeHtml(offerText(p.price, p.size, p.bulk, ing.unit))}</strong> · ${formatDate(p.at)}</span>`;
+      <span class="proposed">Propus: <strong>${escapeHtml(offerText(p.price, p.size, p.bulk, ing.unit))}</strong></span>`;
   }
+  const sent = formatDateTime(p.sentAt);
   return `
     <li class="proposal">
       <div><strong>${escapeHtml(ing?.name || p.ing)}</strong> · ${escapeHtml(store?.name || p.store)}</div>
       ${details}
+      ${sent ? `<span class="muted">Trimisă ${escapeHtml(sent)}</span>` : ""}
       <div class="dialog-actions">
         <button type="button" class="btn-secondary" data-action="reject" data-index="${index}">Respinge</button>
         ${known ? `<button type="button" class="btn-primary" data-action="approve" data-index="${index}">Aprobă</button>` : ""}
@@ -2232,11 +2248,15 @@ function renderAdmin(error = "") {
   const list = document.getElementById("adminList");
   if (!list) return;
   const message = document.getElementById("adminMsg");
+  const count = `${proposals.length}${proposalsMore ? "+" : ""}`;
   document.getElementById("adminTitle").textContent =
-    error && !proposals.length ? "Propuneri" : `Propuneri (${proposals.length})`;
+    error && !proposals.length ? "Propuneri" : `Propuneri (${count})`;
   document.getElementById("adminOpenBtn").textContent =
-    proposals.length ? `Pagina de admin (${proposals.length})` : "Pagina de admin";
-  message.textContent = error || (proposals.length ? "" : "Nicio propunere de aprobat.");
+    proposals.length ? `Pagina de admin (${count})` : "Pagina de admin";
+  const tooMany = proposalsMore
+    ? `Sunt foarte multe: aici încap cel mult ${ADMIN_MAX_PROPOSALS.toLocaleString("ro-RO")}. Restul apar după ce rezolvi din acestea și deschizi iar pagina.`
+    : "";
+  message.textContent = error || tooMany || (proposals.length ? "" : "Nicio propunere de aprobat.");
   message.hidden = !message.textContent;
   list.innerHTML = proposals.map(proposalHtml).join("");
 }
@@ -2263,21 +2283,34 @@ function showAdminScreen() {
 async function refreshAdmin() {
   showAdminScreen();
   if (!document.getElementById("adminBox")) return;
+  const load = ++proposalsLoad;
   if (!getSession("admin")) {
     proposals = [];
+    proposalsMore = false;
     resetStats();
     return;
   }
   try {
     const token = await getIdToken("admin");
-    const { ok, status, data } = await requestJson(`${PROPOSALS_URL}?pageSize=100`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store"
-    });
-    if (!ok) throw new Error(`HTTP ${status}`);
-    proposals = (data.documents || []).map(parseProposal).sort((a, b) => a.at.localeCompare(b.at));
+    // Baza de date le dă pe bucăți, în ordinea numelor: le cerem pe toate și le ordonăm noi după dată
+    const docs = [];
+    let page = "";
+    do {
+      const next = page ? `&pageToken=${encodeURIComponent(page)}` : "";
+      const { ok, status, data } = await requestJson(`${PROPOSALS_URL}?pageSize=300${next}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      if (load !== proposalsLoad) return; // între timp a pornit o încărcare mai nouă
+      if (!ok) throw new Error(`HTTP ${status}`);
+      docs.push(...(data.documents || []));
+      page = data.nextPageToken || "";
+    } while (page && docs.length < ADMIN_MAX_PROPOSALS);
+    proposalsMore = Boolean(page) || docs.length > ADMIN_MAX_PROPOSALS;
+    proposals = docs.slice(0, ADMIN_MAX_PROPOSALS).map(parseProposal).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
     renderAdmin();
   } catch (err) {
+    if (load !== proposalsLoad) return;
     if (err.message === "NO_SESSION") return refreshAdmin();
     renderAdmin(
       err.message === "HTTP 403"
@@ -2313,6 +2346,7 @@ async function decideProposal(p, approve) {
     headers: { Authorization: `Bearer ${token}` }
   });
   if (!ok) return refreshAdmin();
+  proposalsLoad++; // o reîncărcare pornită mai devreme ar aduce înapoi propunerea
   proposals = proposals.filter((other) => other.id !== p.id);
   renderAdmin();
 }
