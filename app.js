@@ -1002,6 +1002,12 @@ function markShopped(result) {
   own = own.filter((p) => !p.done);
   saveOwn();
   rememberMenu(result, result.shopped.at + RECENT_DAYS * DAY_MS);
+  // Fără nicio bifă înseamnă că ai luat tot: bifăm lista, ca după o schimbare de rețetă să se vadă
+  // ce mai ai de cumpărat
+  if (!ticked.length) {
+    items.forEach((i) => setInCart(i, true));
+    result.shopped.autoTicked = items.map((i) => i.id);
+  }
   applyShopping(result);
 }
 
@@ -1020,6 +1026,8 @@ function undoShopped(result) {
   const today = new Date().toDateString();
   own.push(...(result.shopped.own || []).map((p) => ({ ...p, done: today })));
   saveOwn();
+  for (const id of result.shopped.autoTicked || []) delete cart.items[id];
+  writeStored(CART_KEY, cart);
   delete result.shopped;
   if (Object.keys(manual).length) {
     result.stock = stockQty();
@@ -3625,9 +3633,9 @@ function keepWithinLimits(plan, { candidates, budget, people, storeIds, mealsPer
   }
 }
 
-// Mută gătelile între zile ca zilele să treacă cât mai puțin de COOK_MAX. Aceleași rețete și aceleași
-// cantități, deci aceeași listă de cumpărături; gătitul dublu rămâne pereche și nu apare mai des același
-// lucru de două ori pe zi. O rețetă care singură durează mai mult rămâne, dar cât mai singură în ziua ei
+// Mută gătelile între zile ca zilele să treacă cât mai puțin de COOK_MAX, apoi ca același fel să nu apară
+// de două ori în aceeași zi. Aceleași rețete și aceleași cantități, deci aceeași listă de cumpărături;
+// gătitul dublu rămâne pereche. O rețetă care singură durează mai mult rămâne, dar cât mai singură în ziua ei
 function spreadCooking(slots) {
   const groups = cookings(slots);
   const kinds = new Map();
@@ -3674,6 +3682,41 @@ function spreadCooking(slots) {
         swap(groups[i], groups[j]);
         if (next.dups > now.dups || next.clashes > now.clashes || next.longest > now.longest) continue;
         if (next.over < now.over && (!best || next.over < best.next.over)) best = { i, j, next };
+      }
+    }
+    if (!best) break;
+    swap(groups[best.i], groups[best.j]);
+    now = best.next;
+  }
+
+  // Repetările din aceeași zi: doar mutări care nu lungesc gătitul peste COOK_MAX, nu adună același
+  // ingredient principal într-o zi și nu lasă o săptămână fără pește sau cu mai multe ouă peste limită
+  const weekly = () => {
+    const fish = new Set();
+    const eggs = {};
+    for (const s of slots) {
+      const week = Math.ceil(s.day / 7);
+      if (hasFish(s.recipe)) fish.add(week);
+      eggs[week] = (eggs[week] || 0) + eggsPerPerson([s]);
+    }
+    return { fish: fish.size, eggs: Math.max(0, ...Object.values(eggs)) };
+  };
+  const start = weekly();
+  const eggMax = Math.max(start.eggs, EGGS_PER_WEEK) + 0.001;
+  const otherWeek = (a, b) => Number(Math.ceil(a[0].day / 7) !== Math.ceil(b[0].day / 7));
+  while (now.dups > 0) {
+    let best = null;
+    for (let i = 0; i < groups.length; i++) {
+      for (let j = i + 1; j < groups.length; j++) {
+        if (!movable(groups[i], groups[j])) continue;
+        swap(groups[i], groups[j]);
+        const next = score();
+        const better = next.dups < now.dups && next.over <= now.over && next.clashes <= now.clashes;
+        const week = better ? weekly() : null;
+        swap(groups[i], groups[j]);
+        if (!better || week.fish < start.fish || week.eggs > eggMax) continue;
+        const rank = [next.dups, next.over, next.clashes, otherWeek(groups[i], groups[j]), next.longest];
+        if (!best || compareRanks(rank, best.rank) < 0) best = { i, j, next, rank };
       }
     }
     if (!best) break;
@@ -4201,12 +4244,22 @@ const cheapestQuote = (ing, storeIds, qty) =>
 // Un magazin care aduce sub STORE_MIN_SAVING economie iese de pe listă: produsele lui se iau din
 // celelalte, cât timp totalul rămâne în 90% din buget (restul e rezerva de la casă). Pentru sub
 // 2 lei în plus e de ajuns să rămână în buget
-function fewerStores({ assignments, totalCost }, budget) {
+const extraLimit = (extra, budget) => (extra < 2 ? budget : budget * SPEND_MAX);
+
+const storesToVisit = (assignments) =>
+  [...new Set(Object.entries(assignments).filter(([id, a]) => a.storeId && !pantry.has(id)).map(([, a]) => a.storeId))];
+
+function fewerStores(plan, budget, storeIds) {
+  const basket = dropStores(plan, budget);
+  return betterStores(basket, budget, storeIds) || basket;
+}
+
+// Scoate magazinele pe rând, întâi pe cel care aduce cea mai mică economie
+function dropStores({ assignments, totalCost }, budget) {
   const result = { ...assignments };
   let total = totalCost;
-  const toBuy = ([id, a]) => a.storeId && !pantry.has(id);
   for (;;) {
-    const used = [...new Set(Object.entries(result).filter(toBuy).map(([, a]) => a.storeId))];
+    const used = storesToVisit(result);
     let best = null;
     for (const storeId of used.length > 1 ? used : []) {
       const others = used.filter((s) => s !== storeId);
@@ -4221,8 +4274,7 @@ function fewerStores({ assignments, totalCost }, budget) {
           moves.push([id, a.fromStock ? { ...quote, fromStock: a.fromStock } : quote]);
         }
       }
-      const limit = extra < 2 ? budget : budget * SPEND_MAX;
-      if (extra < STORE_MIN_SAVING && total + extra <= Math.max(limit, total) + 0.005 && (!best || extra < best.extra)) {
+      if (extra < STORE_MIN_SAVING && total + extra <= Math.max(extraLimit(extra, budget), total) + 0.005 && (!best || extra < best.extra)) {
         best = { moves, extra };
       }
     }
@@ -4230,6 +4282,36 @@ function fewerStores({ assignments, totalCost }, budget) {
     for (const [id, quote] of best.moves) result[id] = quote;
     total += best.extra;
   }
+}
+
+// Scoase pe rând, magazinele pot ascunde o variantă mai bună: toate combinațiile cu cel mult tot atâtea
+// magazine, unde fiecare magazin în plus „costă” STORE_MIN_SAVING. Întoarce null dacă nu găsește una
+function betterStores({ assignments, totalCost }, budget, storeIds) {
+  const count = storesToVisit(assignments).length;
+  let best = null;
+  let bestScore = totalCost + STORE_MIN_SAVING * count;
+  for (let mask = 1; mask < 1 << storeIds.length; mask++) {
+    const stores = storeIds.filter((_, k) => mask & (1 << k));
+    if (stores.length > count) continue;
+    const moved = {};
+    let total = 0;
+    const complete = Object.entries(assignments).every(([id, a]) => {
+      if (!a.storeId) return (moved[id] = a); // vine toată din cămară
+      const quote = cheapestQuote(ingById[id], stores, a.neededQty);
+      if (!quote) return false;
+      moved[id] = a.fromStock ? { ...quote, fromStock: a.fromStock } : quote;
+      if (!pantry.has(id)) total += quote.subtotal;
+      return true;
+    });
+    const extra = total - totalCost;
+    if (!complete || (extra > 0 && total > Math.max(extraLimit(extra, budget), totalCost) + 0.005)) continue;
+    const score = total + STORE_MIN_SAVING * storesToVisit(moved).length;
+    if (score < bestScore - 0.005) {
+      best = { assignments: moved, totalCost: total };
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 // Lista pe magazine și categorii, din alocarea fiecărui produs
@@ -4375,7 +4457,7 @@ function runPlanner(prefs, avoid) {
     const preferred = new Set(Object.values(assignments).map((a) => a.storeId).filter(Boolean));
     ({ assignments, totalCost } = withStock(have, () => calcBasket(null, plan.counts, prefs.storeIds, people, preferred)));
   }
-  ({ assignments, totalCost } = fewerStores({ assignments, totalCost }, budget));
+  ({ assignments, totalCost } = fewerStores({ assignments, totalCost }, budget, prefs.storeIds));
 
   const maxEco = withStock(have, () =>
     estimateMaxEconomicDays({
@@ -4485,7 +4567,7 @@ function planBasket(result, slots) {
 // Reface lista, totalurile și mediile din mesele planului
 function recomputePlan(result) {
   const slots = planSlots(result);
-  const { assignments } = fewerStores(planBasket(result, slots), result.budget);
+  const { assignments } = fewerStores(planBasket(result, slots), result.budget, result.prefs.storeIds);
   result.storeGroups = buildStoreGroups(assignments);
   result.fromStock = stockTaken(assignments);
   result.usageCount = countRecipes(slots);
@@ -5021,7 +5103,7 @@ function renderResults(result) {
                 : double
                 ? `gătești pt. ${meals} mese`
                 : !result.batch && repeats > 1
-                ? `gătești pt. ${repeats} mese`
+                ? `apare de ${countWord(repeats, "dată", "ori")} în meniu`
                 : "";
               const ingList = r.ingredients
                 .map((item) => {
@@ -5212,7 +5294,7 @@ function renderResults(result) {
       ${stockBoxHtml()}
       <p class="muted footnote">${
         result.multiStoreSelected
-          ? "Fiecare produs este alocat automat magazinului cu prețul cel mai mic dintre cele bifate."
+          ? `Fiecare produs e luat de unde costă cel mai puțin, dintre magazinele din listă. Un magazin în plus apare de obicei doar dacă economisești măcar ${STORE_MIN_SAVING} lei.`
           : "Prețurile sunt estimate pe pachete întregi; ingredientele comune sunt refolosite între zile."
       } <strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru.</p>
       <p class="muted">Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare. La „detalii” vezi prețul pe pachet, cât folosești și butonul „Am deja în casă”. Bifele, „Am deja în casă”, cămara, rețetele schimbate, favoritele și bonurile rămân doar pe telefonul tău.${
