@@ -1,7 +1,7 @@
-const CACHE_NAME = "buget-mancare-v67";
-// Din aceste trei fișiere e făcută aplicația. Se folosesc și se salvează doar împreună,
+const CACHE_NAME = "buget-mancare-v68";
+// Din aceste patru fișiere e făcută aplicația. Se folosesc și se salvează doar împreună,
 // ca să nu se amestece o versiune veche cu una nouă
-const APP_FILES = ["./index.html", "./app.js", "./date.json"];
+const APP_FILES = ["./index.html", "./app.js", "./date.json", "./en.js"];
 const FILES_TO_CACHE = ["./", "./manifest.json", ...APP_FILES];
 // Cât așteptăm rețeaua până pornim din copia salvată
 const NETWORK_WAIT_MS = 3000;
@@ -50,7 +50,7 @@ function afterWait() {
   return new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS, null));
 }
 
-// Deschiderea aplicației: cele trei fișiere noi dacă vin în 3 secunde, altfel cele salvate.
+// Deschiderea aplicației: cele patru fișiere noi dacă vin în 3 secunde, altfel cele salvate.
 // Copia salvată se înlocuiește (și mai târziu, în fundal) doar când au venit toate
 function openApp(event) {
   const cacheReady = caches.open(CACHE_NAME);
@@ -93,7 +93,7 @@ function networkFirst(event) {
   );
 }
 
-// Care dintre cele trei fișiere ale aplicației se cere (sau -1)
+// Care dintre cele patru fișiere ale aplicației se cere (sau -1)
 function appFileIndex(url) {
   const root = new URL("./", self.location.href).pathname;
   if (url.pathname === root) return 0;
@@ -112,7 +112,7 @@ self.addEventListener("fetch", (event) => {
     launch = openApp(event);
     event.respondWith(launch.then((files) => files[0].clone()));
   } else if (index > 0 && launch) {
-    // app.js și date.json vin din același loc ca pagina care le cere
+    // app.js, date.json și en.js vin din același loc ca pagina care le cere
     event.respondWith(launch.then((files) => files[index].clone(), () => fetch(event.request)));
   } else {
     event.respondWith(networkFirst(event));

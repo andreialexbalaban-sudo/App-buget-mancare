@@ -1,3 +1,32 @@
+/* ===== Limba: română (implicit) sau engleză, aleasă doar din butoanele RO/EN ===== */
+// en.js aduce textele și rețetele în engleză; fără el (încărcare incompletă) rămâne româna
+const EN = window.CHIBZUIT_EN || null;
+const LANG_KEY = "cos_retete_limba_v1";
+const LANG = EN && readLang() === "en" ? "en" : "ro";
+const LOCALE = LANG === "en" ? "en-GB" : "ro-RO";
+
+function readLang() {
+  try {
+    return localStorage.getItem(LANG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+// Textul românesc din cod e cheia. În română rezultatul e exact șirul de dinainte;
+// în engleză, ce e scris în en.js, cu {0}, {1}… puse unde cere gramatica engleză
+function tr(text, ...values) {
+  const parts = Array.isArray(text) ? text : [text];
+  const plain = parts.reduce((out, part, i) => out + String(values[i - 1]) + part);
+  if (LANG === "ro") return plain;
+  const key = parts.reduce((out, part, i) => `${out}{${i - 1}}${part}`);
+  return Object.hasOwn(EN.texts, key) ? EN.texts[key].replace(/\{(\d+)\}/g, (_, i) => String(values[i])) : plain;
+}
+
+// În română se scrie cu virgulă, în engleză cu punct
+const dec = (text) => (LANG === "ro" ? String(text).replace(".", ",") : String(text));
+const unitLabel = (unit) => (unit === "buc" ? tr("buc") : unit);
+
 const PREFS_KEY = "buget_mancare_prefs_v4";
 const V3_PREFS_KEY = "buget_mancare_prefs_v3";
 const V2_PREFS_KEY = "buget_mancare_prefs_v2";
@@ -23,19 +52,19 @@ const STORE_LOGO_FILES = {
 
 const MODE_META = {
   economic: {
-    label: "Economie maximă · limită nutrienți",
+    label: tr("Economie maximă · limită nutrienți"),
     cls: "mode-economic",
-    desc: "Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, paste, fasole, linte, varză, mălai, ouă) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite; sursele mai scumpe (pește, vită, brânzeturi maturate) sunt evitate."
+    desc: tr("Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, paste, fasole, linte, varză, mălai, ouă) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite; sursele mai scumpe (pește, vită, brânzeturi maturate) sunt evitate.")
   },
   mediu: {
-    label: "Buget mediu · echilibrat",
+    label: tr("Buget mediu · echilibrat"),
     cls: "mode-mediu",
-    desc: "Combină surse accesibile de proteine (pui, ouă, leguminoase) cu cereale și legume, menținând varietate bună la un cost controlat."
+    desc: tr("Combină surse accesibile de proteine (pui, ouă, leguminoase) cu cereale și legume, menținând varietate bună la un cost controlat.")
   },
   complet: {
-    label: "Buget confort · nutrienți compleți",
+    label: tr("Buget confort · nutrienți compleți"),
     cls: "mode-complet",
-    desc: "Bugetul permite rețete mai consistente și mai variate, cu cât mai puține repetări între zile."
+    desc: tr("Bugetul permite rețete mai consistente și mai variate, cu cât mai puține repetări între zile.")
   }
 };
 
@@ -44,37 +73,37 @@ const CHEAP_PORTION = 7.5;
 
 // „Automat” poate urca la rețete mai bogate ca să nu rămână banii nefolosiți; la buget mic nu spunem „mediu”
 const LOW_SPEND_META = {
-  label: "Buget mic · meniu mai variat",
+  label: tr("Buget mic · meniu mai variat"),
   cls: "mode-economic",
-  desc: "Cele mai ieftine rețete nu l-ar folosi tot, așa că am ales și feluri mai hrănitoare, cu mai puține repetări."
+  desc: tr("Cele mai ieftine rețete nu l-ar folosi tot, așa că am ales și feluri mai hrănitoare, cu mai puține repetări.")
 };
 
 const NUTRITION_LABELS = {
-  proteine: "Mai multe proteine",
-  fibre: "Mai multe fibre",
-  rafinate: "Mai puțin zahăr și făină albă",
-  echilibrat: "Echilibrat (proteine + fibre)"
+  proteine: tr("Mai multe proteine"),
+  fibre: tr("Mai multe fibre"),
+  rafinate: tr("Mai puțin zahăr și făină albă"),
+  echilibrat: tr("Echilibrat (proteine + fibre)")
 };
 
 const TIER_LABELS = {
-  economic: "Economic",
-  mediu: "Echilibrat",
-  complet: "Complet"
+  economic: tr("Economic"),
+  mediu: tr("Echilibrat"),
+  complet: tr("Complet")
 };
 
 const CATEGORY_META = {
-  legume_fructe: { name: "Legume & fructe", order: 1 },
-  lactate: { name: "Lactate & ouă", order: 2 },
-  carne: { name: "Carne", order: 3 },
-  peste: { name: "Pește", order: 4 },
-  vegetal: { name: "Alternative vegetale", order: 5 },
-  panificatie: { name: "Panificație", order: 6 },
-  cereale: { name: "Cereale, paste & leguminoase", order: 7 },
-  conserve: { name: "Conserve & borcane", order: 8 },
-  congelate: { name: "Congelate", order: 9 },
-  ulei_sosuri: { name: "Ulei, sosuri & semințe", order: 10 },
-  condimente: { name: "Condimente", order: 11 },
-  altele: { name: "Altele", order: 99 }
+  legume_fructe: { name: tr("Legume & fructe"), order: 1 },
+  lactate: { name: tr("Lactate & ouă"), order: 2 },
+  carne: { name: tr("Carne"), order: 3 },
+  peste: { name: tr("Pește"), order: 4 },
+  vegetal: { name: tr("Alternative vegetale"), order: 5 },
+  panificatie: { name: tr("Panificație"), order: 6 },
+  cereale: { name: tr("Cereale, paste & leguminoase"), order: 7 },
+  conserve: { name: tr("Conserve & borcane"), order: 8 },
+  congelate: { name: tr("Congelate"), order: 9 },
+  ulei_sosuri: { name: tr("Ulei, sosuri & semințe"), order: 10 },
+  condimente: { name: tr("Condimente"), order: 11 },
+  altele: { name: tr("Altele"), order: 99 }
 };
 
 const CATEGORY_BY_ID = {
@@ -254,6 +283,74 @@ const STATS_RETURN_DAYS = [2, 5]; // „total” numără telefoanele ajunse la 
 const ADMIN_VIEW_KEY = "cos_retete_admin_ecran_v1"; // "app" cât adminul a ales să vadă aplicația
 // Butonul „Admin” apare doar după codul scris la buget. Aici e amprenta codului, nu codul.
 const ADMIN_CODE_HASH = "64f774e63a619ec8dd2659ffe1cd105ce1a7fb9c23e32d5c0105e9fed966d015";
+
+/* ----- Orașul: prețurile aprobate se aplică doar în orașul lor ----- */
+
+// Restul produselor au prețul de bază, din București. Al treilea câmp: județul, unde numele nu-l spune
+const CITY_KEY = "cos_retete_oras_v1";
+const CAPITAL = "bucuresti";
+const CITIES = [
+  ["bucuresti", "București"],
+  ["alba-iulia", "Alba Iulia"],
+  ["alexandria", "Alexandria", "Teleorman"],
+  ["arad", "Arad"],
+  ["bacau", "Bacău"],
+  ["baia-mare", "Baia Mare", "Maramureș"],
+  ["bistrita", "Bistrița"],
+  ["botosani", "Botoșani"],
+  ["brasov", "Brașov"],
+  ["braila", "Brăila"],
+  ["buftea", "Buftea", "Ilfov"],
+  ["buzau", "Buzău"],
+  ["calarasi", "Călărași"],
+  ["cluj-napoca", "Cluj-Napoca"],
+  ["constanta", "Constanța"],
+  ["craiova", "Craiova", "Dolj"],
+  ["deva", "Deva", "Hunedoara"],
+  ["drobeta-turnu-severin", "Drobeta-Turnu Severin", "Mehedinți"],
+  ["focsani", "Focșani", "Vrancea"],
+  ["galati", "Galați"],
+  ["giurgiu", "Giurgiu"],
+  ["iasi", "Iași"],
+  ["miercurea-ciuc", "Miercurea Ciuc", "Harghita"],
+  ["oradea", "Oradea", "Bihor"],
+  ["piatra-neamt", "Piatra Neamț"],
+  ["pitesti", "Pitești", "Argeș"],
+  ["ploiesti", "Ploiești", "Prahova"],
+  ["ramnicu-valcea", "Râmnicu Vâlcea"],
+  ["resita", "Reșița", "Caraș-Severin"],
+  ["satu-mare", "Satu Mare"],
+  ["sfantu-gheorghe", "Sfântu Gheorghe", "Covasna"],
+  ["sibiu", "Sibiu"],
+  ["slatina", "Slatina", "Olt"],
+  ["slobozia", "Slobozia", "Ialomița"],
+  ["suceava", "Suceava"],
+  ["targoviste", "Târgoviște", "Dâmbovița"],
+  ["targu-jiu", "Târgu Jiu", "Gorj"],
+  ["targu-mures", "Târgu Mureș"],
+  ["timisoara", "Timișoara"],
+  ["tulcea", "Tulcea"],
+  ["vaslui", "Vaslui"],
+  ["zalau", "Zalău", "Sălaj"]
+];
+const CITY_BY_ID = Object.fromEntries(CITIES.map(([id, name, county]) => [id, { name, county }]));
+let cityId = ""; // orașul în care faci cumpărăturile; "" până îl alegi
+let adminPrices = {}; // ex: { galati: { "lidl__ulei": {...} } }, prețurile aprobate, pentru pagina de admin
+let cityPricesError = "";
+
+// În engleză fără diacritice (Galati, Iasi) și „Bucharest”
+const plainName = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function cityName(id) {
+  if (!Object.prototype.hasOwnProperty.call(CITY_BY_ID, id)) return "";
+  if (LANG === "ro") return CITY_BY_ID[id].name;
+  return id === CAPITAL ? "Bucharest" : plainName(CITY_BY_ID[id].name);
+}
+
+const priceCity = () => cityId || CAPITAL; // până alegi orașul, se văd prețurile din București
+// La București, documentul și cheile de pe telefon sunt cele de până acum
+const priceUrl = (city) => (city === CAPITAL ? PRICES_URL : `${DOCS_URL}/preturi/oras_${city}`);
+const priceCacheKey = (city) => (city === CAPITAL ? PRICES_CACHE_KEY : `${PRICES_CACHE_KEY}_${city}`);
+const localKey = (storeId, ingId, city = priceCity()) => `${city === CAPITAL ? "" : `${city}__`}${storeId}__${ingId}`;
 
 let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, size, bulk, base, baseSize, at } }
 let pricesSyncFailed = false;
@@ -437,21 +534,22 @@ function parsePriceDoc(doc) {
   return prices;
 }
 
-function loadCachedPrices() {
+function loadCachedPrices(city = priceCity()) {
   try {
-    return JSON.parse(localStorage.getItem(PRICES_CACHE_KEY)) || {};
+    return JSON.parse(localStorage.getItem(priceCacheKey(city))) || {};
   } catch {
     return {};
   }
 }
 
-function setSharedPrices(next) {
-  sharedPrices = next;
+function setSharedPrices(next, city = priceCity()) {
   try {
-    localStorage.setItem(PRICES_CACHE_KEY, JSON.stringify(next));
+    localStorage.setItem(priceCacheKey(city), JSON.stringify(next));
   } catch {
     // Fără stocare locală, prețurile rămân valabile până la închiderea paginii
   }
+  if (city !== priceCity()) return; // alt oraș: doar îl ținem minte
+  sharedPrices = next;
   applySharedPrices();
 }
 
@@ -464,13 +562,15 @@ function validFor(o, storeId, ingId) {
   return samePrice && sameSize ? o : null;
 }
 
+const overrideIn = (prices, storeId, ingId) => validFor(prices?.[`${storeId}__${ingId}`], storeId, ingId);
+
 function getOverride(storeId, ingId) {
-  return validFor(sharedPrices[`${storeId}__${ingId}`], storeId, ingId);
+  return overrideIn(sharedPrices, storeId, ingId);
 }
 
 // Propunerea ta se vede doar pe telefonul tău, până e aprobată sau respinsă
 function getProposal(storeId, ingId) {
-  return validFor(myProposals[`${storeId}__${ingId}`], storeId, ingId);
+  return validFor(myProposals[localKey(storeId, ingId)], storeId, ingId);
 }
 
 // Preț pe gram, ml sau bucată
@@ -497,7 +597,7 @@ function getBrandPrice(storeId, ingId) {
 
 // În ordine: varianta ta, propunerea ta, media de marcă (cu bifa), prețul comun, date.json
 function priceSource(storeId, ingId) {
-  const variant = myVariants[`${storeId}__${ingId}`];
+  const variant = myVariants[localKey(storeId, ingId)];
   if (variant) return { kind: "variant", o: variant };
   const proposal = getProposal(storeId, ingId);
   if (proposal) return { kind: "proposal", o: proposal };
@@ -532,8 +632,8 @@ function updateBrandHint() {
   if (!hint) return;
   const count = appData.ingredients.filter((ing) => appData.stores.some((s) => getBrandPrice(s.id, ing.id))).length;
   hint.textContent = count
-    ? `Calculează cu prețul mediu al mărcilor, acolo unde îl avem: ${countWord(count, "produs", "produse")} acum.`
-    : "Încă nu avem prețuri de marcă. Se adună din prețurile trimise de utilizatori; până atunci, calculul e cu cele obișnuite.";
+    ? tr`Calculează cu prețul mediu al mărcilor, acolo unde îl avem: ${countWord(count, tr("produs"), tr("produse"))} acum.`
+    : tr("Încă nu avem prețuri de marcă. Se adună din prețurile trimise de utilizatori; până atunci, calculul e cu cele obișnuite.");
 }
 
 // Mesajul apare când bifezi „Cumpăr de marcă” și dispare singur
@@ -564,11 +664,11 @@ function emptyQuote(ing, storeId, neededQty) {
 function quantityParts(i) {
   // \u00a0 = spațiu care nu rupe rândul: cantitatea și unitatea rămân împreună
   const tie = (text) => text.replace(/ /g, "\u00a0");
-  if (i.bulk) return { buy: `La kg: cumperi ${tie(formatQty(i.neededQty, i.unit))}`, more: `${tie(formatLei(i.unitPrice))}/kg` };
-  const perPack = i.packs > 1 ? `${tie(formatLei(i.unitPrice))}/pachet ·\u00a0` : "";
+  if (i.bulk) return { buy: tr`La kg: cumperi ${tie(formatQty(i.neededQty, i.unit))}`, more: `${tie(formatLei(i.unitPrice))}/kg` };
+  const perPack = i.packs > 1 ? tr`${tie(formatLei(i.unitPrice))}/pachet ·\u00a0` : "";
   return {
     buy: `${i.packs}\u00a0×\u00a0${tie(formatQty(i.packSize, i.unit))}`,
-    more: `${perPack}folosești\u00a0${tie(formatQty(i.neededQty, i.unit))}`
+    more: tr`${perPack}folosești\u00a0${tie(formatQty(i.neededQty, i.unit))}`
   };
 }
 
@@ -576,21 +676,22 @@ function formatDate(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
+    : d.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 // „miercuri, 30.12.2026, 15:05”
 function formatDateTime(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const day = d.toLocaleDateString("ro-RO", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
-  return `${day}, ${d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`;
+  const day = d.toLocaleDateString(LOCALE, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  return `${day}, ${d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 // Data la care au fost luate prețurile din date.json (se schimbă la actualizarea lunară)
 function basePricesText() {
   const date = formatDate(appData.pricesDate);
-  return date ? `Prețuri de bază din ${date}` : "";
+  if (!date) return "";
+  return priceCity() === CAPITAL ? tr`Prețuri de bază din ${date}` : tr`Prețuri de bază din București, ${date}`;
 }
 
 function basePricesHtml() {
@@ -608,32 +709,33 @@ function isOldPrice(at) {
 function updatedPriceHtml(storeId, ingId) {
   const { kind, o } = priceSource(storeId, ingId);
   if (!o) return "";
-  if (kind === "variant") return `<div class="updated-note pending">Prețul tău (variantă mai scumpă)</div>`;
-  if (kind === "brand") return `<div class="updated-note">Preț de marcă (medie) ${formatDate(o.at)}</div>`;
+  if (kind === "variant") return `<div class="updated-note pending">${tr`Prețul tău (variantă mai scumpă)`}</div>`;
+  if (kind === "brand") return `<div class="updated-note">${tr`Preț de marcă (medie) ${formatDate(o.at)}`}</div>`;
   const mine = kind === "proposal";
   const ing = ingById[ingId];
   const otherSize = o.bulk || (o.size != null && o.size !== ing.packSize);
-  const initialSize = otherSize ? ` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
-  const initial = o.base === null ? "" : ` (inițial ${formatLei(o.base)}${initialSize})`;
+  const initialSize = otherSize ? tr` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
+  const initial = o.base === null ? "" : tr` (inițial ${formatLei(o.base)}${initialSize})`;
   const old = !mine && isOldPrice(o.at);
-  const label = mine ? "Propunerea ta · așteaptă aprobare" : `Preț actualizat ${formatDate(o.at)}`;
-  const warning = old ? " · are peste 2 luni, verifică la raft" : "";
+  const label = mine ? tr("Propunerea ta · așteaptă aprobare") : tr`Preț actualizat ${formatDate(o.at)}`;
+  const warning = old ? tr(" · are peste 2 luni, verifică la raft") : "";
   return `<div class="updated-note${mine || old ? " pending" : ""}">${label}${initial}${warning}</div>`;
 }
 
 // Întoarce true dacă trebuie reafișată lista
 async function syncSharedPrices() {
+  const city = priceCity();
   const wasFailed = pricesSyncFailed;
   // Întâi propunerile decise, apoi prețurile: la aprobare prețul se scrie înainte de ștergere
   const decided = await findDecidedProposals();
   const savedAtStart = savedCount;
   try {
-    const { ok, status, data } = await requestJson(`${PRICES_URL}?key=${FIREBASE_API_KEY}`, {
+    const { ok, status, data } = await requestJson(`${priceUrl(city)}?key=${FIREBASE_API_KEY}`, {
       cache: "no-store"
     });
     const noDocumentYet = status === 404 && data.error?.status === "NOT_FOUND";
     if (!noDocumentYet && !(ok && data.name)) throw new Error(`HTTP ${status}`);
-    if (savedAtStart !== savedCount) return false;
+    if (savedAtStart !== savedCount || city !== priceCity()) return false; // între timp s-a salvat sau s-a schimbat orașul
     const next = parsePriceDoc(data);
     const changed = JSON.stringify(next) !== JSON.stringify(sharedPrices);
     const dropped = dropProposals(decided);
@@ -835,17 +937,17 @@ function pantryAskHtml(result) {
         <li class="shop-item">
           <div class="shop-info">
             <strong>${escapeHtml(i.name)}</strong>
-            <div class="muted">planul cere ${formatQty(neededFor(i), i.unit)}${pantryQty.has(i.id) ? ` · ai bifat pentru ${formatQty(pantryQty.get(i.id), i.unit)}` : ""}</div>
+            <div class="muted">${tr`planul cere ${formatQty(neededFor(i), i.unit)}${pantryQty.has(i.id) ? tr` · ai bifat pentru ${formatQty(pantryQty.get(i.id), i.unit)}` : ""}`}</div>
           </div>
-          <button type="button" class="link-btn ask-yes" data-ing="${escapeHtml(i.id)}">Da, am</button>
-          <button type="button" class="link-btn ask-no" data-ing="${escapeHtml(i.id)}">Nu</button>
+          <button type="button" class="link-btn ask-yes" data-ing="${escapeHtml(i.id)}">${tr`Da, am`}</button>
+          <button type="button" class="link-btn ask-no" data-ing="${escapeHtml(i.id)}">${tr`Nu`}</button>
         </li>`)
     .join("");
   return `
     <div class="pantry-ask">
-      <strong>Mai ai în casă?</strong> <span class="muted">· data trecută aveai; până confirmi, sunt pe listă</span>
+      <strong>${tr`Mai ai în casă?`}</strong> <span class="muted">${tr`· data trecută aveai; până confirmi, sunt pe listă`}</span>
       <ul class="shop-list">${rows}</ul>
-      ${asked.length > 1 ? `<button type="button" class="link-btn ask-all">Le am pe toate</button>` : ""}
+      ${asked.length > 1 ? `<button type="button" class="link-btn ask-all">${tr`Le am pe toate`}</button>` : ""}
     </div>`;
 }
 
@@ -855,26 +957,26 @@ function shopItemHtml(storeId, i) {
   const boxId = `cos-${escapeHtml(i.id)}`;
   const moreNote =
     !inCart && had !== undefined
-      ? `<div class="updated-note">În coș ai ${formatQty(had, i.unit)}; acum îți trebuie mai mult.</div>`
+      ? `<div class="updated-note">${tr`În coș ai ${formatQty(had, i.unit)}; acum îți trebuie mai mult.`}</div>`
       : "";
   const { buy, more } = quantityParts(i);
   return `
     <li class="shop-item${inCart ? " in-cart" : ""}">
-      <input type="checkbox" class="cart-box" id="${boxId}" data-ing="${escapeHtml(i.id)}" aria-label="Pus în coș: ${escapeHtml(i.name)}"${inCart ? " checked" : ""} />
+      <input type="checkbox" class="cart-box" id="${boxId}" data-ing="${escapeHtml(i.id)}" aria-label="${tr`Pus în coș: ${escapeHtml(i.name)}`}"${inCart ? " checked" : ""} />
       <div class="shop-info">
         <label class="shop-label" for="${boxId}">
           <strong>${escapeHtml(i.name)}</strong>
         </label>
-        ${i.fromStock ? `<div class="stock-note">Plus ${formatQty(i.fromStock, i.unit)} din cămară</div>` : ""}
+        ${i.fromStock ? `<div class="stock-note">${tr`Plus ${formatQty(i.fromStock, i.unit)} din cămară`}</div>` : ""}
         ${moreNote}
         ${updatedPriceHtml(storeId, i.id)}
         <details class="item-more" data-keep="item-${escapeHtml(storeId)}-${escapeHtml(i.id)}">
           <summary><span class="muted">${buy}</span><span class="item-more-link" aria-hidden="true"></span></summary>
           <div class="muted">${more}</div>
-          ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">Am deja în casă</button>`}
+          ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">${tr`Am deja în casă`}</button>`}
         </details>
       </div>
-      <button type="button" class="price-btn" data-store="${escapeHtml(storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="Modifică prețul sau gramajul: ${escapeHtml(i.name)}">
+      <button type="button" class="price-btn" data-store="${escapeHtml(storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="${tr`Modifică prețul sau gramajul: ${escapeHtml(i.name)}`}">
         <span class="price">${formatLei(i.subtotal)}</span>
         <span class="price-edit-icon" aria-hidden="true">✎</span>
       </button>
@@ -893,15 +995,15 @@ function pantryHtml(result) {
         <li class="shop-item">
           <div class="shop-info">
             <strong>${escapeHtml(ing.name)}</strong>
-            <div class="muted">${item ? `planul cere ${formatQty(item.neededQty + (item.fromStock || 0), ing.unit)}` : "nu e în lista de acum"}</div>
+            <div class="muted">${item ? tr`planul cere ${formatQty(item.neededQty + (item.fromStock || 0), ing.unit)}` : tr("nu e în lista de acum")}</div>
           </div>
-          <button type="button" class="link-btn home-btn" data-ing="${escapeHtml(id)}">Nu mai am</button>
+          <button type="button" class="link-btn home-btn" data-ing="${escapeHtml(id)}">${tr`Nu mai am`}</button>
         </li>`;
     })
     .join("");
   return `
     <div class="pantry-box">
-      <strong>Ai deja în casă</strong> <span class="muted">· nu intră în total</span>
+      <strong>${tr`Ai deja în casă`}</strong> <span class="muted">${tr`· nu intră în total`}</span>
       <ul class="shop-list">${rows}</ul>
     </div>`;
 }
@@ -1008,10 +1110,10 @@ function wireShoppingMarks() {
     } else if (e.target.closest("#undoShoppedBtn")) {
       undoShopped(lastResult);
       redrawAt("#shoppedBtn, .shopped-note");
-    } else if (e.target.closest("#clearStockBtn") && window.confirm("Golești cămara?")) {
+    } else if (e.target.closest("#clearStockBtn") && window.confirm(tr("Golești cămara?"))) {
       clearStock(lastResult);
       redrawAt("#shoppedBtn, .shopped-note");
-    } else if (e.target.closest("#clearCartBtn") && window.confirm("Ștergi toate bifele?")) {
+    } else if (e.target.closest("#clearCartBtn") && window.confirm(tr("Ștergi toate bifele?"))) {
       clearCart();
       own.forEach((p) => (p.done = ""));
       saveOwn();
@@ -1305,14 +1407,14 @@ function recentAskHtml(result) {
   if (!names.length) return "";
   const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0);
   const daysAgo = Math.round((startOfDay(Date.now()) - startOfDay(recent.at)) / DAY_MS);
-  const when = ["azi", "ieri"][daysAgo] || "alaltăieri";
-  const more = names.length > 8 ? ` și încă ${names.length - 8}` : "";
+  const when = [tr("azi"), tr("ieri")][daysAgo] || tr("alaltăieri");
+  const more = names.length > 8 ? tr` și încă ${names.length - 8}` : "";
   return `
     <div class="recent-ask">
-      <strong>Ai gătit din cumpărăturile de ${when}?</strong>
-      <p>Dacă nu, scot de pe listă ce ai deja: ${escapeHtml(names.slice(0, 8).join(", "))}${more}.</p>
-      <button type="button" class="link-btn recent-keep">Nu, le am încă</button>
-      <button type="button" class="link-btn recent-cooked">Da, am gătit</button>
+      <strong>${tr`Ai gătit din cumpărăturile de ${when}?`}</strong>
+      <p>${tr`Dacă nu, scot de pe listă ce ai deja: ${escapeHtml(names.slice(0, 8).join(", "))}${more}.`}</p>
+      <button type="button" class="link-btn recent-keep">${tr`Nu, le am încă`}</button>
+      <button type="button" class="link-btn recent-cooked">${tr`Da, am gătit`}</button>
     </div>`;
 }
 
@@ -1345,12 +1447,12 @@ function fromStockHtml(result) {
             <strong>${escapeHtml(ingById[id].name)}</strong>
             <span class="muted">${formatQty(qty, ingById[id].unit)}</span>
           </div>
-          <button type="button" class="link-btn stock-gone" data-ing="${escapeHtml(id)}">Nu mai am</button>
+          <button type="button" class="link-btn stock-gone" data-ing="${escapeHtml(id)}">${tr`Nu mai am`}</button>
         </li>`)
     .join("");
   return `
     <div class="from-stock-box">
-      <strong>Din cămară</strong> <span class="muted">· nu plătești aceste cantități</span>
+      <strong>${tr`Din cămară`}</strong> <span class="muted">${tr`· nu plătești aceste cantități`}</span>
       <ul class="shop-list">${rows}</ul>
     </div>`;
 }
@@ -1359,19 +1461,19 @@ function shoppedHtml(result) {
   if (result.shopped) {
     const extra = boughtSince(result).length + own.filter((p) => p.done).length;
     const more = extra
-      ? `<button type="button" id="shoppedMoreBtn" class="btn-secondary shopped-btn">✓ Am mai cumpărat: adaugă în cămară (${countWord(extra, "produs", "produse")})</button>`
+      ? `<button type="button" id="shoppedMoreBtn" class="btn-secondary shopped-btn">${tr`✓ Am mai cumpărat: adaugă în cămară (${countWord(extra, tr("produs"), tr("produse"))})`}</button>`
       : "";
-    return `<div class="shopped-note">✓ Am notat în cămară ce îți rămâne după acest plan.
-      <button type="button" id="undoShoppedBtn" class="link-btn">Anulează</button></div>${more}`;
+    return `<div class="shopped-note">${tr`✓ Am notat în cămară ce îți rămâne după acest plan.`}
+      <button type="button" id="undoShoppedBtn" class="link-btn">${tr`Anulează`}</button></div>${more}`;
   }
-  return `<button type="button" id="shoppedBtn" class="btn-secondary shopped-btn">✓ Am făcut cumpărăturile</button>
-    <p class="muted shopped-hint">Notez ce îți rămâne, ca data viitoare să nu cumperi din nou.</p>`;
+  return `<button type="button" id="shoppedBtn" class="btn-secondary shopped-btn">${tr`✓ Am făcut cumpărăturile`}</button>
+    <p class="muted shopped-hint">${tr`Notez ce îți rămâne, ca data viitoare să nu cumperi din nou.`}</p>`;
 }
 
 /* ----- Suma de pe bon ----- */
 
 const RECEIPTS_SIZE = 20; // câte bonuri ținem minte
-const RECEIPT_KIND = { mancare: "doar mâncare", casa: "cu produse pentru casă" };
+const RECEIPT_KIND = { mancare: tr("doar mâncare"), casa: tr("cu produse pentru casă") };
 
 const readReceipts = () => {
   const list = readStored(RECEIPTS_KEY);
@@ -1390,43 +1492,43 @@ function receiptSummaryHtml(result) {
   const mine = readReceipts().filter((r) => r.planAt === (result.at ?? null));
   if (!mine.length) return "";
   const paid = mine.reduce((sum, r) => sum + r.sum, 0);
-  const label = mine.length > 1 ? `Pe cele ${mine.length} bonuri` : "Pe bon";
+  const label = mine.length > 1 ? tr`Pe cele ${mine.length} bonuri` : tr("Pe bon");
   if (mine.some((r) => r.kind !== "mancare")) {
-    return `<p class="receipt-summary">${label}: <strong>${formatLei(paid)}</strong>, cu tot cu produse pentru casă, așa că nu compar cu estimarea.</p>`;
+    return `<p class="receipt-summary">${tr`${label}: <strong>${formatLei(paid)}</strong>, cu tot cu produse pentru casă, așa că nu compar cu estimarea.`}</p>`;
   }
   const estimate = mine[mine.length - 1].estimate;
   const diff = Math.round((paid - estimate) * 100) / 100;
   const left = Math.round((result.budget - paid) * 100) / 100;
   const against = diff
-    ? `cu ${formatLei(Math.abs(diff))} mai ${diff > 0 ? "mult" : "puțin"} decât estimarea (${formatLei(estimate)})`
-    : "exact cât estimarea";
+    ? tr`cu ${formatLei(Math.abs(diff))} mai ${diff > 0 ? tr("mult") : tr("puțin")} decât estimarea (${formatLei(estimate)})`
+    : tr("exact cât estimarea");
   return `<p class="receipt-summary">${label}: <strong>${formatLei(paid)}</strong>, ${against}.<br>
-    Din bugetul de ${formatLei(result.budget)} ${left >= 0 ? `îți rămân <strong>${formatLei(left)}</strong>` : `ai depășit cu <strong>${formatLei(-left)}</strong>`}.</p>`;
+    ${tr`Din bugetul de ${formatLei(result.budget)} ${left >= 0 ? `${tr`îți rămân <strong>${formatLei(left)}</strong>`}` : `${tr`ai depășit cu <strong>${formatLei(-left)}</strong>`}`}.`}</p>`;
 }
 
 function receiptHistoryHtml() {
   const list = readReceipts();
   if (!list.length) return "";
-  const day = (at) => new Date(at).toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit" });
+  const day = (at) => new Date(at).toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit" });
   const rows = list
     .map(
       (r, i) => `<li class="stock-row"><span class="stock-name">${day(r.at)} · ${formatLei(r.sum)}
         <span class="muted">${RECEIPT_KIND[r.kind] || ""}</span></span>
-        <button type="button" class="link-btn receipt-remove" data-i="${i}">Șterge</button></li>`
+        <button type="button" class="link-btn receipt-remove" data-i="${i}">${tr`Șterge`}</button></li>`
     )
     .reverse()
     .join("");
-  return `<details class="receipt-history" data-keep="receipts"><summary>Ultimele bonuri (${list.length})</summary><ul>${rows}</ul></details>`;
+  return `<details class="receipt-history" data-keep="receipts"><summary>${tr`Ultimele bonuri (${list.length})`}</summary><ul>${rows}</ul></details>`;
 }
 
 function receiptHtml(result) {
   return `<div class="receipt-box">
-    <label for="receiptInput">Suma de pe bon (lei)</label>
+    <label for="receiptInput">${tr`Suma de pe bon (lei)`}</label>
     <div class="receipt-field">
-      <input id="receiptInput" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 236,40" value="${escapeHtml(receiptDraft)}" />
-      <button type="button" id="receiptSendBtn" aria-label="Trimite suma de pe bon">➤</button>
+      <input id="receiptInput" type="text" inputmode="decimal" autocomplete="off" placeholder="${tr`ex. 236,40`}" value="${escapeHtml(receiptDraft)}" />
+      <button type="button" id="receiptSendBtn" aria-label="${tr`Trimite suma de pe bon`}">➤</button>
     </div>
-    <p class="receipt-error" hidden>Scrie suma în lei, de exemplu 236,40.</p>
+    <p class="receipt-error" hidden>${tr`Scrie suma în lei, de exemplu 236,40.`}</p>
     ${receiptSummaryHtml(result)}
     ${receiptHistoryHtml()}
   </div>`;
@@ -1440,7 +1542,7 @@ function openReceiptDialog() {
   // index.html mai vechi (din cache) nu are fereastra
   if (sum === null || !dialog) return input.focus();
   pendingReceipt = sum;
-  dialog.querySelector("#receiptDialogSum").textContent = `Bon de ${formatLei(sum)}.`;
+  dialog.querySelector("#receiptDialogSum").textContent = tr`Bon de ${formatLei(sum)}.`;
   dialog.showModal();
 }
 
@@ -1506,33 +1608,33 @@ function stockBoxHtml() {
       return `
         <li class="stock-row">
           <span class="stock-name">${name}</span>
-          <input type="text" class="stock-qty" data-ing="${escapeHtml(id)}" value="${String(Math.round(stock[id].qty * 100) / 100).replace(".", ",")}" inputmode="decimal" autocomplete="off" aria-label="Cât mai ai: ${name}" />
-          <span class="stock-unit">${escapeHtml(ing.unit)}</span>
-          <button type="button" class="link-btn stock-remove" data-ing="${escapeHtml(id)}">Șterge</button>
+          <input type="text" class="stock-qty" data-ing="${escapeHtml(id)}" value="${dec(Math.round(stock[id].qty * 100) / 100)}" inputmode="decimal" autocomplete="off" aria-label="${tr`Cât mai ai: ${name}`}" />
+          <span class="stock-unit">${escapeHtml(unitLabel(ing.unit))}</span>
+          <button type="button" class="link-btn stock-remove" data-ing="${escapeHtml(id)}">${tr`Șterge`}</button>
         </li>`;
     })
     .join("");
   const list = ids.length
-    ? `<p class="muted">Corectează cantitatea sau șterge ce nu mai ai. Ouăle și legumele de păstrat le uit după 2 săptămâni, restul după 3 luni.</p>
+    ? `<p class="muted">${tr`Corectează cantitatea sau șterge ce nu mai ai. Ouăle și legumele de păstrat le uit după 2 săptămâni, restul după 3 luni.`}</p>
       <ul>${rows}</ul>
-      <button type="button" id="clearStockBtn" class="link-btn">Golește cămara</button>`
+      <button type="button" id="clearStockBtn" class="link-btn">${tr`Golește cămara`}</button>`
     : "";
   return `
     <details class="stock-box">
-      <summary><strong>Cămara ta</strong> <span class="muted">· ${ids.length ? countWord(ids.length, "produs", "produse") : "goală"}</span></summary>
+      <summary><strong>${tr`Cămara ta`}</strong> <span class="muted">· ${ids.length ? countWord(ids.length, tr("produs"), tr("produse")) : tr("goală")}</span></summary>
       ${list}
       <div class="stock-add">
-        <strong>Adaugă ce ai deja</strong>
-        <select id="stockAddId" aria-label="Produsul pe care îl ai">
-          <option value="">Alege produsul…</option>${stockOptionsHtml()}
+        <strong>${tr`Adaugă ce ai deja`}</strong>
+        <select id="stockAddId" aria-label="${tr`Produsul pe care îl ai`}">
+          <option value="">${tr`Alege produsul…`}</option>${stockOptionsHtml()}
         </select>
         <div class="stock-add-row">
-          <input type="text" id="stockAddQty" inputmode="decimal" autocomplete="off" placeholder="Cât ai" aria-label="Cât ai" />
+          <input type="text" id="stockAddQty" inputmode="decimal" autocomplete="off" placeholder="${tr`Cât ai`}" aria-label="${tr`Cât ai`}" />
           <span id="stockAddUnit" class="stock-unit"></span>
-          <button type="button" id="stockAddBtn" class="btn-secondary">Adaugă</button>
+          <button type="button" id="stockAddBtn" class="btn-secondary">${tr`Adaugă`}</button>
         </div>
-        <div id="stockAddError" class="stock-add-error" hidden>Alege produsul și scrie o cantitate mai mare ca 0.</div>
-        <p class="muted">Carnea, lactatele și legumele proaspete adăugate aici le țin minte o săptămână.</p>
+        <div id="stockAddError" class="stock-add-error" hidden>${tr`Alege produsul și scrie o cantitate mai mare ca 0.`}</div>
+        <p class="muted">${tr`Carnea, lactatele și legumele proaspete adăugate aici le țin minte o săptămână.`}</p>
       </div>
     </details>`;
 }
@@ -1616,9 +1718,9 @@ function tasteBoxHtml() {
       )
       .join("")}</ul>`;
   return `<details class="taste-box" data-keep="taste">
-    <summary>Rețete favorite (${fav.length}) și ascunse (${hidden.length})</summary>
-    ${fav.length ? `<p class="muted">♥ Favorite: au prioritate în planurile următoare.</p>${rows(fav, "fav", "Scoate")}` : ""}
-    ${hidden.length ? `<p class="muted">Rețete ascunse cu „Nu-mi place”: nu mai sunt alese.</p>${rows(hidden, "hidden", "Arată din nou")}` : ""}
+    <summary>${tr`Rețete favorite (${fav.length}) și ascunse (${hidden.length})`}</summary>
+    ${fav.length ? `<p class="muted">${tr`♥ Favorite: au prioritate în planurile următoare.`}</p>${rows(fav, "fav", tr("Scoate"))}` : ""}
+    ${hidden.length ? `<p class="muted">${tr`Rețete ascunse cu „Nu-mi place”: nu mai sunt alese.`}</p>${rows(hidden, "hidden", tr("Arată din nou"))}` : ""}
   </details>`;
 }
 
@@ -1701,10 +1803,10 @@ function planOrKeep(previous, prefs, remember) {
 function showKeptList(failed) {
   activeTab = "shop";
   refreshDisplayedPrices(); // între timp poate au venit prețuri noi
-  const title = failed.tooSmall ? "<strong>Buget prea mic</strong>" : "";
+  const title = failed.tooSmall ? `<strong>${tr("Buget prea mic")}</strong>` : "";
   document.getElementById("results").insertAdjacentHTML(
     "afterbegin",
-    `<div class="card notice too-small">${title}<p>${escapeHtml(failed.error || failed.emptyReason)}</p><p><b>Lista de mai jos e cea de dinainte.</b></p></div>`
+    `<div class="card notice too-small">${title}<p>${escapeHtml(failed.error || failed.emptyReason)}</p><p><b>${tr`Lista de mai jos e cea de dinainte.`}</b></p></div>`
   );
   planFormOpen = true; // ai ce schimba: formularul rămâne la vedere
   updatePlanLine();
@@ -1717,7 +1819,7 @@ function otherMenu() {
   if (!previous?.daySchedule?.length || button.disabled) return;
   // la planurile lungi căutarea durează câteva secunde: întâi arătăm că lucrăm
   button.disabled = true;
-  button.textContent = "Caut…";
+  button.textContent = tr("Caut…");
   setTimeout(() => showOtherMenu(previous), 30);
 }
 
@@ -1742,8 +1844,8 @@ function showOtherMenu(previous) {
   const ids = next.daySchedule ? planRecipeIds(next) : [];
   const fresh = ids.filter((id) => !before.has(id)).length;
   menuNote = fresh
-    ? `Meniu nou: ${countWord(fresh, "rețetă", "rețete")} din ${ids.length} ${fresh === 1 ? "e alta" : "sunt altele"} decât înainte.`
-    : "Nu există alt meniu la fel de bun cu aceste setări. Mărește bugetul sau bifează mai multe bucătării.";
+    ? tr`Meniu nou: ${countWord(fresh, tr("rețetă"), tr("rețete"))} din ${ids.length} ${fresh === 1 ? tr("e alta") : tr("sunt altele")} decât înainte.`
+    : tr("Nu există alt meniu la fel de bun cu aceste setări. Mărește bugetul sau bifează mai multe bucătării.");
   renderResults(next);
   scrollUnderTabs(document.getElementById("panelMenu"), true);
 }
@@ -1844,7 +1946,7 @@ async function getIdToken(role) {
 }
 
 // entry = null șterge prețul comun (se revine la cel din date.json)
-async function writeSharedPrice(key, entry, role) {
+async function writeSharedPrice(key, entry, role, city = priceCity()) {
   const token = await getIdToken(role);
   const fields = {};
   if (entry) {
@@ -1864,7 +1966,7 @@ async function writeSharedPrice(key, entry, role) {
       }
     };
   }
-  const { ok, status, data } = await requestJson(`${PRICES_URL}?updateMask.fieldPaths=${key}`, {
+  const { ok, status, data } = await requestJson(`${priceUrl(city)}?updateMask.fieldPaths=${key}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ fields })
@@ -1874,7 +1976,9 @@ async function writeSharedPrice(key, entry, role) {
     throw new Error(`HTTP ${status}`);
   }
   savedCount++;
-  setSharedPrices(parsePriceDoc(data));
+  const prices = parsePriceDoc(data);
+  setSharedPrices(prices, city);
+  return prices;
 }
 
 /* ----- Propuneri de preț (fără parolă) ----- */
@@ -1907,13 +2011,14 @@ function forgetProposal(key) {
 }
 
 async function sendProposal(storeId, ingId, entry) {
-  const key = `${storeId}__${ingId}`;
+  const city = priceCity();
+  const key = localKey(storeId, ingId, city);
   const id = `${deviceToken()}__${key}`;
-  await putProposal(id, storeId, ingId, entry);
+  await putProposal(id, storeId, ingId, entry, city);
   setMyProposals({ ...myProposals, [key]: { id, ...entry } });
 }
 
-async function putProposal(id, storeId, ingId, entry) {
+async function putProposal(id, storeId, ingId, entry, city) {
   const { ok, status, data } = await requestJson(proposalUrl(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -1926,7 +2031,9 @@ async function putProposal(id, storeId, ingId, entry) {
         bulk: { booleanValue: entry.bulk },
         base: entry.base === null ? { nullValue: null } : { doubleValue: entry.base },
         baseSize: { doubleValue: entry.baseSize },
-        at: { timestampValue: entry.at }
+        at: { timestampValue: entry.at },
+        // din București nu se trimite: e orașul implicit și merge și cu regulile vechi
+        ...(city !== CAPITAL && { city: { stringValue: city } })
       }
     })
   });
@@ -1957,9 +2064,10 @@ function removeVariant(key) {
 async function sendVariantReports() {
   for (const [key, v] of Object.entries(myVariants)) {
     if (v.sent) continue;
-    const [storeId, ingId] = key.split("__");
+    const parts = key.split("__");
+    const [city, storeId, ingId] = parts.length === 3 ? parts : [CAPITAL, ...parts];
     try {
-      await putProposal(`${deviceToken()}__var__${key}`, storeId, ingId, v);
+      await putProposal(`${deviceToken()}__var__${key}`, storeId, ingId, v, city);
     } catch {
       return;
     }
@@ -1969,7 +2077,7 @@ async function sendVariantReports() {
 
 function saveVariant(entry) {
   const { storeId, ingId } = editTarget;
-  const key = `${storeId}__${ingId}`;
+  const key = localKey(storeId, ingId);
   setMyVariants({ ...myVariants, [key]: entry });
   forgetProposal(key); // e altă variantă, nu o scumpire
   document.getElementById("priceDialog").close();
@@ -1985,10 +2093,10 @@ function checkVariant(entry, proceed) {
   if (usual === null || unitOf(entry, ing) <= usual * VARIANT_OVER + 1e-9) return proceed(entry);
   variantAsked = { entry, proceed };
   const more = Math.round((unitOf(entry, ing) / usual - 1) * 100);
-  const nu = writeRole() ? "îl salvăm pentru toți" : "îl propunem ca preț nou pentru toți";
+  const nu = writeRole() ? tr("îl salvăm pentru toți") : tr("îl propunem ca preț nou pentru toți");
   document.getElementById("variantAskText").textContent =
-    `Costă cu ${more}% mai mult decât prețul obișnuit (${perUnitText(usual * 1000, 1000, ing.unit)}). ` +
-    `„Da”: rămâne doar prețul tău. „Nu”: ${nu}.`;
+    tr`Costă cu ${more}% mai mult decât prețul obișnuit (${perUnitText(usual * 1000, 1000, ing.unit)}). ` +
+    tr`„Da”: rămâne doar prețul tău. „Nu”: ${nu}.`;
   showVariantAsk(true);
 }
 
@@ -2034,7 +2142,7 @@ function showLoginStep(role, message = "") {
   document.getElementById("loginForm").hidden = false;
   document.getElementById("editorPassword").value = "";
   const title = document.getElementById("loginTitle");
-  if (title) title.textContent = role === "admin" ? "Conectare admin" : "Editare prețuri";
+  if (title) title.textContent = role === "admin" ? tr("Conectare admin") : tr("Editare prețuri");
   setDialogError("loginError", message);
 }
 
@@ -2046,19 +2154,19 @@ function updatePriceActions() {
     if (el) el.hidden = !visible;
   };
   document.querySelector('#priceForm button[type="submit"]').textContent = connected
-    ? "Salvează pentru toți"
-    : "Trimite propunere";
+    ? tr("Salvează pentru toți")
+    : tr("Trimite propunere");
   show("directBtn", !connected);
   show("proposeHint", !connected);
   show("pendingNote", !connected && Boolean(getProposal(editTarget.storeId, editTarget.ingId)));
   show("dialogExtra", connected);
 }
 
-const SIZE_LABELS = { g: "Gramaj pachet (g)", ml: "Cantitate pachet (ml)", buc: "Bucăți în pachet" };
+const SIZE_LABELS = { g: tr("Gramaj pachet (g)"), ml: tr("Cantitate pachet (ml)"), buc: tr("Bucăți în pachet") };
 const SIZE_ERRORS = {
-  g: "Scrie gramajul în grame (1 kg = 1000).",
-  ml: "Scrie cantitatea în mililitri (1 l = 1000).",
-  buc: "Scrie numărul de bucăți (între 1 și 100)."
+  g: tr("Scrie gramajul în grame (1 kg = 1000)."),
+  ml: tr("Scrie cantitatea în mililitri (1 l = 1000)."),
+  buc: tr("Scrie numărul de bucăți (între 1 și 100).")
 };
 
 function editedOffer() {
@@ -2076,7 +2184,7 @@ function isBulkSelected() {
 
 // Preț raportat la unitate (lei/kg, lei/l sau lei/buc), pentru verificarea greșelilor de tastare
 function perUnitText(price, size, unit) {
-  if (unit === "buc") return `${formatLei(price / size)}/buc`;
+  if (unit === "buc") return `${formatLei(price / size)}/${tr("buc")}`;
   return `${formatLei((price / size) * 1000)}/${unit === "ml" ? "l" : "kg"}`;
 }
 
@@ -2085,11 +2193,11 @@ function updateSellMode() {
   const offer = editedOffer();
   const bulk = isBulkSelected();
   document.getElementById("sizeRow").hidden = bulk;
-  document.getElementById("priceLabel").textContent = bulk ? "Preț pe kg (lei)" : "Preț pentru un pachet (lei)";
+  document.getElementById("priceLabel").textContent = bulk ? tr("Preț pe kg (lei)") : tr("Preț pentru un pachet (lei)");
   const input = document.getElementById("priceInput");
   const sameMode = bulk === offer.bulk;
-  input.value = sameMode ? offer.price.toFixed(2).replace(".", ",") : "";
-  input.placeholder = sameMode ? "" : "prețul de la raft";
+  input.value = sameMode ? dec(offer.price.toFixed(2)) : "";
+  input.placeholder = sameMode ? "" : tr("prețul de la raft");
   setDialogError("priceError", "");
 }
 
@@ -2100,18 +2208,20 @@ function showPriceStep() {
   const offer = editedOffer();
   const now = offer.bulk
     ? `${formatLei(offer.price)}/kg`
-    : `${formatLei(offer.price)} pentru ${formatQty(offer.size, ing.unit)}`;
+    : tr`${formatLei(offer.price)} pentru ${formatQty(offer.size, ing.unit)}`;
 
   document.getElementById("loginForm").hidden = true;
   document.getElementById("priceForm").hidden = false;
   document.getElementById("priceTitle").textContent = ing.name;
   const { kind } = priceSource(storeId, ingId);
-  const nowLabel = { variant: "prețul tău:", proposal: "propunerea ta:", brand: "de marcă:" }[kind] || "acum";
+  const nowLabel = { variant: tr("prețul tău:"), proposal: tr("propunerea ta:"), brand: tr("de marcă:") }[kind] || tr("acum");
   document.getElementById("priceSubtitle").textContent = `${storeById[storeId]?.name || storeId} · ${nowLabel} ${now}`;
+  const cityLine = document.getElementById("priceCity");
+  if (cityLine) cityLine.textContent = tr`Prețul e pentru orașul ${cityName(priceCity())}. Alt oraș? Îl alegi sus, lângă buget.`;
 
   document.getElementById("sellModeRow").hidden = ing.unit !== "g";
   document.querySelector(`input[name="sellMode"][value="${offer.bulk ? "bulk" : "pack"}"]`).checked = true;
-  document.getElementById("sizeLabel").textContent = SIZE_LABELS[ing.unit] || "Cantitate pachet";
+  document.getElementById("sizeLabel").textContent = SIZE_LABELS[ing.unit] || tr("Cantitate pachet");
   document.getElementById("sizeInput").value = offer.bulk ? ing.packSize : offer.size;
   updateSellMode();
 
@@ -2119,7 +2229,7 @@ function showPriceStep() {
   revert.hidden = !override || override.base === null;
   revert.textContent = revert.hidden
     ? ""
-    : `Revino la inițial (${formatLei(override.base)} pentru ${formatQty(ing.packSize, ing.unit)})`;
+    : tr`Revino la inițial (${formatLei(override.base)} pentru ${formatQty(ing.packSize, ing.unit)})`;
   updatePriceActions();
   showVariantAsk(false);
   updateVariantRemove();
@@ -2131,8 +2241,8 @@ function updateVariantRemove() {
   const button = document.getElementById("variantRemoveBtn");
   const ing = ingById[ingId];
   const usual = usualUnit(storeId, ing);
-  button.hidden = !myVariants[`${storeId}__${ingId}`];
-  button.textContent = "Renunță la prețul tău" + (usual === null ? "" : ` (revine la ${perUnitText(usual * 1000, 1000, ing.unit)})`);
+  button.hidden = !myVariants[localKey(storeId, ingId)];
+  button.textContent = tr("Renunță la prețul tău") + (usual === null ? "" : tr` (revine la ${perUnitText(usual * 1000, 1000, ing.unit)})`);
 }
 
 function formValues() {
@@ -2149,6 +2259,7 @@ function focusDialogField() {
 function openPriceDialog(storeId, ingId) {
   const dialog = document.getElementById("priceDialog");
   if (!dialog || !ingById[ingId]) return;
+  if (cityMissing()) return askCity();
   editTarget = { storeId, ingId };
   pendingEntry = null;
   // index.html mai vechi (din cache), fără butonul de propunere: întâi parola, ca înainte
@@ -2161,13 +2272,13 @@ function openPriceDialog(storeId, ingId) {
 function loginErrorText(err) {
   const code = String(err.message);
   if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code)) {
-    return `Parolă greșită. (Utilizatorul din Firebase trebuie să fie ${ACCOUNTS[loginRole].email}.)`;
+    return tr`Parolă greșită. (Utilizatorul din Firebase trebuie să fie ${ACCOUNTS[loginRole].email}.)`;
   }
-  if (/TOO_MANY_ATTEMPTS/.test(code)) return "Prea multe încercări. Așteaptă câteva minute.";
+  if (/TOO_MANY_ATTEMPTS/.test(code)) return tr("Prea multe încercări. Așteaptă câteva minute.");
   if (/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED|CONFIGURATION_NOT_FOUND/.test(code)) {
-    return "Email/Password nu e activat în Firebase (pasul B2).";
+    return tr("Email/Password nu e activat în Firebase (pasul B2).");
   }
-  return "Nu m-am putut conecta. Verifică internetul și încearcă din nou.";
+  return tr("Nu m-am putut conecta. Verifică internetul și încearcă din nou.");
 }
 
 // „1.000” sau „1 000” înseamnă o mie; „1,5” și „1.5” înseamnă unu și jumătate. NaN dacă e gol sau nu e număr
@@ -2197,12 +2308,12 @@ function readPriceForm(confirmQuestion) {
   const size = bulk ? 1000 : parseSize(document.getElementById("sizeInput").value, ing.unit);
   if (size === null) return setDialogError("priceError", SIZE_ERRORS[ing.unit]) || null;
   const price = parsePrice(document.getElementById("priceInput").value);
-  if (price === null) return setDialogError("priceError", "Scrie un preț valid, de ex. 12,49.") || null;
+  if (price === null) return setDialogError("priceError", tr("Scrie un preț valid, de ex. 12,49.")) || null;
 
   const now = editedOffer();
   const ratio = now.price > 0 ? price / size / (now.price / now.size) : 1;
   if (ratio > 3 || ratio < 1 / 3) {
-    const question = `Asta înseamnă ${perUnitText(price, size, ing.unit)}, față de ${perUnitText(now.price, now.size, ing.unit)} acum. ${confirmQuestion}`;
+    const question = tr`Asta înseamnă ${perUnitText(price, size, ing.unit)}, față de ${perUnitText(now.price, now.size, ing.unit)} acum. ${confirmQuestion}`;
     if (!window.confirm(question)) return null;
   }
   return {
@@ -2224,15 +2335,15 @@ async function submitProposal(entry) {
   setPriceFormBusy(true);
   try {
     await sendProposal(storeId, ingId, entry);
-    removeVariant(`${storeId}__${ingId}`);
+    removeVariant(localKey(storeId, ingId));
     document.getElementById("priceDialog").close();
     refreshDisplayedPrices();
   } catch (err) {
     setDialogError(
       "priceError",
       err.message === "HTTP 403"
-        ? "Baza de date nu a primit propunerea (regulile din Firebase)."
-        : "Nu am putut trimite propunerea. Verifică internetul și încearcă din nou."
+        ? tr("Baza de date nu a primit propunerea (regulile din Firebase).")
+        : tr("Nu am putut trimite propunerea. Verifică internetul și încearcă din nou.")
     );
   } finally {
     setPriceFormBusy(false);
@@ -2242,7 +2353,8 @@ async function submitProposal(entry) {
 // Salvare directă, cu contul conectat
 async function submitPrice(entry) {
   const { storeId, ingId } = editTarget;
-  const key = `${storeId}__${ingId}`;
+  const key = `${storeId}__${ingId}`; // cheia din documentul orașului
+  const mine = localKey(storeId, ingId); // cheia de pe telefon
   const role = writeRole();
   if (!role) {
     pendingEntry = entry;
@@ -2253,8 +2365,8 @@ async function submitPrice(entry) {
   setDialogError("priceError", "");
   try {
     await writeSharedPrice(key, entry, role);
-    forgetProposal(key); // prețul salvat direct înlocuiește propunerea ta
-    if (entry) removeVariant(key); // și varianta ta
+    forgetProposal(mine); // prețul salvat direct înlocuiește propunerea ta
+    if (entry) removeVariant(mine); // și varianta ta
     document.getElementById("priceDialog").close();
     refreshDisplayedPrices();
   } catch (err) {
@@ -2262,13 +2374,13 @@ async function submitPrice(entry) {
       refreshAdmin(); // dacă a expirat contul de admin, ascunde lista
       if (writeRole()) return await submitPrice(entry);
       pendingEntry = entry;
-      showLoginStep("editor", "Introdu din nou parola.");
+      showLoginStep("editor", tr("Introdu din nou parola."));
     } else if (err.message === "HTTP 403") {
-      setDialogError("priceError", "Baza de date a refuzat salvarea. Verifică regulile din Firestore.");
+      setDialogError("priceError", tr("Baza de date a refuzat salvarea. Verifică regulile din Firestore."));
     } else if (err.message === "HTTP 404") {
-      setDialogError("priceError", "Nu găsesc baza de date în Firebase (pasul C).");
+      setDialogError("priceError", tr("Nu găsesc baza de date în Firebase (pasul C)."));
     } else {
-      setDialogError("priceError", "Nu am putut salva. Verifică internetul și încearcă din nou.");
+      setDialogError("priceError", tr("Nu am putut salva. Verifică internetul și încearcă din nou."));
     }
   } finally {
     setPriceFormBusy(false);
@@ -2289,7 +2401,7 @@ function wirePriceEditing() {
   document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const password = document.getElementById("editorPassword").value;
-    if (!password) return setDialogError("loginError", "Scrie parola.");
+    if (!password) return setDialogError("loginError", tr("Scrie parola."));
     const button = e.target.querySelector('button[type="submit"]');
     button.disabled = true;
     setDialogError("loginError", "");
@@ -2328,7 +2440,7 @@ function wirePriceEditing() {
   document.getElementById("priceForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const connected = Boolean(writeRole());
-    const entry = readPriceForm(connected ? "Salvezi?" : "Trimiți?");
+    const entry = readPriceForm(connected ? tr("Salvezi?") : tr("Trimiți?"));
     if (!entry) return;
     checkVariant(entry, connected ? submitPrice : submitProposal);
   });
@@ -2341,7 +2453,7 @@ function wirePriceEditing() {
       focusDialogField();
     };
     if (formValues() === formStart) return login(null);
-    const entry = readPriceForm("Salvezi?");
+    const entry = readPriceForm(tr("Salvezi?"));
     if (entry) checkVariant(entry, login);
   });
 
@@ -2363,7 +2475,7 @@ function wirePriceEditing() {
     if (variantAsked) saveVariant(variantAsked.entry);
   });
   document.getElementById("variantRemoveBtn").addEventListener("click", () => {
-    removeVariant(`${editTarget.storeId}__${editTarget.ingId}`);
+    removeVariant(localKey(editTarget.storeId, editTarget.ingId));
     dialog.close();
     refreshDisplayedPrices();
   });
@@ -2407,6 +2519,7 @@ function parseProposal(doc) {
     updateTime: doc.updateTime || "",
     ing: f.ing?.stringValue || "",
     store: f.store?.stringValue || "",
+    city: f.city?.stringValue || CAPITAL,
     price: readNumber(f.price),
     size: readNumber(f.size),
     bulk: f.bulk?.booleanValue === true,
@@ -2417,16 +2530,16 @@ function parseProposal(doc) {
 }
 
 function offerText(price, size, bulk, unit) {
-  return bulk ? `${formatLei(price)}/kg` : `${formatLei(price)} pentru ${formatQty(size, unit)}`;
+  return bulk ? `${formatLei(price)}/kg` : tr`${formatLei(price)} pentru ${formatQty(size, unit)}`;
 }
 
 function proposalHtml(p, index) {
   const ing = appData.ingredients.find((i) => i.id === p.ing);
   const store = appData.stores.find((s) => s.id === p.store);
-  const known = Boolean(ing && store && p.price > 0 && p.size > 0);
+  const known = Boolean(ing && store && cityName(p.city) && p.price > 0 && p.size > 0);
   let details = `<span class="muted">Produs necunoscut în această versiune.</span>`;
   if (known) {
-    const current = getOverride(p.store, p.ing);
+    const current = overrideIn(adminPrices[p.city], p.store, p.ing);
     const base = ing.prices?.[p.store] ?? null;
     let now = "fără preț";
     if (current) now = offerText(current.price, current.size || ing.packSize, current.bulk, ing.unit);
@@ -2437,7 +2550,7 @@ function proposalHtml(p, index) {
   const sent = formatDateTime(p.sentAt);
   return `
     <li class="proposal">
-      <div><strong>${escapeHtml(ing?.name || p.ing)}</strong> · ${escapeHtml(store?.name || p.store)}</div>
+      <div><strong>${escapeHtml(ing?.name || p.ing)}</strong> · ${escapeHtml(store?.name || p.store)} · ${escapeHtml(cityName(p.city) || p.city)}</div>
       ${details}
       ${sent ? `<span class="muted">Trimisă ${escapeHtml(sent)}</span>` : ""}
       <div class="dialog-actions">
@@ -2454,9 +2567,9 @@ function variantGroups() {
   for (const p of variantReports) {
     const ing = ingById[p.ing];
     const store = storeById[p.store];
-    if (!ing || !store) continue;
-    const key = `${p.store}__${p.ing}`;
-    const group = groups.get(key) || { key, ing, store, all: [], fresh: new Map() };
+    if (!ing || !store || !cityName(p.city)) continue;
+    const key = `${p.city}__${p.store}__${p.ing}`;
+    const group = groups.get(key) || { key, city: p.city, ing, store, all: [], fresh: new Map() };
     group.all.push(p);
     if (p.price > 0 && p.size > 0 && Date.parse(p.sentAt) >= limit) group.fresh.set(p.id.split("__var__")[0], p);
     groups.set(key, group);
@@ -2485,7 +2598,7 @@ function variantAverage({ ing, store, fresh }) {
 }
 
 function variantHtml(g) {
-  const usual = getOverride(g.store.id, g.ing.id);
+  const usual = overrideIn(adminPrices[g.city], g.store.id, g.ing.id);
   const base = g.ing.prices?.[g.store.id] ?? null;
   const now = usual ? offerText(usual.price, usual.size || g.ing.packSize, usual.bulk, g.ing.unit)
     : base !== null ? offerText(base, g.ing.packSize, false, g.ing.unit) : "fără preț";
@@ -2494,7 +2607,7 @@ function variantHtml(g) {
   const key = escapeHtml(g.key);
   return `
     <li class="proposal">
-      <div><strong>${escapeHtml(g.ing.name)}</strong> · ${escapeHtml(g.store.name)}</div>
+      <div><strong>${escapeHtml(g.ing.name)}</strong> · ${escapeHtml(g.store.name)} · ${escapeHtml(cityName(g.city))}</div>
       <span class="muted">Acum: ${escapeHtml(now)}</span>
       <span class="muted">${countWord(g.fresh.size, "telefon", "telefoane")}: ${escapeHtml(sent)}</span>
       <span class="proposed">Medie: <strong>${escapeHtml(offerText(avg.price, avg.size, avg.bulk, g.ing.unit))}</strong></span>
@@ -2506,15 +2619,16 @@ function variantHtml(g) {
 }
 
 function approvedVariantsHtml() {
-  return Object.entries(sharedPrices)
-    .filter(([key]) => key.startsWith("v__"))
-    .map(([key, o]) => {
+  return Object.entries(adminPrices)
+    .flatMap(([city, prices]) => Object.entries(prices).map(([key, o]) => [city, key, o]))
+    .filter(([, key]) => key.startsWith("v__"))
+    .map(([city, key, o]) => {
       const [, storeId, ingId] = key.split("__");
       const ing = ingById[ingId];
-      const name = `${ing?.name || ingId} · ${storeById[storeId]?.name || storeId}`;
+      const name = `${ing?.name || ingId} · ${storeById[storeId]?.name || storeId} · ${cityName(city)}`;
       const price = offerText(o.price, o.size || ing?.packSize, o.bulk, ing?.unit);
       return `<li><span>${escapeHtml(name)}: ${escapeHtml(price)}</span>
-        <button type="button" class="link-btn" data-variant="remove" data-key="${escapeHtml(key)}">Șterge</button></li>`;
+        <button type="button" class="link-btn" data-variant="remove" data-key="${escapeHtml(`${city}|${key}`)}">Șterge</button></li>`;
     })
     .join("");
 }
@@ -2543,7 +2657,7 @@ async function decideVariant(key, approve) {
   const group = variantGroups().find((g) => g.key === key);
   if (!group) return;
   if (approve) {
-    await writeSharedPrice(`v__${key}`, variantAverage(group), "admin");
+    adminPrices[group.city] = await writeSharedPrice(`v__${group.store.id}__${group.ing.id}`, variantAverage(group), "admin", group.city);
     refreshDisplayedPrices();
   }
   const token = await getIdToken("admin");
@@ -2562,8 +2676,9 @@ async function decideVariant(key, approve) {
   renderAdmin();
 }
 
-async function removeApprovedVariant(key) {
-  await writeSharedPrice(key, null, "admin");
+async function removeApprovedVariant(cityKey) {
+  const [city, key] = cityKey.split("|");
+  adminPrices[city] = await writeSharedPrice(key, null, "admin", city);
   refreshDisplayedPrices();
   renderAdmin();
 }
@@ -2583,7 +2698,7 @@ function renderAdmin(error = "") {
   const tooMany = proposalsMore
     ? `Sunt foarte multe: aici încap cel mult ${ADMIN_MAX_PROPOSALS.toLocaleString("ro-RO")}. Restul apar după ce rezolvi din acestea și deschizi iar pagina.`
     : "";
-  message.textContent = error || tooMany || (proposals.length ? "" : "Nicio propunere de aprobat.");
+  message.textContent = error || cityPricesError || tooMany || (proposals.length ? "" : "Nicio propunere de aprobat.");
   message.hidden = !message.textContent;
   list.innerHTML = proposals.map(proposalHtml).join("");
 }
@@ -2616,6 +2731,7 @@ async function refreshAdmin() {
     variantReports = [];
     recipeQueue = [];
     proposalsMore = false;
+    adminPrices = {};
     resetStats();
     return;
   }
@@ -2639,6 +2755,15 @@ async function refreshAdmin() {
     const all = docs.slice(0, ADMIN_MAX_PROPOSALS).map(parseProposal).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
     proposals = all.filter((p) => !p.variant);
     variantReports = all.filter((p) => p.variant);
+    cityPricesError = "";
+    try {
+      await loadCityPrices(token, load);
+    } catch (err) {
+      adminPrices = { [CAPITAL]: loadCachedPrices(CAPITAL) };
+      cityPricesError = err.message === "HTTP 403"
+        ? "Baza de date refuză prețurile pe orașe: publică regulile noi din Firebase."
+        : "Nu am putut încărca prețurile aprobate.";
+    }
     recipeQueueError = "";
     try {
       await loadRecipeQueue(token, load);
@@ -2660,11 +2785,28 @@ async function refreshAdmin() {
   }
 }
 
+// Prețurile aprobate din toate orașele: „Acum” și mediile de marcă sunt pe oraș
+async function loadCityPrices(token, load) {
+  const { ok, status, data } = await requestJson(`${DOCS_URL}/preturi?pageSize=100`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store"
+  });
+  if (load !== proposalsLoad) return;
+  if (!ok) throw new Error(`HTTP ${status}`);
+  adminPrices = Object.fromEntries(
+    (data.documents || []).flatMap((doc) => {
+      const id = String(doc.name).split("/").pop();
+      const city = id === "comune" ? CAPITAL : id.replace(/^oras_/, "");
+      return cityName(city) ? [[city, parsePriceDoc(doc)]] : [];
+    })
+  );
+}
+
 // Aprobarea salvează prețul comun, apoi șterge propunerea
 async function decideProposal(p, approve) {
   if (approve) {
     const ing = ingById[p.ing];
-    await writeSharedPrice(
+    adminPrices[p.city] = await writeSharedPrice(
       `${p.store}__${p.ing}`,
       {
         price: p.price,
@@ -2674,7 +2816,8 @@ async function decideProposal(p, approve) {
         baseSize: ing.packSize,
         at: p.at || new Date().toISOString()
       },
-      "admin"
+      "admin",
+      p.city
     );
     refreshDisplayedPrices();
   }
@@ -2951,7 +3094,7 @@ function escapeHtml(str) {
 }
 
 function formatLei(val) {
-  return `${(Math.round(val * 100) / 100).toFixed(2).replace(".", ",")} lei`;
+  return `${dec((Math.round(val * 100) / 100).toFixed(2))} lei`;
 }
 
 // Cu virgulă; gramele și mililitrii întregi, bucățile în sferturi (sub una) sau jumătăți,
@@ -2960,7 +3103,9 @@ function formatQty(qty, unit) {
   const up = (step) => Math.ceil(qty / step - 1e-6) * step;
   const rounded =
     unit === "buc" ? up(qty < 1 ? 0.25 : 0.5) : qty < 1 ? Math.round(qty * 10) / 10 : Math.round(qty);
-  return `${String(rounded).replace(".", ",")} ${unit}`;
+  // în engleză „pcs” e plural: la o singură bucată scriem „pc”
+  const label = LANG === "en" && unit === "buc" && rounded <= 1 ? "pc" : unitLabel(unit);
+  return `${dec(rounded)} ${label}`;
 }
 
 function showError(msg) {
@@ -3051,11 +3196,13 @@ function savePrefs(prefs) {
 const DIETS = ["lactoza", "lapte", "gluten", "ou", "vegetarian", "vegan", "post", "post_peste"];
 
 // Mai multe lucruri scrise deodată: „lapte și ouă”, „gluten/lactoză”, „fără lactoză fără gluten”
-const EXCLUSION_SPLIT = /[,;\n\/+&]+|\.\s+|\s+(?:[sșş]i|sau|ori|dar|nici|plus)\s+|\s+(?=f[aă]r[aă]\s)/i;
+const EXCLUSION_SPLIT = /[,;\n\/+&]+|\.\s+|\s+(?:[sșş]i|sau|ori|dar|nici|plus|and|or|nor|but)\s+|\s+(?=(?:f[aă]r[aă]|no|without)\s)/i;
 // Cuvintele de dinaintea alimentului: „am alergie la nuci”, „nu-mi place ceapa” (fără diacritice, „-” desfăcut)
-const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|n|i|mi|imi|mie|place|plac|agreez|iubesc|prefer|suport|tolerez|vreau|as|vrea|sa|pot|mananc|manca|consum|consuma|voie|evit|nimic|orice|urme|de|din|cu|la|pe|baza|gust|gustul|derivate|derivatele|alte|alti|altele|samburi|produse|produsele|mancare|alimente|retete|regim|dieta|probleme|boala|deloc|chiar|prea|alergi\w*|intoleran\w*)(?:\s+|$))+/;
+const EXCLUSION_FILLER = /^(?:(?:eu|sunt|am|o|si|fara|nu|n|i|mi|imi|mie|place|plac|agreez|iubesc|prefer|suport|tolerez|vreau|as|vrea|sa|pot|mananc|manca|consum|consuma|voie|evit|nimic|orice|urme|de|din|cu|la|pe|baza|gust|gustul|derivate|derivatele|alte|alti|altele|samburi|produse|produsele|mancare|alimente|retete|regim|dieta|probleme|boala|deloc|chiar|prea|alergi\w*|intoleran\w*|im|m|allerg\w*|to|no|not|without|don|t|dont|do|can|cant|cannot|eat|eating|like|love|want|avoid|avoiding|any|the|an|have|has|got|also|intoleran\w*|please|my|diet|foods?|products?|dishes|dish|meals?|anything|everything|nothing|with|of|free|sensitiv\w*|consume|stay|away|from|never|hate|dislike|is|are|it|s|some|all|kinds?|types?|sort|lots?|contain\w*|including|very|really|allowed)(?:\s+|$))+/;
 // Cuvinte care nu schimbă alimentul: „ceapă crudă”, „ciuperci deloc”, „alergie severă la nuci”
-const EXCLUSION_NOISE = new Set("de din cu la si nici nu mai deloc prea chiar foarte tare tot toate toata totul orice fel forma sub in mancare mancaruri retete crud cruda crude fiert fiarta fierte prajit prajita prajite gatit gatita gatite copt coapta coapte cruzi fierti prajiti gatiti copti proaspeti feliati rasi proaspat proaspata proaspete feliat feliata ras rasa extravirgin verde verzi rosu alb alba albe albi galben galbena galbene negru neagra negre severa sever grava grav puternica puternic usoara mare va rog pls multumesc inclusiv neaparat niciodata".split(" "));
+const EXCLUSION_NOISE = new Set(("de din cu la si nici nu mai deloc prea chiar foarte tare tot toate toata totul orice fel forma sub in mancare mancaruri retete crud cruda crude fiert fiarta fierte prajit prajita prajite gatit gatita gatite copt coapta coapte cruzi fierti prajiti gatiti copti proaspeti feliati rasi proaspat proaspata proaspete feliat feliata ras rasa extravirgin verde verzi rosu alb alba albe albi galben galbena galbene negru neagra negre severa sever grava grav puternica puternic usoara mare va rog pls multumesc inclusiv neaparat niciodata" +
+  // la fel, în engleză
+  " raw cooked boiled fried roasted baked grilled steamed fresh sliced chopped grated ground whole dried smoked green red white yellow black brown severe serious strong mild bad very much too at all any every really also please thanks thank you free allergy allergies intolerant intolerance food foods dish dishes product products meal meals diet diets stuff thing things either anything everything nothing allowed sweet light big small extra virgin").split(" "));
 const CONNECTORS = new Set(["de", "din", "cu"]);
 // „ulei de arahide”, „pastă de susan”: contează ce urmează după „de”
 const CARRIERS = new Set("ulei pasta unt lapte sos suc faina crema seminte miez felii bucati zeama conserva bautura piure file frunze fire albus albusul galbenus galbenusul praf pudra granule fulgi".split(" "));
@@ -3245,6 +3392,70 @@ const FOODS = [
 ];
 const FOOD_INDEX = new Map(FOODS.flatMap((food) => food.w.split("|").map((word) => [word, food])));
 
+// Cum scrie cineva în engleză → cuvântul din lista de mai sus (deci exact aceleași produse excluse)
+const EN_FOODS = new Map(Object.entries({
+  ceapa: "onion|red onion|yellow onion|white onion|brown onion", "ceapa verde": "spring onion|green onion|scallion", praz: "leek",
+  usturoi: "garlic|garlic clove|clove of garlic", rosii: "tomato|cherry tomato|chopped tomatoes|canned tomatoes|tinned tomatoes|tomato sauce|tomato juice",
+  bulion: "tomato puree", "pasta de tomate": "tomato paste", pasata: "passata|tomato passata|crushed tomatoes",
+  ardei: "pepper|bell pepper|sweet pepper|capsicum|red pepper|green pepper|yellow pepper", boia: "paprika powder|sweet paprika|smoked paprika",
+  castraveti: "cucumber", varza: "cabbage", "varza murata": "sauerkraut|pickled cabbage", muraturi: "pickle|pickled vegetables",
+  salata: "lettuce|salad|iceberg lettuce", spanac: "spinach", broccoli: "brocoli", conopida: "cauliflower",
+  dovlecel: "courgette|zucchini", dovleac: "pumpkin|squash|butternut squash", vinete: "eggplant|aubergine", ciuperci: "mushroom",
+  cartofi: "potato|potatoes", "cartofi dulci": "sweet potato|sweet potatoes|yam", morcovi: "carrot", pastarnac: "parsnip",
+  telina: "celery|celeriac", patrunjel: "parsley", marar: "dill", leustean: "lovage", verdeturi: "herbs|greens",
+  mazare: "pea|green pea", porumb: "corn|maize|cornstarch|corn starch", "porumb dulce": "sweetcorn|sweet corn",
+  malai: "cornmeal|polenta|corn flour|cornflour", fasole: "bean", "fasole verde": "green bean|string bean|french bean",
+  "fasole rosie": "kidney bean|red bean|red kidney bean", "fasole alba": "white bean|cannellini bean", "fasole neagra": "black bean",
+  naut: "chickpea|chick pea|garbanzo|garbanzo bean", linte: "lentil", "linte rosie": "red lentil", "linte verde": "green lentil|brown lentil",
+  legume: "vegetable|veg|veggies", leguminoase: "legume|pulses|pulse", "amestec de legume": "mixed vegetables|frozen vegetables|vegetable mix",
+  fructe: "fruit", "fructe de padure": "berry|berries|mixed berries|forest fruit",
+  capsuni: "strawberry|cherry|raspberry|blackberry|blueberry|cranberry|currant", avocado: "avocados", lamaie: "lemon|lime|citrus|lemon juice",
+  mere: "apple", pere: "pear", banane: "banana", prune: "plum|prune", curmale: "date|dates", caise: "apricot|dried apricot",
+  stafide: "raisin|sultana|grape", "fructe uscate": "dried fruit", masline: "olive",
+  carne: "meat", "carne rosie": "red meat", porc: "pork", vita: "beef|veal", pui: "chicken|poultry",
+  "piept de pui": "chicken breast", "pulpe de pui": "chicken thigh|chicken leg|drumstick|chicken drumstick",
+  "carne tocata": "mince|minced meat|ground meat", "carne tocata de porc": "minced pork|ground pork|pork mince",
+  "carne tocata de vita": "minced beef|ground beef|beef mince", "muschi de porc": "pork loin|pork tenderloin|tenderloin",
+  mezeluri: "cold cuts|cold meats|deli meats|deli meat|processed meat", sunca: "ham", slanina: "bacon rashers|pancetta|lard",
+  salam: "sausage|salami|chorizo sausage",
+  peste: "fish|oily fish", "fructe de mare": "seafood|shellfish|crustacean|sea food", creveti: "shrimp|prawn", somon: "salmon",
+  "somon afumat": "smoked salmon|smoked fish", ton: "tuna", "peste alb": "white fish|cod fillet|hake", pastrav: "trout", macrou: "mackerel",
+  branza: "cheese", telemea: "white cheese|brined cheese|feta cheese", cascaval: "hard cheese|cheddar|yellow cheese|kashkaval",
+  parmezan: "parmesan|parmesan cheese", "branza de vaci": "cottage cheese|fresh cheese|curd cheese|quark", "crema de branza": "cream cheese",
+  smantana: "cream|sour cream|cooking cream|single cream|double cream|heavy cream", iaurt: "yogurt|yoghurt",
+  "iaurt grecesc": "greek yogurt|greek yoghurt", unt: "butter", margarina: "margarine",
+  soia: "soy|soya", "sos de soia": "soy sauce|soya sauce", "lapte de soia": "soy milk|soya milk|soy drink",
+  "lapte de ovaz": "oat milk|oat drink", "lapte de orez": "rice milk|rice drink", "lapte vegetal": "plant milk|plant drink|plant-based milk",
+  "lapte de cocos": "coconut milk", cocos: "coconut", "lapte de migdale": "almond milk",
+  nuci: "nut|tree nut|tree nuts", "miez de nuca": "walnut|walnut kernel", arahide: "peanut|ground nut|groundnut",
+  "unt de arahide": "peanut butter", migdale: "almond", seminte: "seed", susan: "sesame|sesame seed|sesame seeds",
+  "seminte de chia": "chia seed|chia seeds", "seminte de dovleac": "pumpkin seed|pumpkin seeds",
+  "seminte de floarea soarelui": "sunflower seed|sunflower seeds",
+  cereale: "cereal|grain|cereals", orez: "rice", ovaz: "oat|oats|oatmeal|porridge oats|rolled oats", paste: "spaghetti|macaroni|noodle pasta",
+  taitei: "noodle|noodles|rice noodles", paine: "bread|loaf", chifle: "bun|roll|bread roll", pesmet: "breadcrumb|breadcrumbs",
+  lipie: "flatbread|flat bread|tortillas|pita|pitta|wraps", faina: "flour|wheat flour|plain flour", "faina de naut": "chickpea flour|gram flour",
+  gris: "semolina", mamaliga: "polenta porridge", mei: "millet", hrisca: "buckwheat", "praf de copt": "baking powder",
+  condimente: "spice|spices|seasoning", curry: "curry powder", coriandru: "coriander|cilantro", ghimbir: "ginger", turmeric: "curcumin",
+  chimion: "cumin|caraway", scortisoara: "cinnamon", busuioc: "basil", menta: "mint|peppermint", mustar: "mustard|dijon mustard",
+  picant: "spicy|spicy food|hot|hot food|hot spices|chili|chilli|chili flakes|chilli flakes", otet: "vinegar", sos: "sauce",
+  ulei: "oil", "ulei de masline": "olive oil|extra virgin olive oil", "floarea soarelui": "sunflower oil", "ulei de susan": "sesame oil",
+  zahar: "sugar", miere: "honey", indulcitor: "sweetener", conserva: "canned|tinned|canned food|tinned food", congelat: "frozen|frozen food",
+  apa: "water", sare: "salt", piper: "black pepper|peppercorn", cimbru: "thyme", rozmarin: "rosemary", dafin: "bay leaf|bay leaves|laurel",
+  // regimuri
+  lactoza: "lactose", lapte: "milk|dairy|casein|whey|cow milk|cows milk", gluten: "wheat|coeliac|celiac|coeliac disease|celiac disease",
+  ou: "egg|egg white|egg yolk|eggs", vegan: "plant based|plant-based", post: "lent|fasting|orthodox fasting|lenten",
+  "post cu peste": "fish fasting"
+}).flatMap(([ro, words]) => words.split("|").map((word) => [word, ro])));
+// „peanut oil”, „sesame paste”: în engleză alimentul vine înaintea preparatului
+const EN_CARRIERS = new Set("oil butter milk sauce paste flour cream juice drink powder seed syrup extract stock broth flake".split(" "));
+
+// Forma din tabel a unui cuvânt englezesc („tomatoes” → „tomato”, „berries” → „berry”)
+function englishFood(phrase) {
+  const forms = [phrase, phrase.replace(/ies$/, "y"), phrase.replace(/es$/, ""), phrase.replace(/s$/, "")];
+  const hit = forms.find((form) => EN_FOODS.has(form));
+  return hit === undefined ? null : EN_FOODS.get(hit);
+}
+
 // Formele fără articol ale primului cuvânt: „merele” → „mere”, „carnea de porc” → „carne de porc”
 const ARTICLE_ENDINGS = [["ului", ""], ["lor", ""], ["ul", ""], ["le", ""], ["ua", ""], ["ii", "i"], ["ia", "ie"], ["ea", "e"], ["a", ""]];
 
@@ -3261,9 +3472,10 @@ function idsByName(phrase) {
   if (phrase.length < 3 || EXCLUSION_NOISE.has(phrase.split(" ").pop())) return [];
   return (appData?.ingredients || [])
     .filter((ing) => {
-      const name = normalizeText(ing.name).replace(/\([^)]*\)/g, " ").replace(/[^a-z]+/g, " ").trim();
+      const plain = (text) => normalizeText(text).replace(/\([^)]*\)/g, " ").replace(/[^a-z]+/g, " ").trim();
+      const name = plain(ing.nameRo || ing.name);
       return name === phrase || name.startsWith(`${phrase} `) || ing.id.replace(/_/g, " ") === phrase ||
-        (ing.tags || []).some((t) => normalizeText(t) === phrase);
+        (ing.tags || []).some((t) => normalizeText(t) === phrase) || (ing.nameRo !== undefined && plain(ing.name) === phrase);
     })
     .map((ing) => ing.id);
 }
@@ -3282,6 +3494,8 @@ function lookupFood(phrase) {
     if (DIET_WORDS.has(form)) return { diet: DIET_WORDS.get(form) };
     if (FOOD_INDEX.has(form)) return { food: FOOD_INDEX.get(form) };
   }
+  const ro = englishFood(phrase);
+  if (ro) return lookupFood(ro);
   for (const form of forms) {
     const ids = idsByName(form);
     if (ids.length) return { food: { i: ids } };
@@ -3291,7 +3505,7 @@ function lookupFood(phrase) {
 
 // Un fragment („nu-mi place ceapa crudă”) → ce alimente conține; fără „diet” și „food” = necunoscut
 function parseExclusion(part) {
-  const tokens = part.replace(/[.!?:"'()„”«»%*\d]+/g, " ").split(/[\s-]+/).filter(Boolean);
+  const tokens = part.replace(/[.!?:"'’‘“()„”«»%*\d]+/g, " ").split(/[\s-]+/).filter(Boolean);
   const filler = tokens.map(normalizeText).join(" ").match(EXCLUSION_FILLER);
   const words = tokens.slice(filler ? filler[0].trim().split(" ").length : 0);
   const w = words.map(normalizeText);
@@ -3314,6 +3528,10 @@ function parseExclusion(part) {
   if (CONNECTORS.has(w[1]) && headForms(w[0]).some((form) => CARRIERS.has(form))) {
     const hit = lookupFood(w.slice(2).join(" "));
     if (hit) return [{ ...hit, word: text(2) }];
+  }
+  if (w.length > 1 && EN_CARRIERS.has(w[w.length - 1].replace(/s$/, ""))) {
+    const hit = lookupFood(w.slice(0, -1).join(" "));
+    if (hit) return [{ ...hit, word: text(0, w.length - 1) }];
   }
   // 3. mai multe alimente fără virgulă („ceapă usturoi ardei”)
   const found = [];
@@ -3354,13 +3572,13 @@ function parseExclusion(part) {
 
 // Descrierile de mod pomenesc carne, ouă și brânză: cu un regim activ arătăm variante neutre
 const DIET_MODE_DESC = {
-  economic: "Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, fasole, linte, varză, mălai) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite.",
-  mediu: "Combină surse accesibile de proteine cu cereale și legume, menținând varietate bună la un cost controlat.",
-  complet: "Bugetul permite ingrediente variate și surse mai complete de nutrienți, cu repetare minimă între zile."
+  economic: tr("Buget strâns: prioritate pe sațietate și cost minim per porție. Se aleg ingrediente de bază (cartofi, orez, fasole, linte, varză, mălai) și rețetele se repetă între zile ca să nu arunci bani pe pachete nefolosite."),
+  mediu: tr("Combină surse accesibile de proteine cu cereale și legume, menținând varietate bună la un cost controlat."),
+  complet: tr("Bugetul permite ingrediente variate și surse mai complete de nutrienți, cu repetare minimă între zile.")
 };
 
 // Alimentele din textul de economie: cele excluse nu mai apar
-const STAPLES = [["cartofi", "cartofi"], ["orez", "orez"], ["fasole", "fasole_rosie"], ["linte", "linte"], ["varză", "varza"], ["mălai", "malai"]];
+const STAPLES = [[tr("cartofi"), "cartofi"], [tr("orez"), "orez"], [tr("fasole"), "fasole_rosie"], [tr("linte"), "linte"], [tr("varză"), "varza"], [tr("mălai"), "malai"]];
 
 function neutralModeDesc(mode, excluded) {
   if (mode !== "economic") return DIET_MODE_DESC[mode];
@@ -3383,7 +3601,8 @@ const DIET_WORDS = new Map(
 );
 
 // Afecțiuni: aplicația nu le tratează; cerem alimentele de evitat, nu „verifică scrierea”
-const HEALTH_WORDS = new Set("diabet diabetic diabetica sarcina insarcinata gravida tensiune hipertensiune hipertensiv colesterol gastrita ulcer guta reflux anemie".split(" "));
+const HEALTH_WORDS = new Set(("diabet diabetic diabetica sarcina insarcinata gravida tensiune hipertensiune hipertensiv colesterol gastrita ulcer guta reflux anemie" +
+  " diabetes pregnant pregnancy hypertension pressure cholesterol gastritis gout anemia anaemia").split(" "));
 // „diabet zaharat”, „colesterol mărit”: ajunge un singur cuvânt
 const isHealthWord = (phrase) => normalizeText(phrase).split(/\s+/).some((w) => headForms(w).some((f) => HEALTH_WORDS.has(f)));
 
@@ -3507,16 +3726,16 @@ function adaptRecipe(recipe, rules) {
   return swaps.length ? { ...recipe, ingredients, swaps } : recipe;
 }
 
-const quoteWords = (list) => `„${list.join("”, „")}”`;
+const quoteWords = (list) => tr`„${list.join(tr("”, „"))}”`;
 
 function healthNote(health) {
-  return health.length ? `Nu ținem cont de afecțiuni (${quoteWords(health)}). Scrie alimentele pe care le eviți.` : "";
+  return health.length ? tr`Nu ținem cont de afecțiuni (${quoteWords(health)}). Scrie alimentele pe care le eviți.` : "";
 }
 
 // Deasupra planului: ce ai scris și nu am înțeles rămâne posibil în rețete
 function exclusionWarnings(rules) {
   return [
-    rules.unknown.length ? `Din excluderi nu am recunoscut ${quoteWords(rules.unknown)}. Verifică scrierea sau ingredientele rețetelor.` : "",
+    rules.unknown.length ? tr`Din excluderi nu am recunoscut ${quoteWords(rules.unknown)}. Verifică scrierea sau ingredientele rețetelor.` : "",
     healthNote(rules.health)
   ].filter(Boolean);
 }
@@ -3526,9 +3745,9 @@ function describeExclusions(prefs) {
   const { unknown, health, optional } = exclusionRules(prefs);
   const quote = quoteWords;
   return [
-    unknown.length ? `Nu am găsit niciun produs cu ${quote(unknown)} (verifică scrierea).` : "",
+    unknown.length ? tr`Nu am găsit niciun produs cu ${quote(unknown)} (verifică scrierea).` : "",
     healthNote(health),
-    optional.length ? `Nu sunt în lista de cumpărături: ${quote(optional)} — pui doar dacă vrei.` : ""
+    optional.length ? tr`Nu sunt în lista de cumpărături: ${quote(optional)} — pui doar dacă vrei.` : ""
   ].filter(Boolean).join(" ");
 }
 
@@ -3544,17 +3763,17 @@ function labelReminder(prefs) {
   const { diets, excluded } = exclusionRules(prefs);
   const traces = [];
   if (["lactoza", "lapte", "gluten", "ou", "vegan", "post", "post_peste"].some((d) => diets.has(d))) {
-    traces.push("lapte", "gluten", "ou");
+    traces.push(tr("lapte"), tr("gluten"), tr("ou"));
   }
   // Produsele cu nuci sunt scoase din plan, dar urmele de pe ambalaj le știe doar eticheta
-  if ([...excluded].some((id) => ingById[id]?.tags?.includes("nuci"))) traces.push("nuci", "arahide");
+  if ([...excluded].some((id) => ingById[id]?.tags?.includes("nuci"))) traces.push(tr("nuci"), tr("arahide"));
   const parts = [];
   if (traces.length) {
     const last = traces.pop();
-    parts.push(`Verifică eticheta fiecărui produs: unele mărci au urme de ${traces.join(", ")} sau ${last}.`);
+    parts.push(tr`Verifică eticheta fiecărui produs: unele mărci au urme de ${traces.join(", ")} sau ${last}.`);
   }
   if (diets.has("vegetarian") || diets.has("vegan")) {
-    parts.push("Verifică eticheta și la brânzeturi: unele (și parmezanul) sunt făcute cu cheag animal.");
+    parts.push(tr("Verifică eticheta și la brânzeturi: unele (și parmezanul) sunt făcute cu cheag animal."));
   }
   return parts.join(" ");
 }
@@ -3566,7 +3785,7 @@ function breadNote(result) {
   const noEgg = ["ou", "vegan", "post", "post_peste"].some((d) => diets.has(d));
   if (!diets.has("gluten") || !noEgg) return "";
   const hasBread = result.daySchedule.some((d) => d.slots.some((s) => s.recipe.ingredients.some((i) => i.id === "paine_fg")));
-  return hasBread ? "Alege pâine fără gluten și fără ou (marca Mega are ou); unele au și soia." : "";
+  return hasBread ? tr("Alege pâine fără gluten și fără ou (marca Mega are ou); unele au și soia.") : "";
 }
 
 // Compoziția diferă de la marcă la marcă: produsul rămâne în plan, spunem ce să verifici pe etichetă
@@ -3575,22 +3794,22 @@ function maybeNote(result) {
   const used = new Set(result.daySchedule.flatMap((d) => d.slots.flatMap((s) => s.recipe.ingredients.map((i) => i.id))));
   const lines = [...maybe]
     .filter(([id]) => used.has(id) && !excluded.has(id))
-    .map(([id, words]) => `${ingById[id].name} – fără ${words.join(", ")}`);
-  return lines.length ? `Verifică eticheta (compoziția diferă între mărci): ${lines.join("; ")}.` : "";
+    .map(([id, words]) => tr`${ingById[id].name} – fără ${words.join(", ")}`);
+  return lines.length ? tr`Verifică eticheta (compoziția diferă între mărci): ${lines.join("; ")}.` : "";
 }
 
 function swapsNoteHtml(recipe, rules) {
   const lines = (recipe.swaps || []).map(([from, to]) => {
-    const extra = from === "bors" ? " (zeamă de lămâie și apă în loc de borș)" : "";
+    const extra = from === "bors" ? tr(" (zeamă de lămâie și apă în loc de borș)") : "";
     return `${ingById[from]?.name} → ${ingById[to]?.name}${extra}`;
   });
   const lactoseOnly = rules.diets.has("lactoza") && !["lapte", "vegan", "post", "post_peste"].some((d) => rules.diets.has(d));
   const parmesan =
     lactoseOnly && recipe.ingredients.some((i) => i.id === "parmezan")
-      ? "Parmigiano Reggiano autentic e natural fără lactoză."
+      ? tr("Parmigiano Reggiano autentic e natural fără lactoză.")
       : "";
   if (!lines.length && !parmesan) return "";
-  const swapped = lines.length ? `<strong>Înlocuiri:</strong> ${escapeHtml(lines.join("; "))}. ` : "";
+  const swapped = lines.length ? `${tr`<strong>Înlocuiri:</strong> ${escapeHtml(lines.join("; "))}.`} ` : "";
   return `<p class="swaps-note">${swapped}${parmesan}</p>`;
 }
 
@@ -3705,7 +3924,7 @@ function dailyValue(slots, mealsPerDay, field) {
 
 // Proteine, glucide (fără fibre), grăsimi și fibre. Glucidele și grăsimile lipsesc dacă datele nu le au
 function nutrientText(protein, carbs, fat, fiber) {
-  return [[protein, "prot"], [carbs, "glucide"], [fat, "grăsimi"], [fiber, "fibre"]]
+  return [[protein, tr("prot")], [carbs, tr("glucide")], [fat, tr("grăsimi")], [fiber, tr("fibre")]]
     .filter(([value]) => value !== null)
     .map(([value, label]) => `~${Math.round(value)}g&nbsp;${label}`)
     .join(" · ");
@@ -4441,11 +4660,11 @@ function wrongMeals(plan, mealsPerDay) {
 // limita de repetări, spune câte au rămas. Întoarce "" dacă repetarea nu vine din filtre
 function filterLimitText(result, repeatMax) {
   if (!result.prefs?.cuisines) return "";
-  const main = result.mealsPerDay === 1 ? "de masă principală" : "de prânz și cină";
+  const main = result.mealsPerDay === 1 ? tr("de masă principală") : tr("de prânz și cină");
   const types =
     result.mealsPerDay === 3
       ? [
-          { type: "mic_dejun", label: "de mic dejun", meals: result.days },
+          { type: "mic_dejun", label: tr("de mic dejun"), meals: result.days },
           { type: "principal", label: main, meals: result.days * 2 }
         ]
       : [{ type: "principal", label: main, meals: result.days * result.mealsPerDay }];
@@ -4475,25 +4694,29 @@ function filterLimitText(result, repeatMax) {
   if (!scarce.length && !noMains) return "";
 
   const [first, second] = scarce;
-  const short = (n) => (n === 1 ? "una" : n < 20 ? String(n) : countWord(n, "rețetă", "rețete"));
-  const only = (n) => (n === 1 ? "o singură rețetă" : `doar ${countWord(n, "rețetă", "rețete")}`);
+  const short = (n) => (n === 1 ? tr("una") : n < 20 ? String(n) : countWord(n, tr("rețetă"), tr("rețete")));
+  const only = (n) => (n === 1 ? tr("o singură rețetă") : tr`doar ${countWord(n, tr("rețetă"), tr("rețete"))}`);
   const left = noMains
-    ? `nu lasă nicio rețetă ${types[0].label}`
+    ? tr`nu lasă nicio rețetă ${types[0].label}`
     : empty
-    ? `nu lasă nicio rețetă ${empty.label} și lasă doar ${short(first.count)} ${first.label}`
-    : `lasă ${only(first.count)} ${first.label}${second ? ` și ${short(second.count)} ${second.label}` : ""}`;
+    ? tr`nu lasă nicio rețetă ${empty.label} și lasă doar ${short(first.count)} ${first.label}`
+    : tr`lasă ${only(first.count)} ${first.label}${second ? tr` și ${short(second.count)} ${second.label}` : ""}`;
   const narrowed = scarce.find((t) => t.count < t.total);
-  const forTwoNote = narrowed ? ` care ${narrowed.count === 1 ? "se poate" : "se pot"} găti pentru 2 mese` : "";
-  const who = !empty && !second && first?.count === 1 ? "" : "o rețetă ";
+  const forTwoNote = narrowed ? tr` care ${narrowed.count === 1 ? tr("se poate") : tr("se pot")} găti pentru 2 mese` : "";
+  const oneLeft = !empty && !second && first?.count === 1;
 
   const tips = [];
-  if (!appData.cuisines.every((c) => result.prefs.cuisines.includes(c.id))) tips.push("adaugă o bucătărie");
-  else if (result.prefs.exclusions) tips.push("scurtează lista de alimente de evitat");
+  if (!appData.cuisines.every((c) => result.prefs.cuisines.includes(c.id))) tips.push(tr("adaugă o bucătărie"));
+  else if (result.prefs.exclusions) tips.push(tr("scurtează lista de alimente de evitat"));
   // Dacă toate rețetele rămase ar ajunge gătite proaspăt, opțiunea de gătit rezolvă și ea
-  if (result.batch && scarce.every((t) => t.total * cap >= t.meals)) tips.push("alege „La fiecare masă” la gătit");
-  const advice = tips.length ? tips.join(" sau ") : "cu mai puține zile se repetă mai puțin";
+  if (result.batch && scarce.every((t) => t.total * cap >= t.meals)) tips.push(tr("alege „La fiecare masă” la gătit"));
+  const advice = tips.length ? tips.join(tr(" sau ")) : tr("cu mai puține zile se repetă mai puțin");
 
-  return `Filtrele ${left}${forTwoNote}, așa că ${who}apare de ${countWord(repeatMax, "dată", "ori")}. ${advice[0].toUpperCase()}${advice.slice(1)}.`;
+  const times = countWord(repeatMax, tr("dată"), tr("ori"));
+  const why = oneLeft
+    ? tr`Filtrele ${left}${forTwoNote}, așa că apare de ${times}.`
+    : tr`Filtrele ${left}${forTwoNote}, așa că o rețetă apare de ${times}.`;
+  return `${why} ${advice[0].toUpperCase()}${advice.slice(1)}.`;
 }
 
 // Bani puțini pentru varietate: căutăm cel mai mic număr de repetări care încape în 90% din buget,
@@ -4700,7 +4923,7 @@ function atLeastCovered(eco, coveredMeals, mealsPerDay) {
 function autonomyKey(result) {
   const { storeIds, cuisines, exclusions, diets } = result.prefs;
   return JSON.stringify([dataStamp, result.budget, result.people, result.mealsPerDay, result.batch, storeIds, cuisines,
-    exclusions, diets, result.stock || {}, sharedPrices, myProposals, readTaste().hidden, brandMode, myVariants]);
+    exclusions, diets, result.stock || {}, sharedPrices, myProposals, readTaste().hidden, brandMode, myVariants, priceCity()]);
 }
 
 // Estimarea durează câteva zecimi de secundă: o refacem doar când se schimbă ceva din cele de mai sus
@@ -4732,13 +4955,13 @@ function enrichRecipe(recipe, nutritionGoal, storeIds, people) {
 
 // Cantitatea e pe porție (o persoană); „garnitura” din date.json spune ce se potrivește, în ordinea preferată
 const SIDE_DISHES = {
-  paine: { qty: 80, label: "pâine", step: "Servește cu pâine." },
-  lipie: { qty: 1, label: "lipie", step: "Încălzește lipiile într-o tigaie uscată și servește-le alături." },
-  malai: { qty: 70, label: "mămăligă", step: "Mămăligă alături: fierbe apă cu sare (de 4 ori cât mălaiul), toarnă mălaiul în ploaie și amestecă 20–30 de minute." },
-  orez: { qty: 60, label: "orez", step: "Orez alături: spală-l, pune apă dublă și un praf de sare și fierbe-l acoperit, la foc mic, 12–15 minute." },
-  paste: { qty: 70, label: "paste", step: "Paste alături: fierbe-le în apă cu sare cât scrie pe pachet." },
-  cartofi: { qty: 250, label: "cartofi", step: "Cartofi alături: fierbe-i în coajă în apă cu sare 20–25 de minute, apoi curăță-i." },
-  ovaz: { qty: 40, label: "fulgi de ovăz", step: "Presară deasupra fulgii de ovăz (îi poți rumeni 3–4 minute într-o tigaie uscată)." }
+  paine: { qty: 80, label: tr("pâine"), step: tr("Servește cu pâine.") },
+  lipie: { qty: 1, label: tr("lipie"), step: tr("Încălzește lipiile într-o tigaie uscată și servește-le alături.") },
+  malai: { qty: 70, label: tr("mămăligă"), step: tr("Mămăligă alături: fierbe apă cu sare (de 4 ori cât mălaiul), toarnă mălaiul în ploaie și amestecă 20–30 de minute.") },
+  orez: { qty: 60, label: "orez", step: tr("Orez alături: spală-l, pune apă dublă și un praf de sare și fierbe-l acoperit, la foc mic, 12–15 minute.") },
+  paste: { qty: 70, label: tr("paste"), step: tr("Paste alături: fierbe-le în apă cu sare cât scrie pe pachet.") },
+  cartofi: { qty: 250, label: "cartofi", step: tr("Cartofi alături: fierbe-i în coajă în apă cu sare 20–25 de minute, apoi curăță-i.") },
+  ovaz: { qty: 40, label: tr("fulgi de ovăz"), step: tr("Presară deasupra fulgii de ovăz (îi poți rumeni 3–4 minute într-o tigaie uscată).") }
 };
 const KCAL_TARGET = { mic_dejun: 500, principal: 750 };
 const MAX_PORTION_SCALE = 1.5;
@@ -4751,28 +4974,34 @@ function roundQty(qty, id) {
   return Math.round(qty * 10) / 10;
 }
 
+// Cantitățile de apă, lapte sau făină din pași, în română sau în engleză
+// (și în engleză pot apărea rețete scrise în română, de tine sau de alții)
+const STEP_VOLUME = /(\d+(?:[.,]\d+)?) (ml|litri|litru|litres|litre|l|g)(?= (?:(?:de |din )?(?:apă|apa|lapte|făină)|(?:of )?(?:the )?(?:(?:warm|hot|cold|boiling|lukewarm|salted|plant|oat|soy|rice|coconut|chickpea|gluten-free|wheat|plain) )*(?:water|milk|flour)))/g;
+const LITRE_PLURAL = { litru: "litri", litri: "litri", litre: "litres", litres: "litres" };
+
 // Apa, laptele sau făina scrise în pași cresc la fel ca ingredientele
 function scaleStepAmounts(step, factor) {
-  return step.replace(/(\d+(?:[.,]\d+)?) (ml|litri|litru|l|g)(?= (?:de |din )?(?:apă|apa|lapte|făină))/g, (_, number, unit) => {
+  return step.replace(STEP_VOLUME, (_, number, unit) => {
     const value = Number(number.replace(",", ".")) * factor;
     if (unit === "ml" || unit === "g") return `${Math.round(value / 10) * 10} ${unit}`;
     const litres = Math.round(value * 10) / 10;
-    return `${String(litres).replace(".", ",")} ${unit === "litru" && litres !== 1 ? "litri" : unit}`;
+    return `${dec(litres)} ${(unit === "litru" || unit === "litre") && litres !== 1 ? LITRE_PLURAL[unit] : unit}`;
   });
 }
 
 // Pe card, apa/laptele/făina pentru câte porții gătești; de la un litru în sus se scrie în litri
 function scaleStepVolumes(step, factor) {
   if (factor === 1) return step;
-  return step.replace(/(\d+(?:[.,]\d+)?) (ml|litri|litru|l|g)(?= (?:de |din )?(?:apă|apa|lapte|făină))/g, (_, number, unit) => {
+  return step.replace(STEP_VOLUME, (_, number, unit) => {
     const value = Number(number.replace(",", ".")) * factor;
     if (unit === "g") return `${Math.round(value / 10) * 10} g`;
     const ml = unit === "ml" ? value : value * 1000;
     if (ml < 1000) return `${Math.round(ml / 10) * 10} ml`;
     const litres = Math.round(ml / 100) / 10;
-    const de = Number.isInteger(litres) && litres >= 20 ? "de " : "";
-    const name = unit === "ml" || unit === "l" ? "l" : litres === 1 ? "litru" : `${de}litri`;
-    return `${String(litres).replace(".", ",")} ${name}`;
+    const de = LANG === "ro" && Number.isInteger(litres) && litres >= 20 ? "de " : "";
+    const one = unit === "litres" || unit === "litre" ? "litre" : "litru";
+    const name = unit === "ml" || unit === "l" ? "l" : litres === 1 ? one : `${de}${LITRE_PLURAL[one]}`;
+    return `${dec(litres)} ${name}`;
   });
 }
 
@@ -4784,37 +5013,54 @@ const STEP_UNITS = [
   ["sandviș", "sandvișuri", "un"], ["inel", "inele", "un"], ["biluță", "biluțe", "o"], ["omletă", "omlete", "o"],
   ["adâncitură", "adâncituri", "o"]
 ];
-const STEP_UNIT_BY_WORD = new Map(STEP_UNITS.flatMap((u) => [[u[0], u], [u[1], u]]));
+const EN_STEP_UNITS = [
+  ["teaspoon", "teaspoons", "a", true], ["tablespoon", "tablespoons", "a", true], ["ladle", "ladles", "a", true],
+  ["glass", "glasses", "a", true], ["slice", "slices", "a", true], ["burger", "burgers", "a"], ["bun", "buns", "a"],
+  ["patty", "patties", "a"], ["pancake", "pancakes", "a"], ["bowl", "bowls", "a"],
+  ["sandwich", "sandwiches", "a"], ["ring", "rings", "a"], ["ball", "balls", "a"], ["omelette", "omelettes", "an"],
+  ["well", "wells", "a"]
+];
+const STEP_UNIT_BY_WORD = new Map((LANG === "ro" ? STEP_UNITS : EN_STEP_UNITS).flatMap((u) => [[u[0], u], [u[1], u]]));
 const WORD_NUMBERS = { o: 1, un: 1, "jumătate de": 0.5, "două": 2, doi: 2, trei: 3, patru: 4, cinci: 5, "șase": 6, "șapte": 7, opt: 8, "nouă": 9, zece: 10 };
+const EN_WORD_NUMBERS = { "half a": 0.5, "half an": 0.5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const NUMBER_WORDS = LANG === "ro" ? WORD_NUMBERS : EN_WORD_NUMBERS;
+// în engleză adjectivul stă înaintea cuvântului („2 thin cakes”), în română după („2 turte subțiri”)
+const EN_STEP_ADJ = LANG === "ro" ? "" : "(?:thin|thick|small|large|long|flat|flattened|round|little) ";
 const STEP_COUNT = new RegExp(
-  `(^|[\\s(])(${Object.keys(WORD_NUMBERS).join("|")}|\\d+(?:[–-]\\d+)?) (${[...STEP_UNIT_BY_WORD.keys()].join("|")})(?![a-zăâîșț])`,
+  `(^|[\\s(])(${Object.keys(NUMBER_WORDS).join("|")}|\\d+(?:[–-]\\d+)?) (${EN_STEP_ADJ ? `(?:${EN_STEP_ADJ})?` : ""})(${[...STEP_UNIT_BY_WORD.keys()].join("|")})(?![a-zăâîșț-])`,
   "g"
 );
 
-function countText(n, [singular, plural, article]) {
-  if (n === 1) return `${article} ${singular}`;
-  if (n === 0.5) return `jumătate de ${singular}`;
-  const de = Number.isInteger(n) && (n % 100 === 0 || n % 100 >= 20) ? " de" : ""; // „20 de burgeri”
-  return `${String(n).replace(".", ",")}${de} ${plural}`;
+function countText(n, [singular, plural, article], adj = "") {
+  if (n === 1) return `${adj && !/^[aeiou]/.test(adj) ? "a" : article} ${adj}${singular}`;
+  if (n === 0.5) return LANG === "ro" ? `jumătate de ${singular}` : `half ${article} ${adj}${singular}`;
+  // „20 de burgeri”
+  const de = LANG === "ro" && Number.isInteger(n) && (n % 100 === 0 || n % 100 >= 20) ? " de" : "";
+  return `${dec(n)}${de} ${adj}${plural}`;
 }
 
 function scaleStepCounts(step, factor) {
   if (factor === 1) return step;
   return step
-    .replace(STEP_COUNT, (match, before, amount, word, offset) => {
+    .replace(STEP_COUNT, (match, before, amount, adj, word, offset) => {
       // „câte 3 linguri de aluat”, „pe fiecare jumătate de chiflă” sau „o lingură în fiecare farfurie” sunt pe
-      // bucată, nu se înmulțesc
-      const perPiece = /(câte|pe fiecare) $/.test(step.slice(0, offset + before.length)) || step.slice(offset + match.length).split(/[,.;]/)[0].includes("în fiecare");
-      if (perPiece) return match;
+      // bucată, nu se înmulțesc; în engleză „each”, „per”, „at a time”
+      const clause = step.slice(offset + match.length).split(/[,.;]/)[0];
+      const perPiece = LANG === "ro"
+        ? /(câte|pe fiecare) $/.test(step.slice(0, offset + before.length)) || clause.includes("în fiecare")
+        : /\b(each|per|every) $/.test(step.slice(0, offset + before.length)) || /^ (each|apiece)\b|\b(in each|into each|per (?!sides?\b)\w+|at a time)\b/.test(clause);
+      // „in a bowl” e doar vasul; „a glass of water” e o cantitate
+      const vessel = LANG === "en" && /^(a|an|one|half a|half an)$/.test(amount) && !/^ of\b/.test(clause);
+      if (perPiece || vessel) return match;
       const unit = STEP_UNIT_BY_WORD.get(word);
       const scaled = amount
         .split(/[–-]/)
-        .map((x) => WORD_NUMBERS[x] ?? Number(x))
+        .map((x) => NUMBER_WORDS[x] ?? Number(x))
         .map((x) => (unit[3] ? Math.max(0.5, Math.round(x * factor * 2) / 2) : Math.max(1, Math.round(x * factor))));
-      const first = scaled.length > 1 && scaled[0] !== scaled[1] ? `${String(scaled[0]).replace(".", ",")}–` : "";
-      return before + first + countText(scaled[scaled.length - 1], unit);
+      const first = scaled.length > 1 && scaled[0] !== scaled[1] ? `${dec(scaled[0])}–` : "";
+      return before + first + countText(scaled[scaled.length - 1], unit, adj);
     })
-    .replace(/(aluatul în )(\d+)/g, (_, text, n) => text + Math.max(2, Math.round(n * factor)))
+    .replace(/(aluatul în |dough into )(\d+)/g, (_, text, n) => text + Math.max(2, Math.round(n * factor)))
     .replace("un burger turtiți", "un burger turtit")
     .replace("o clătită groase", "o clătită groasă");
 }
@@ -4909,8 +5155,9 @@ function limitRefined(recipe) {
   const before = grams(recipe.ingredients);
   const ratio = before ? grams(ingredients) / before : 1;
   if (ratio < 1) {
-    const risotto = /^risotto/i.test(recipe.name);
-    limited.steps = recipe.steps.map((st) => (risotto || /orez|făin|griș/i.test(st) ? scaleStepAmounts(st, ratio) : st));
+    const risotto = /^risotto/i.test(recipe.nameRo || recipe.name);
+    const soaks = /orez|făin|griș|\brice|flour|semolina/i; // cu \b: „orice” nu e „rice”
+    limited.steps = recipe.steps.map((st) => (risotto || soaks.test(st) ? scaleStepAmounts(st, ratio) : st));
   }
   return limited;
 }
@@ -5099,22 +5346,22 @@ function runPlanner(prefs, avoid) {
     : "auto";
 
   if (!Number.isFinite(budget) || budget <= 0) {
-    return { error: "Introdu un buget valid în lei (mai mare decât 0)." };
+    return { error: tr("Introdu un buget valid în lei (mai mare decât 0).") };
   }
   if (!Number.isFinite(people) || people < 1) {
-    return { error: "Numărul de persoane trebuie să fie cel puțin 1." };
+    return { error: tr("Numărul de persoane trebuie să fie cel puțin 1.") };
   }
   if (!Number.isFinite(days) || days < 1 || days > 30) {
-    return { error: "Numărul de zile trebuie să fie între 1 și 30." };
+    return { error: tr("Numărul de zile trebuie să fie între 1 și 30.") };
   }
   if (![1, 2, 3].includes(mealsPerDay)) {
-    return { error: "Alege 1, 2 sau 3 mese pe zi." };
+    return { error: tr("Alege 1, 2 sau 3 mese pe zi.") };
   }
   if (!prefs.storeIds.length) {
-    return { error: "Bifează cel puțin un magazin." };
+    return { error: tr("Bifează cel puțin un magazin.") };
   }
   if (!prefs.cuisines.length) {
-    return { error: "Bifează cel puțin un tip de bucătărie." };
+    return { error: tr("Bifează cel puțin un tip de bucătărie.") };
   }
 
   // „Automat”: la buget mic mai multe proteine, altfel „Echilibrat” (mult mai multe fibre, proteine destule)
@@ -5125,7 +5372,7 @@ function runPlanner(prefs, avoid) {
   if (!candidates.length) {
     return {
       emptyReason:
-        "Nicio rețetă nu rămâne disponibilă după filtre. Încearcă să bifezi mai multe bucătării, să scurtezi lista de excluderi sau să debifezi un regim."
+        tr("Nicio rețetă nu rămâne disponibilă după filtre. Încearcă să bifezi mai multe bucătării, să scurtezi lista de excluderi sau să debifezi un regim.")
     };
   }
 
@@ -5206,11 +5453,11 @@ function runPlanner(prefs, avoid) {
       Math.min(...eligible.map((c) => calcBasket(c, {}, prefs.storeIds, people, new Set()).totalCost))
     );
     const hint = ["romanesc", "rapid", "mediteranean"].every((id) => prefs.cuisines.includes(id))
-      ? "Mărește bugetul."
-      : "Mărește bugetul sau încearcă să bifezi și bucătăriile Românesc / Rapid / Mediteranean.";
+      ? tr("Mărește bugetul.")
+      : tr("Mărește bugetul sau încearcă să bifezi și bucătăriile Românesc / Rapid / Mediteranean.");
     return {
       tooSmall: true,
-      emptyReason: `${formatLei(budget)} nu ajung nici pentru o masă completă (${countWord(people, "persoană", "persoane")}, pachete întregi). Cea mai ieftină opțiune din bucătăriile bifate costă estimativ ${formatLei(minCost)}. ${hint}`
+      emptyReason: tr`${formatLei(budget)} nu ajung nici pentru o masă completă (${countWord(people, tr("persoană"), tr("persoane"))}, pachete întregi). Cea mai ieftină opțiune din bucătăriile bifate costă estimativ ${formatLei(minCost)}. ${hint}`
     };
   }
 
@@ -5478,8 +5725,8 @@ function budgetInfoHtml(result) {
   const free =
     Math.round(result.remainingBudget * 100) >= FREE_BUDGET_MIN * 100 && result.coveredMeals >= result.targetMeals;
   return free
-    ? "<strong>Buget liber:</strong> sumă rămasă intenționat pentru gustări, pofte sau mici diferențe de preț la raft."
-    : "Pot exista diferențe de preț la raft.";
+    ? tr("<strong>Buget liber:</strong> sumă rămasă intenționat pentru gustări, pofte sau mici diferențe de preț la raft.")
+    : tr("Pot exista diferențe de preț la raft.");
 }
 
 function wireBudgetInfo() {
@@ -5495,30 +5742,30 @@ function wireBudgetInfo() {
 // „3 zile”, dar „30 de zile”: de la 20 în sus se pune „de”
 function countWord(n, one, many) {
   if (n === 1) return `1 ${one}`;
-  return `${n}${n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? " de" : ""} ${many}`;
+  return `${n}${LANG === "ro" && n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? " de" : ""} ${many}`;
 }
 
 function tooSmallHtml(text) {
-  return `<div class="card notice too-small"><strong>Buget prea mic</strong><p>${escapeHtml(text)}</p></div>`;
+  return `<div class="card notice too-small"><strong>${tr`Buget prea mic`}</strong><p>${escapeHtml(text)}</p></div>`;
 }
 
 // Sub jumătate din mese nu mai e o mică lipsă: spunem sus că bugetul e prea mic (lista rămâne dedesubt)
 function tooSmallText(result) {
   if (result.coveredMeals * 2 >= result.targetMeals) return "";
   const coverage = formatCoverageShort(result.coveredDays, result.coveredExtraMeals);
-  const people = countWord(result.people, "persoană", "persoane");
-  const advice = result.days === 1 ? "Mărește bugetul." : "Mărește bugetul sau micșorează numărul de zile.";
-  return `${formatLei(result.budget)} ajung doar pentru ${coverage} ${askedText(result.days)} (${people}). ${advice}`;
+  const people = countWord(result.people, tr("persoană"), tr("persoane"));
+  const advice = result.days === 1 ? tr("Mărește bugetul.") : tr("Mărește bugetul sau micșorează numărul de zile.");
+  return tr`${formatLei(result.budget)} ajung doar pentru ${coverage} ${askedText(result.days)} (${people}). ${advice}`;
 }
 
 function askedText(days) {
-  return days === 1 ? "din ziua cerută" : `din cele ${countWord(days, "zi", "zile")} cerute`;
+  return days === 1 ? tr("din ziua cerută") : tr`din cele ${countWord(days, tr("zi"), tr("zile"))} cerute`;
 }
 
 function formatCoverageShort(days, extraMeals) {
-  const meals = extraMeals > 0 ? countWord(extraMeals, "masă", "mese") : "";
+  const meals = extraMeals > 0 ? countWord(extraMeals, tr("masă"), tr("mese")) : "";
   if (!days && meals) return meals; // fără „0 zile + 1 masă”
-  return [countWord(days, "zi", "zile"), meals].filter(Boolean).join(" + ");
+  return [countWord(days, tr("zi"), tr("zile")), meals].filter(Boolean).join(" + ");
 }
 
 /* ----- Datele zilelor: „Ziua 1” e ziua în care ai făcut planul sau, dacă ai apăsat după, „Am făcut cumpărăturile” ----- */
@@ -5535,8 +5782,8 @@ function dayDate(result, day) {
 // „Luni, 29 dec.”
 function dayName(result, day) {
   const date = dayDate(result, day);
-  if (!date) return `Ziua ${day}`;
-  const text = date.toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "short" });
+  if (!date) return tr`Ziua ${day}`;
+  const text = date.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "short" });
   return text[0].toUpperCase() + text.slice(1);
 }
 
@@ -5583,7 +5830,7 @@ function wireTabs() {
 // „gătit aseară” / „gătit ieri” pentru a doua porție
 function leftoverText(result, slot) {
   const [cook] = cookingOf(result, slot);
-  return cook.slotLabel === "Cină" && cook.day === slot.day - 1 ? "gătit aseară" : "gătit ieri";
+  return cook.slotLabel === "Cină" && cook.day === slot.day - 1 ? tr("gătit aseară") : tr("gătit ieri");
 }
 
 // Câte găteli ies din tot planul, când se gătește pentru 2 mese
@@ -5591,8 +5838,8 @@ function cookingNote(result) {
   const slots = planSlots(result);
   if (!slots.some((s) => s.leftover)) return "";
   const cooks = slots.filter((s) => !s.leftover).length;
-  const times = cooks === 1 ? "o dată" : `de ${countWord(cooks, "oră", "ori")}`;
-  return `\n      <p class="muted" style="margin: 6px 0 0;">Gătești ${times} pentru ${countWord(slots.length, "masă", "mese")}.</p>`;
+  const times = cooks === 1 ? tr("o dată") : tr`de ${countWord(cooks, tr("oră"), tr("ori"))}`;
+  return `\n      <p class="muted" style="margin: 6px 0 0;">${tr`Gătești ${times} pentru ${countWord(slots.length, tr("masă"), tr("mese"))}.`}</p>`;
 }
 
 // Cât ar costa lista de acum dacă o iei toată dintr-un singur magazin
@@ -5608,7 +5855,7 @@ function oneStoreHtml(result) {
     .sort((a, b) => a.total - b.total);
   if (!totals.length) return "";
   const parts = totals.map((t) => `<span>${escapeHtml(storeById[t.storeId]?.name || t.storeId)} ${formatLei(t.total)}</span>`);
-  return `<p class="one-store">Dacă iei totul dintr-un singur loc: ${parts.join(" · ")}</p>`;
+  return `<p class="one-store">${tr`Dacă iei totul dintr-un singur loc: ${parts.join(" · ")}`}</p>`;
 }
 
 /* ----- Produse proprii pe listă (detergent, hârtie): nu intră în bugetul de mâncare ----- */
@@ -5645,26 +5892,26 @@ function ownHtml() {
       const name = escapeHtml(p.name);
       return `
         <li class="shop-item own-item${p.done ? " in-cart" : ""}">
-          <input type="checkbox" class="cart-box own-check" id="own-${id}" data-own="${id}" aria-label="Pus în coș: ${name}"${p.done ? " checked" : ""} />
+          <input type="checkbox" class="cart-box own-check" id="own-${id}" data-own="${id}" aria-label="${tr`Pus în coș: ${name}`}"${p.done ? " checked" : ""} />
           <div class="shop-info"><label class="shop-label" for="own-${id}"><strong>${name}</strong></label></div>
-          <button type="button" class="link-btn own-remove" data-own="${id}" aria-label="Șterge: ${name}">Șterge</button>
+          <button type="button" class="link-btn own-remove" data-own="${id}" aria-label="${tr`Șterge: ${name}`}">${tr`Șterge`}</button>
         </li>`;
     })
     .join("");
   return `
     <div class="own-products">
-      <strong>Produse proprii</strong> <span class="muted">· nu intră în total</span>
+      <strong>${tr`Produse proprii`}</strong> <span class="muted">${tr`· nu intră în total`}</span>
       ${rows ? `<ul class="shop-list">${rows}</ul>` : ""}
       <div class="own-add">
-        <input type="text" id="ownInput" maxlength="60" placeholder="ex. detergent, hârtie" autocomplete="off" enterkeyhint="done" aria-label="Produs de adăugat pe listă" />
-        <button type="button" id="ownAddBtn" class="btn-secondary">Adaugă</button>
+        <input type="text" id="ownInput" maxlength="60" placeholder="${tr`ex. detergent, hârtie`}" autocomplete="off" enterkeyhint="done" aria-label="${tr`Produs de adăugat pe listă`}" />
+        <button type="button" id="ownAddBtn" class="btn-secondary">${tr`Adaugă`}</button>
       </div>
     </div>`;
 }
 
 // Doar ce mai e de cumpărat, scurt, pentru cine merge la magazin
 function sendListText(result) {
-  const lines = ["🛒 Listă de cumpărături"];
+  const lines = [tr("🛒 Listă de cumpărături")];
   let total = 0;
   for (const g of groupsToBuy(result)) {
     const items = g.categories.flatMap((c) => c.items).filter((i) => !isInCart(i));
@@ -5675,12 +5922,12 @@ function sendListText(result) {
       lines.push(`- ${i.name}: ${i.bulk ? formatQty(i.neededQty, i.unit) : `${i.packs} × ${formatQty(i.packSize, i.unit)}`}`);
     }
   }
-  if (total) lines.push("", `Total estimat: ${formatLei(total)}`);
+  if (total) lines.push("", tr`Total estimat: ${formatLei(total)}`);
   const separate = planExtras(result);
-  if (separate.length) lines.push("", "De cumpărat separat:", ...separate.map(([text]) => `- ${text}`));
+  if (separate.length) lines.push("", tr("De cumpărat separat:"), ...separate.map(([text]) => `- ${text}`));
   const extra = own.filter((p) => !p.done);
-  if (extra.length) lines.push("", "Altele:", ...extra.map((p) => `- ${p.name}`));
-  if (lines.length === 1) lines.push("", "Nu mai e nimic de cumpărat.");
+  if (extra.length) lines.push("", tr("Altele:"), ...extra.map((p) => `- ${p.name}`));
+  if (lines.length === 1) lines.push("", tr("Nu mai e nimic de cumpărat."));
   const notes = [labelReminder(result.prefs || {}), breadNote(result), maybeNote(result)].filter(Boolean);
   if (notes.length) lines.push("", ...notes.map((n) => `⚠ ${n}`));
   return lines.join("\n");
@@ -5696,7 +5943,7 @@ function shareList() {
     copyText(text, () => {
       const note = document.querySelector(".send-note");
       if (!note) return;
-      note.textContent = "Lista e copiată: lipește-o într-un mesaj sau pe WhatsApp.";
+      note.textContent = tr("Lista e copiată: lipește-o într-un mesaj sau pe WhatsApp.");
       note.hidden = false;
     });
   if (!navigator.share) return copy();
@@ -5705,21 +5952,26 @@ function shareList() {
 }
 
 // Când ai deja planul tău, formularul se strânge într-un rând: „400 lei · 4 persoane · 7 zile · Schimbă”.
-// Rămâne deschis la prima folosire, la erori și când banii nu ajung nici pentru jumătate din mese
+// Rămâne deschis la prima folosire, până alegi orașul, la erori și când banii nu ajung nici pentru jumătate din mese
 function updatePlanLine() {
   const line = document.getElementById("planLine");
-  const ready = Boolean(lastResult && loadPrefs() && !tooSmallText(lastResult));
+  const ready = Boolean(lastResult && !cityMissing() && loadPrefs() && !tooSmallText(lastResult));
   line.hidden = !ready;
   document.getElementById("plannerForm").classList.toggle("collapsed", ready && !planFormOpen);
   const button = document.getElementById("planToggleBtn");
-  button.textContent = planFormOpen ? "Închide" : "Schimbă";
+  button.textContent = planFormOpen ? tr("Închide") : tr("Schimbă");
   button.setAttribute("aria-expanded", String(planFormOpen));
   if (!ready) return;
-  document.getElementById("planLineText").textContent = [
-    `${String(lastResult.budget).replace(".", ",")} lei`,
-    countWord(lastResult.people, "persoană", "persoane"),
-    countWord(lastResult.days, "zi", "zile")
+  const text = document.getElementById("planLineText");
+  text.textContent = [
+    `${dec(lastResult.budget)} lei`,
+    countWord(lastResult.people, tr("persoană"), tr("persoane")),
+    countWord(lastResult.days, tr("zi"), tr("zile"))
   ].join(" · ");
+  const city = document.createElement("span"); // pe rândul lui, ca să nu rupă primul rând
+  city.className = "plan-city";
+  city.textContent = cityName(priceCity());
+  text.append(city);
 }
 
 function renderResults(result) {
@@ -5745,20 +5997,20 @@ function renderResults(result) {
   const lowSpend = result.budgetMode === "auto" && result.mode === "mediu" &&
     result.budget / (result.people * result.targetMeals) < CHEAP_PORTION;
   const meta = lowSpend ? LOW_SPEND_META : MODE_META[result.mode];
-  const modeOrigin = result.budgetMode === "auto" ? "ales automat" : "ales manual";
+  const modeOrigin = result.budgetMode === "auto" ? tr("ales automat") : tr("ales manual");
   const goalLabel = (NUTRITION_LABELS[result.nutritionGoal] || result.nutritionGoal) +
-    (result.goalChoice === "auto" ? " · ales automat" : "");
-  const persLabel = result.people === 1 ? "1 pers." : `${result.people} pers.`;
+    (result.goalChoice === "auto" ? tr(" · ales automat") : "");
+  const persLabel = result.people === 1 ? tr("1 pers.") : tr`${result.people} pers.`;
   const isShort = result.coveredMeals < result.targetMeals;
   const maxEcoText = !result.maxEco.capped
     ? formatCoverageShort(result.maxEco.days, result.maxEco.extraMeals)
-    : result.maxEco.days > 30 ? "peste 30 de zile" : `${result.maxEco.days}+ zile`; // planurile vechi se opreau la 21
+    : result.maxEco.days > 30 ? tr("peste 30 de zile") : tr`${result.maxEco.days}+ zile`; // planurile vechi se opreau la 21
 
   const linesForCopy = [
-    `Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
-    `Mod buget: ${meta.label} (${modeOrigin})`,
-    `Obiectiv: ${goalLabel}`,
-    `Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`,
+    tr`Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
+    tr`Mod buget: ${meta.label} (${modeOrigin})`,
+    tr`Obiectiv: ${goalLabel}`,
+    tr`Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`,
     ...(basePricesText() ? [basePricesText()] : [])
   ];
   dropOldOwn();
@@ -5769,27 +6021,27 @@ function renderResults(result) {
       linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
       for (const i of c.items) {
         const qty = i.bulk
-          ? `${formatQty(i.neededQty, i.unit)} la kg (${formatLei(i.unitPrice)}/kg)`
-          : `${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)})`;
-        const extra = i.fromStock ? ` + ${formatQty(i.fromStock, i.unit)} din cămară` : "";
+          ? tr`${formatQty(i.neededQty, i.unit)} la kg (${formatLei(i.unitPrice)}/kg)`
+          : tr`${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)})`;
+        const extra = i.fromStock ? tr` + ${formatQty(i.fromStock, i.unit)} din cămară` : "";
         linesForCopy.push(`  ${isInCart(i) ? "✓" : "-"} ${i.name}: ${qty}${extra} — ${formatLei(i.subtotal)}`);
       }
     }
   }
-  const separate = planExtras(result).map(([text, names]) => `  - ${text} (pentru ${names})`);
-  if (separate.length) linesForCopy.push("", "De cumpărat separat (fără preț):", ...separate);
-  if (own.length) linesForCopy.push("", "Produse proprii:", ...own.map((p) => `  ${p.done ? "✓" : "-"} ${p.name}`));
+  const separate = planExtras(result).map(([text, names]) => tr`  - ${text} (pentru ${names})`);
+  if (separate.length) linesForCopy.push("", tr("De cumpărat separat (fără preț):"), ...separate);
+  if (own.length) linesForCopy.push("", tr("Produse proprii:"), ...own.map((p) => `  ${p.done ? "✓" : "-"} ${p.name}`));
   const taken = takenFromStock(result);
   if (taken.length) {
     const names = taken.map(([id, qty]) => `${ingById[id].name} (${formatQty(qty, ingById[id].unit)})`).join(", ");
-    linesForCopy.push("", `Din cămară (nu cumperi): ${names}`);
+    linesForCopy.push("", tr`Din cămară (nu cumperi): ${names}`);
   }
   const atHome = listItems(result).filter((i) => pantry.has(i.id));
   if (atHome.length) {
     const names = atHome.map((i) => `${i.name} (${formatQty(i.neededQty + (i.fromStock || 0), i.unit)})`).join(", ");
-    linesForCopy.push("", `Ai deja în casă (nu intră în total): ${names}`);
+    linesForCopy.push("", tr`Ai deja în casă (nu intră în total): ${names}`);
   }
-  linesForCopy.push("", "Presupune că ai deja în casă: apă, sare, piper și cimbru.");
+  linesForCopy.push("", tr("Presupune că ai deja în casă: apă, sare, piper și cimbru."));
   const rules = exclusionRules(result.prefs || {});
   const reminder = labelReminder(result.prefs || {});
   if (reminder) linesForCopy.push(reminder);
@@ -5799,10 +6051,10 @@ function renderResults(result) {
   if (variable) linesForCopy.push(variable);
   const unclear = exclusionWarnings(rules);
   unclear.forEach((text) => linesForCopy.push(`⚠ ${text}`));
-  linesForCopy.push("", "Plan pe zile:");
+  linesForCopy.push("", tr("Plan pe zile:"));
   for (const d of result.daySchedule) {
     const dayStr = d.slots
-      .map((s) => `${s.slotLabel}: ${s.recipe.name}${s.leftover ? ` (${leftoverText(result, s)})` : ""}${startsEveningBefore(s) ? " (începe de cu seară)" : ""}`)
+      .map((s) => `${tr(s.slotLabel)}: ${s.recipe.name}${s.leftover ? ` (${leftoverText(result, s)})` : ""}${startsEveningBefore(s) ? tr(" (începe de cu seară)") : ""}`)
       .join(" | ");
     linesForCopy.push(`- ${dayName(result, d.day)}: ${dayStr}`);
   }
@@ -5812,10 +6064,10 @@ function renderResults(result) {
   const inCartCount = buyItems.filter(isInCart).length;
   const cartBarHtml = buyItems.length
     ? `<div class="cart-bar">
-        <span>În coș: ${inCartCount} din ${buyItems.length}</span>
-        ${inCartCount ? `<button type="button" id="clearCartBtn" class="link-btn">Șterge bifele</button>` : ""}
+        <span>${tr`În coș: ${inCartCount} din ${buyItems.length}`}</span>
+        ${inCartCount ? `<button type="button" id="clearCartBtn" class="link-btn">${tr`Șterge bifele`}</button>` : ""}
       </div>`
-    : `<p class="muted">${taken.length ? "Ai deja tot ce cere planul, în casă sau în cămară." : "Ai deja în casă tot ce cere planul."}</p>`;
+    : `<p class="muted">${taken.length ? tr("Ai deja tot ce cere planul, în casă sau în cămară.") : tr("Ai deja în casă tot ce cere planul.")}</p>`;
 
   const groupsHtml = toBuy
     .map(
@@ -5871,9 +6123,9 @@ function renderResults(result) {
               const pill = slot.leftover
                 ? leftoverText(result, slot)
                 : double
-                ? `gătești pt. ${meals} mese`
+                ? tr`gătești pt. ${meals} mese`
                 : !result.batch && repeats > 1
-                ? `apare de ${countWord(repeats, "dată", "ori")} în meniu`
+                ? tr`apare de ${countWord(repeats, tr("dată"), tr("ori"))} în meniu`
                 : "";
               const ingList = r.ingredients
                 .map((item) => {
@@ -5883,12 +6135,15 @@ function renderResults(result) {
                 .filter(Boolean)
                 .join(", ");
               const stepsHtml = r.steps.map((st) => `<li>${escapeHtml(scaleStep(st, scale))}</li>`).join("");
-              const cookedOn = dayDate(result, d.day) ? dayName(result, cooking[0].day).toLowerCase() : `în Ziua ${cooking[0].day}`;
+              // în engleză zilele se scriu cu majusculă
+              const cookedOn = !dayDate(result, d.day)
+                ? tr`în Ziua ${cooking[0].day}`
+                : LANG === "ro" ? dayName(result, cooking[0].day).toLowerCase() : `on ${dayName(result, cooking[0].day)}`;
               const body = slot.leftover
-                ? `<p>A doua porție din ce ai gătit ${cookedOn} (${escapeHtml(cooking[0].slotLabel.toLowerCase())}). O scoți din frigider și o încălzești, dacă se mănâncă caldă.</p>`
-                : `<p><strong>Ingrediente (${persLabel}${double ? ` × ${meals} mese` : ""}):</strong> ${ingList}</p>
-                  ${double ? `<p class="muted">Porția pentru ${cooking[1].slotLabel === "Prânz" ? "mâine la prânz" : "mâine"} pune-o la frigider în cel mult 2 ore.</p>` : ""}
-                  ${r.extras?.length ? `<p><strong>De cumpărat separat:</strong> ${r.extras.map(escapeHtml).join(", ")} (rețeta e pentru ${countWord(r.servings, "porție", "porții")}). Nu intră în preț și calorii.</p>` : ""}
+                ? `<p>${tr`A doua porție din ce ai gătit ${cookedOn} (${escapeHtml(tr(cooking[0].slotLabel).toLowerCase())}). O scoți din frigider și o încălzești, dacă se mănâncă caldă.`}</p>`
+                : `<p>${tr`<strong>Ingrediente (${persLabel}${double ? tr` × ${meals} mese` : ""}):</strong> ${ingList}`}</p>
+                  ${double ? `<p class="muted">${tr`Porția pentru ${cooking[1].slotLabel === "Prânz" ? tr("mâine la prânz") : tr("mâine")} pune-o la frigider în cel mult 2 ore.`}</p>` : ""}
+                  ${r.extras?.length ? `<p>${tr`<strong>De cumpărat separat:</strong> ${r.extras.map(escapeHtml).join(", ")} (rețeta e pentru ${countWord(r.servings, tr("porție"), tr("porții"))}). Nu intră în preț și calorii.`}</p>` : ""}
                   ${swapsNoteHtml(r, rules)}
                   <ol>${stepsHtml}</ol>`;
               const key = `${d.day}-${slotIndex}`;
@@ -5896,11 +6151,11 @@ function renderResults(result) {
               const original = slot.original && appData.recipes.find((x) => x.id === slot.original);
               const isFav = taste.fav.includes(r.id);
               const note = [
-                noAltKey === key ? "Nu există altă rețetă care să încapă în buget și filtre." : "",
-                fishGoneKey === key ? "Săptămâna asta nu mai are pește: nicio altă rețetă cu pește nu încape." : "",
-                tasteNote === key ? "Favorită: are prioritate în planurile următoare." : "",
-                original ? `În loc de „${escapeHtml(original.name)}”${taste.hidden.includes(original.id) ? " (ascunsă)" : ""}` : "",
-                lastSwapKey === key ? `total listă ${formatLei(result.totalCost)}` : ""
+                noAltKey === key ? tr("Nu există altă rețetă care să încapă în buget și filtre.") : "",
+                fishGoneKey === key ? tr("Săptămâna asta nu mai are pește: nicio altă rețetă cu pește nu încape.") : "",
+                tasteNote === key ? tr("Favorită: are prioritate în planurile următoare.") : "",
+                original ? tr`În loc de „${escapeHtml(original.name)}”${taste.hidden.includes(original.id) ? tr(" (ascunsă)") : ""}` : "",
+                lastSwapKey === key ? tr`total listă ${formatLei(result.totalCost)}` : ""
               ]
                 .filter(Boolean)
                 .join(" · ");
@@ -5909,25 +6164,25 @@ function renderResults(result) {
               <div class="recipe-slot">
               <details class="recipe-card" data-key="${key}">
                 <summary>
-                  <div class="slot-label">${escapeHtml(slot.slotLabel)}${pill ? ` · <span class="repeat-pill">${pill}</span>` : ""}</div>
+                  <div class="slot-label">${escapeHtml(tr(slot.slotLabel))}${pill ? ` · <span class="repeat-pill">${pill}</span>` : ""}</div>
                   <div class="recipe-head">
                     <span class="recipe-title">${escapeHtml(r.name)}</span>
                     <span class="badge">${escapeHtml(cuisineLabel)}</span>
                   </div>
                   <div class="muted">
-                    ${startsEveningBefore(slot) ? "<strong>începe de cu seară</strong> · " : ""}${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min${recipeKcal(r) === null ? "" : ` · ${kcalText(recipeKcal(r)).replace(" · ", "")} per pers.`}${r.side ? ` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? " · adaptată" : ""}
+                    ${startsEveningBefore(slot) ? `<strong>${tr("începe de cu seară")}</strong> · ` : ""}${tierLabel ? `${escapeHtml(tierLabel)} · ` : ""}${r.timeMin} min${recipeKcal(r) === null ? "" : tr` · ${kcalText(recipeKcal(r)).replace(" · ", "")} per pers.`}${r.side ? tr` · cu ${SIDE_DISHES[r.side].label}` : ""}${r.swaps ? tr(" · adaptată") : ""}
                   </div>
                 </summary>
                 <div class="recipe-body">
-                  <p class="muted nutri-line">Pe persoană: ${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)}</p>
+                  <p class="muted nutri-line">${tr`Pe persoană: ${nutrientText(r.stats.proteinPerServing, perServing(r, "carbs"), perServing(r, "fat"), r.stats.fiberPerServing)}`}</p>
                   ${body}
                 </div>
               </details>
               <div class="swap-row">
-                <button type="button" class="link-btn swap-btn" ${target}>↻ Schimbă rețeta${double ? " (ambele mese)" : ""}</button>
-                <button type="button" class="link-btn fav-btn" ${target} aria-pressed="${isFav}">${isFav ? "♥" : "♡"} Favorită</button>
-                <button type="button" class="link-btn hide-btn" ${target}>✕ Nu-mi place</button>
-                ${original ? `<button type="button" class="link-btn revert-btn" ${target}>Revino la inițială</button>` : ""}
+                <button type="button" class="link-btn swap-btn" ${target}>${tr`↻ Schimbă rețeta${double ? tr(" (ambele mese)") : ""}`}</button>
+                <button type="button" class="link-btn fav-btn" ${target} aria-pressed="${isFav}">${tr`${isFav ? "♥" : "♡"} Favorită`}</button>
+                <button type="button" class="link-btn hide-btn" ${target}>${tr`✕ Nu-mi place`}</button>
+                ${original ? `<button type="button" class="link-btn revert-btn" ${target}>${tr`Revino la inițială`}</button>` : ""}
                 ${note ? `<div class="muted swap-note">${note}</div>` : ""}
               </div>
               </div>`;
@@ -5937,12 +6192,12 @@ function renderResults(result) {
       if (today) {
         return `
       <div class="day-block today">
-        <div class="day-head">${dayName(result, d.day)} <span class="today-badge">Azi</span></div>
+        <div class="day-head">${dayName(result, d.day)} <span class="today-badge">${tr`Azi`}</span></div>
         ${dayBody}
       </div>`;
       }
       const dishes = d.slots
-        .map((slot) => `<span>${escapeHtml(slot.recipe.name)}</span>${startsEveningBefore(slot) ? "<span>↳ începe de cu seară</span>" : ""}`)
+        .map((slot) => `<span>${escapeHtml(slot.recipe.name)}</span>${startsEveningBefore(slot) ? `<span>↳ ${tr("începe de cu seară")}</span>` : ""}`)
         .join("");
       return `
       <details class="day-block day-fold" data-keep="day-${d.day}"${!hasToday && dayIndex === 0 ? " open" : ""}>
@@ -5954,23 +6209,23 @@ function renderResults(result) {
 
   const tooSmall = tooSmallText(result);
   const shortfallHtml = isShort && !tooSmall
-    ? `<div class="shortfall-note">Atenție: cu bugetul și filtrele curente acoperi <strong>${escapeHtml(formatCoverageShort(result.coveredDays, result.coveredExtraMeals))}</strong> (${result.coveredMeals}/${result.targetMeals} mese) ${askedText(result.days)}.</div>`
+    ? `<div class="shortfall-note">${tr`Atenție: cu bugetul și filtrele curente acoperi <strong>${escapeHtml(formatCoverageShort(result.coveredDays, result.coveredExtraMeals))}</strong> (${result.coveredMeals}/${result.targetMeals} mese) ${askedText(result.days)}.`}</div>`
     : "";
 
   const overBudget = result.totalCost - result.budget;
   const overBudgetHtml =
     overBudget > 0.005
-      ? `<div class="shortfall-note">${result.swapped ? "Cu rețetele alese" : "Cu prețurile actualizate"}, lista depășește bugetul cu <strong>${formatLei(overBudget)}</strong>. Apasă „Calculează planul” pentru rețete care încap.</div>`
+      ? `<div class="shortfall-note">${tr`${result.swapped ? tr("Cu rețetele alese") : tr("Cu prețurile actualizate")}, lista depășește bugetul cu <strong>${formatLei(overBudget)}</strong>. Apasă „Calculează planul” pentru rețete care încap.`}</div>`
       : "";
 
   const lowProtein = result.mealsPerDay >= 2 && result.avgProteinPerDay < 50;
   const proteinWarnHtml = lowProtein
-    ? `<div class="shortfall-note">Proteinele sunt sub 50 g pe zi de persoană (reperul de pe etichete). Ajută un buget mai mare${result.nutritionGoal === "proteine" ? "" : " sau obiectivul „Mai multe proteine”"}.</div>`
+    ? `<div class="shortfall-note">${tr`Proteinele sunt sub 50 g pe zi de persoană (reperul de pe etichete). Ajută un buget mai mare${result.nutritionGoal === "proteine" ? "" : tr(" sau obiectivul „Mai multe proteine”")}.`}</div>`
     : "";
   const nutriHint =
     result.mealsPerDay >= 2 && result.avgFiberPerDay < 18
-      ? "Aport estimat sub pragul optim — tipic pentru bugetele foarte strânse."
-      : "Aport estimat pe mesele planificate.";
+      ? tr("Aport estimat sub pragul optim — tipic pentru bugetele foarte strânse.")
+      : tr("Aport estimat pe mesele planificate.");
 
   const repeatMax = Math.max(0, ...Object.values(result.usageCount));
   // Întâi filtrele: când ele lasă prea puține rețete, un buget mai mare nu schimbă nimic
@@ -5978,45 +6233,45 @@ function renderResults(result) {
     repeatMax > maxRepeatsFor(result.days)
       ? filterLimitText(result, repeatMax) ||
         (result.budgetMode === "auto"
-          ? `La acest buget nu încape mai multă varietate: o rețetă apare de ${countWord(repeatMax, "dată", "ori")}. Cu un buget mai mare primești mai multe rețete diferite.`
+          ? tr`La acest buget nu încape mai multă varietate: o rețetă apare de ${countWord(repeatMax, tr("dată"), tr("ori"))}. Cu un buget mai mare primești mai multe rețete diferite.`
           : "")
       : "";
   const repeatHtml = repeatNote ? `<p class="muted" style="margin: 6px 0 0;">${escapeHtml(repeatNote)}</p>` : "";
 
   const fishNote = result.noFish && !planSlots(result).some((s) => hasFish(s.recipe))
-    ? `<p class="muted fish-note" style="margin: 6px 0 0;">La acest buget peștele nu încape; cu un buget mai mare apare în meniu.</p>`
+    ? `<p class="muted fish-note" style="margin: 6px 0 0;">${tr`La acest buget peștele nu încape; cu un buget mai mare apare în meniu.`}</p>`
     : "";
 
   // Până apeși „Calculează planul” (nicio setare salvată), planul afișat e doar un exemplu
   const exampleHtml = loadPrefs()
     ? ""
-    : `<p class="example-note"><strong>Exemplu:</strong> plan pentru ${String(result.budget).replace(".", ",")} lei, ${countWord(result.people, "persoană", "persoane")} și ${countWord(result.days, "zi", "zile")}. Pune cifrele tale sus și apasă „Calculează planul”.</p>`;
+    : `<p class="example-note">${tr`<strong>Exemplu:</strong> plan pentru ${dec(result.budget)} lei, ${countWord(result.people, tr("persoană"), tr("persoane"))} și ${countWord(result.days, tr("zi"), tr("zile"))}. Pune cifrele tale sus, alege orașul și apasă „Calculează planul”.`}</p>`;
 
   container.innerHTML = `
     ${tooSmall ? tooSmallHtml(tooSmall) : ""}
     ${unclear.map((text) => `<div class="card notice exclusion-warn">⚠ ${escapeHtml(text)}</div>`).join("")}
     <div class="card summary-grid">
       ${exampleHtml}
-      <span>Total <strong class="big-val">${formatLei(result.totalCost)}</strong></span>
-      <span>Rămân <strong class="big-val accent">${formatLei(result.remainingBudget)}</strong><button type="button" class="info-btn" aria-label="Informații despre suma rămasă" aria-controls="budgetInfo" aria-expanded="${budgetInfoOpen}">i</button></span>
+      <span>${tr`Total <strong class="big-val">${formatLei(result.totalCost)}</strong>`}</span>
+      <span>${tr`Rămân <strong class="big-val accent">${formatLei(result.remainingBudget)}</strong>`}<button type="button" class="info-btn" aria-label="${tr`Informații despre suma rămasă`}" aria-controls="budgetInfo" aria-expanded="${budgetInfoOpen}">i</button></span>
       <p id="budgetInfo" class="budget-info"${budgetInfoOpen ? "" : " hidden"}>${budgetInfoHtml(result)}</p>
       ${oneStoreHtml(result)}
     </div>
 
     <div class="card mode-card ${meta.cls}">
       <details class="plan-info" data-keep="plan-info">
-        <summary><span class="mode-badge">${escapeHtml(meta.label)}</span><span class="plan-more">Detalii</span></summary>
+        <summary><span class="mode-badge">${escapeHtml(meta.label)}</span><span class="plan-more">${tr`Detalii`}</span></summary>
         <p class="mode-desc">${escapeHtml((rules.diets.size || rules.excluded.size) && !lowSpend ? neutralModeDesc(result.mode, rules.excluded) : meta.desc)}</p>
         <div class="mode-meta-row">
-          <span><strong>Mese acoperite:</strong> ${result.coveredMeals} / ${result.targetMeals}</span>
-          <span><strong>Cost real/pers./zi:</strong> ${formatLei(result.actualCostPerPersonDay)}</span>
-          <span><strong>Buget:</strong> ${formatLei(result.budgetPerPersonDay)}/pers./zi · mod ${modeOrigin}</span>
-          <span><strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}</span>
-          <span><strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}${nutrientText(result.avgProteinPerDay, dailyValue(planSlots(result), result.mealsPerDay, "carbs"), dailyValue(planSlots(result), result.mealsPerDay, "fat"), result.avgFiberPerDay)}</span>
-          <span><strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}</span>
+          <span>${tr`<strong>Mese acoperite:</strong> ${result.coveredMeals} / ${result.targetMeals}`}</span>
+          <span>${tr`<strong>Cost real/pers./zi:</strong> ${formatLei(result.actualCostPerPersonDay)}`}</span>
+          <span>${tr`<strong>Buget:</strong> ${formatLei(result.budgetPerPersonDay)}/pers./zi · mod ${modeOrigin}`}</span>
+          <span>${tr`<strong>Obiectiv nutrițional:</strong> ${escapeHtml(goalLabel)}`}</span>
+          <span>${tr`<strong>Nutrienți estimați/pers./zi:</strong> ${kcalText(dailyKcal(planSlots(result), result.mealsPerDay))}${nutrientText(result.avgProteinPerDay, dailyValue(planSlots(result), result.mealsPerDay, "carbs"), dailyValue(planSlots(result), result.mealsPerDay, "fat"), result.avgFiberPerDay)}`}</span>
+          <span>${tr`<strong>Autonomie maximă (mod economie):</strong> ~${escapeHtml(maxEcoText)}`}</span>
         </div>
         <p class="muted" style="margin: 6px 0 0;">${escapeHtml(nutriHint)}</p>
-        <p class="muted" style="margin: 6px 0 0;">Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină${result.nutritionGoal === "rafinate" ? "; pâinea, lipiile sau orezul alături apar doar unde e nevoie" : " (cu garnitură)"}.</p>${cookingNote(result)}
+        <p class="muted" style="margin: 6px 0 0;">${tr`Porțiile țintesc ~500 kcal la mic dejun și ~750 la prânz și cină${result.nutritionGoal === "rafinate" ? tr("; pâinea, lipiile sau orezul alături apar doar unde e nevoie") : tr(" (cu garnitură)")}.`}</p>${cookingNote(result)}
       </details>
       ${shortfallHtml}
       ${overBudgetHtml}
@@ -6025,17 +6280,17 @@ function renderResults(result) {
       ${fishNote}
     </div>
 
-    <div class="tabs" role="tablist" aria-label="Alege ce vezi">
-      ${tabButtonHtml("shop", "Cumpărături")}
-      ${tabButtonHtml("menu", "Meniu")}
+    <div class="tabs" role="tablist" aria-label="${tr`Alege ce vezi`}">
+      ${tabButtonHtml("shop", tr("Cumpărături"))}
+      ${tabButtonHtml("menu", tr("Meniu"))}
     </div>
 
     <div class="card" id="panelShop" role="tabpanel" aria-labelledby="tabShop"${activeTab === "shop" ? "" : " hidden"}>
       <div class="card-header">
-        <h2>Listă de cumpărături</h2>
-        <button type="button" id="copyListBtn" class="link-btn">Copiază</button>
+        <h2>${tr`Listă de cumpărături`}</h2>
+        <button type="button" id="copyListBtn" class="link-btn">${tr`Copiază`}</button>
       </div>
-      <button type="button" id="sendListBtn" class="btn-primary send-list-btn">${SHARE_ICON}Trimite lista</button>
+      <button type="button" id="sendListBtn" class="btn-primary send-list-btn">${tr`${SHARE_ICON}Trimite lista`}</button>
       <p class="muted send-note" hidden></p>
       ${reminder ? `<p class="diet-reminder">⚠ ${escapeHtml(reminder)}</p>` : ""}
       ${bread ? `<p class="diet-reminder">⚠ ${escapeHtml(bread)}</p>` : ""}
@@ -6051,18 +6306,18 @@ function renderResults(result) {
       ${shoppedHtml(result)}
       ${receiptHtml(result)}
       ${stockBoxHtml()}
-      <p class="muted footnote"><strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru. Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare.${
-        result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? " Produsele la kg sunt calculate pe cantitatea exactă." : ""
+      <p class="muted footnote">${tr`<strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru. Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare.${
+        result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? tr(" Produsele la kg sunt calculate pe cantitatea exactă.") : ""
       }${
-        pricesSyncFailed ? " <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon." : ""
-      }</p>
+        pricesSyncFailed ? tr(" <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon.") : ""
+      }`}</p>
     </div>
 
     <div id="panelMenu" role="tabpanel" aria-labelledby="tabMenu"${activeTab === "menu" ? "" : " hidden"}>
     <div class="card" id="planCard">
       <div class="card-header">
-        <h2>Plan pe zile (${persLabel})</h2>
-        <button type="button" id="newMenuBtn" class="btn-secondary">↻ Alt meniu</button>
+        <h2>${tr`Plan pe zile (${persLabel})`}</h2>
+        <button type="button" id="newMenuBtn" class="btn-secondary">${tr`↻ Alt meniu`}</button>
       </div>
       ${menuNote ? `<p class="muted menu-note">${escapeHtml(menuNote)}</p>` : ""}
       <div class="days-wrap">${scheduleHtml}</div>
@@ -6081,9 +6336,9 @@ function copyShoppingList() {
   const btn = document.getElementById("copyListBtn");
   const done = () => {
     if (!btn) return;
-    btn.textContent = "Copiat!";
+    btn.textContent = tr("Copiat!");
     setTimeout(() => {
-      btn.textContent = "Copiază";
+      btn.textContent = tr("Copiază");
     }, 1500);
   };
 
@@ -6113,7 +6368,7 @@ function fallbackCopy(text, onDone) {
     if (!document.execCommand("copy")) throw new Error("copy");
     onDone();
   } catch {
-    showError("Nu am putut copia automat lista în clipboard.");
+    showError(tr("Nu am putut copia automat lista în clipboard."));
   }
   document.body.removeChild(ta);
 }
@@ -6153,23 +6408,23 @@ function updateMoreSummary() {
   const cuisines = [...document.querySelectorAll('input[name="cuisine"]:checked')].map((el) => cuisineById[el.value]?.name || el.value);
   const allCuisines = document.querySelectorAll('input[name="cuisine"]').length;
   const meals = Number(field("mealsPerDay").value);
-  const storeText = stores.length > 2 ? countWord(stores.length, "magazin", "magazine") : stores.join(", ") || "niciun magazin";
+  const storeText = stores.length > 2 ? countWord(stores.length, tr("magazin"), tr("magazine")) : stores.join(", ") || tr("niciun magazin");
   const parts = [
-    countWord(meals, "masă", "mese"),
+    countWord(meals, tr("masă"), tr("mese")),
     stores.length > 3 ? `⚠ ${storeText}` : storeText,
     cuisines.length === allCuisines
-      ? "toate bucătăriile"
+      ? tr("toate bucătăriile")
       : cuisines.length === 1
       ? cuisines[0]
       : cuisines.length
-      ? countWord(cuisines.length, "bucătărie", "bucătării")
-      : "nicio bucătărie"
+      ? countWord(cuisines.length, tr("bucătărie"), tr("bucătării"))
+      : tr("nicio bucătărie")
   ];
   for (const id of ["budgetMode", "nutritionGoal"]) {
     if (field(id).value !== "auto") parts.push(field(id).selectedOptions[0].text);
   }
-  if (field("batch").value === "1") parts.push("gătit la fiecare masă");
-  if (field("brand").checked) parts.push("de marcă");
+  if (field("batch").value === "1") parts.push(tr("gătit la fiecare masă"));
+  if (field("brand").checked) parts.push(tr("de marcă"));
   box.textContent = parts.join(" · ");
 }
 
@@ -6219,6 +6474,7 @@ function populateForm(prefs) {
     )
     .join("");
 
+  populateCities();
   document.getElementById("budget").value = prefs?.budget ?? 150;
   document.getElementById("people").value = prefs?.people ?? 2;
   document.getElementById("days").value = prefs?.days ?? 3;
@@ -6237,6 +6493,52 @@ function populateForm(prefs) {
 
   updateSelectionCounters();
   requestAnimationFrame(updateAllCarouselEdges);
+}
+
+function populateCities() {
+  const select = document.getElementById("city");
+  if (!select) return;
+  const county = (name) => (name ? ` (${LANG === "ro" ? name : plainName(name)})` : "");
+  select.innerHTML = [`<option value="" disabled>${escapeHtml(tr("Alege orașul"))}</option>`]
+    .concat(CITIES.map(([id, , c]) => `<option value="${id}">${escapeHtml(cityName(id) + county(c))}</option>`))
+    .join("");
+  select.value = cityId;
+}
+
+const cityMissing = () => !cityId && Boolean(document.getElementById("city"));
+
+// Fără oraș nu calculăm și nu trimitem prețuri: arătăm câmpul
+function askCity() {
+  planFormOpen = true;
+  updatePlanLine();
+  const error = document.getElementById("cityError");
+  error.textContent = tr("Alege orașul în care faci cumpărăturile.");
+  error.hidden = false;
+  const select = document.getElementById("city");
+  select.focus({ preventScroll: true });
+  select.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function chooseCity(value) {
+  const first = !cityId;
+  cityId = cityName(value) ? value : "";
+  writeStored(CITY_KEY, cityId || null);
+  document.getElementById("cityError").hidden = true;
+  if (first && cityId) moveOwnPrices(cityId);
+  planFormOpen = true; // formularul rămâne deschis cât alegi
+  sharedPrices = loadCachedPrices();
+  applySharedPrices();
+  refreshDisplayedPrices();
+  updatePlanLine();
+  syncSharedPrices().then((changed) => changed && refreshDisplayedPrices());
+}
+
+// Prețurile tale salvate înainte să ai oraș sunt din orașul pe care îl alegi prima dată
+function moveOwnPrices(city) {
+  if (city === CAPITAL) return;
+  setMyVariants(
+    Object.fromEntries(Object.entries(myVariants).map(([key, v]) => [key.split("__").length === 2 ? `${city}__${key}` : key, v]))
+  );
 }
 
 function readFormPrefs() {
@@ -6264,6 +6566,7 @@ function readFormPrefs() {
 }
 
 function wireControls() {
+  document.getElementById("city")?.addEventListener("change", (e) => chooseCity(e.target.value));
   document.getElementById("brand")?.addEventListener("change", flashBrandHint);
   document.getElementById("stores")?.addEventListener("change", updateSelectionCounters);
   document.getElementById("cuisines")?.addEventListener("change", updateSelectionCounters);
@@ -6308,7 +6611,7 @@ function wireControls() {
 /* ----- Copia de siguranță și îndemnul „pe ecranul principal” ----- */
 
 // Doar datele tale: parolele, sesiunile, codul telefonului și cache-ul de prețuri nu intră în copie
-const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY, TASTE_KEY, RECEIPTS_KEY, VARIANT_KEY, MY_RECIPES_KEY];
+const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY, TASTE_KEY, RECEIPTS_KEY, VARIANT_KEY, MY_RECIPES_KEY, CITY_KEY];
 const HINT_KEY = "cos_retete_indemn_v1"; // îndemnul de instalare a fost închis
 let pendingBackup = null; // copia aleasă, până confirmi încărcarea
 
@@ -6342,7 +6645,7 @@ async function saveBackup() {
   const file = new File([backupText()], name, { type: "application/json" });
   // Pe iPhone, meniul de partajare are „Salvează în Fișiere”
   if (isIOS() && navigator.canShare?.({ files: [file] })) {
-    showBackupMsg("Alege „Salvează în Fișiere”, ca s-o găsești mai târziu.");
+    showBackupMsg(tr("Alege „Salvează în Fișiere”, ca s-o găsești mai târziu."));
     try {
       await navigator.share({ files: [file] });
       return;
@@ -6357,7 +6660,7 @@ async function saveBackup() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  showBackupMsg(`Am salvat fișierul „${name}” (de obicei în Descărcări).`);
+  showBackupMsg(tr`Am salvat fișierul „${name}” (de obicei în Descărcări).`);
 }
 
 function readBackup(text) {
@@ -6378,11 +6681,11 @@ async function pickBackup(input) {
   try {
     pendingBackup = readBackup(await file.text());
   } catch {
-    return showBackupMsg("Fișierul acesta nu e o copie Chibzuit. Datele au rămas cum erau.");
+    return showBackupMsg(tr("Fișierul acesta nu e o copie Chibzuit. Datele au rămas cum erau."));
   }
   const when = formatDate(pendingBackup.savedAt);
   document.getElementById("backupQuestion").textContent =
-    `Înlocuiești datele de pe acest telefon cu cele din copia${when ? ` din ${when}` : ""}?`;
+    tr`Înlocuiești datele de pe acest telefon cu cele din copia${when ? tr` din ${when}` : ""}?`;
   document.getElementById("backupConfirm").hidden = false;
 }
 
@@ -6392,10 +6695,10 @@ function restoreBackup() {
     for (const key of BACKUP_KEYS) {
       const value = pendingBackup.data[key];
       if (typeof value === "string") localStorage.setItem(key, value);
-      else localStorage.removeItem(key);
+      else if (key !== CITY_KEY) localStorage.removeItem(key); // o copie mai veche, fără oraș, îl păstrează pe cel de acum
     }
   } catch {
-    return showBackupMsg("Telefonul nu lasă aplicația să salveze datele (poate e navigare privată).");
+    return showBackupMsg(tr("Telefonul nu lasă aplicația să salveze datele (poate e navigare privată)."));
   }
   location.reload();
 }
@@ -6426,8 +6729,8 @@ function setupInstallHint(firstRun) {
   const home = isHomeScreenApp();
   if (!isIOS() || readStored(HINT_KEY) || (home && !firstRun)) return;
   document.getElementById("installText").textContent = home
-    ? "Ai deja datele în Safari? Salvează acolo o copie și încarc-o aici: lista și cămara din Safari nu vin singure."
-    : "📲 În Safari, datele se pot șterge dacă nu intri cam o săptămână. Pune aplicația pe ecranul principal: Partajare (pătratul cu săgeată; uneori în meniul „…”) → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.";
+    ? tr("Ai deja datele în Safari? Salvează acolo o copie și încarc-o aici: lista și cămara din Safari nu vin singure.")
+    : tr("📲 În Safari, datele se pot șterge dacă nu intri cam o săptămână. Pune aplicația pe ecranul principal: Partajare (pătratul cu săgeată; uneori în meniul „…”) → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.");
   document.getElementById("installBackupBtn").hidden = home;
   document.getElementById("installLoadBtn").hidden = !home;
   document.getElementById("installHint").hidden = false;
@@ -6481,6 +6784,7 @@ function wireInfoDrawer() {
 async function planFromForm() {
   hideError();
   if (await isAdminCode(document.getElementById("budget").value)) return revealAdmin();
+  if (cityMissing()) return askCity();
   const prefs = readFormPrefs();
   savePrefs(prefs);
   await syncBeforePlanning();
@@ -6512,12 +6816,12 @@ async function planFromForm() {
 
 /* ----- „Rețetele mele”: le scrii tu, iar după aprobare le primesc toți ----- */
 
-const MEAL_TYPES = { principal: "Prânz / cină", mic_dejun: "Mic dejun" };
+const MEAL_TYPES = { principal: tr("Prânz / cină"), mic_dejun: tr("Mic dejun") };
 const RECIPE_STATUS = {
-  approved: "Aprobată: o primesc toți",
-  waiting: "În așteptare la admin",
-  unsent: "Netrimisă încă, reîncerc automat",
-  local: "Doar pe telefonul tău"
+  approved: tr("Aprobată: o primesc toți"),
+  waiting: tr("În așteptare la admin"),
+  unsent: tr("Netrimisă încă, reîncerc automat"),
+  local: tr("Doar pe telefonul tău")
 };
 
 const hasKey = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -6559,7 +6863,7 @@ function cleanRecipe(raw) {
 }
 
 // Ce trebuie cumpărat în afara aplicației; ce e „(opțional)” nu contează
-const extrasNeeded = (recipe) => (recipe.extras || []).filter((t) => !/\(opțional\)/i.test(t));
+const extrasNeeded = (recipe) => (recipe.extras || []).filter((t) => !/\((opțional|optional)\)/i.test(t));
 
 // Ce e scris de mână la „separat” nu poate fi verificat la alergii și regim
 const hasDietRules = (rules) => Boolean(rules.diets.size || rules.excluded.size || rules.health.length || rules.unknown.length);
@@ -6570,7 +6874,7 @@ function toAppRecipe(recipe, id, source) {
     ...recipe,
     id,
     source,
-    steps: recipe.steps.length ? recipe.steps : ["Gătește după rețeta ta; cantitățile de mai sus sunt pentru porțiile din plan."],
+    steps: recipe.steps.length ? recipe.steps : [tr("Gătește după rețeta ta; cantitățile de mai sus sunt pentru porțiile din plan.")],
     garnitura: recipe.garnitura.length ? recipe.garnitura : undefined
   };
 }
@@ -6712,7 +7016,8 @@ function onRecipesChanged() {
 
 // Cuvinte care nu spun ce fel e („sarmale ca la mama acasă”)
 const TITLE_FILLER = new Set(
-  "de cu si la in din pe ca a al ale o un reteta retete casa mea mele mamei bunicii bunica mama traditionala traditional traditionale simpla simplu rapida rapid buna bun bune gustoasa gustos acasa stil dupa sau mancare fel pentru".split(" ")
+  ("de cu si la in din pe ca a al ale o un reteta retete casa mea mele mamei bunicii bunica mama traditionala traditional traditionale simpla simplu rapida rapid buna bun bune gustoasa gustos acasa stil dupa sau mancare fel pentru" +
+    " with and the an of on my mum mums mom moms grandma grandmas classic simple quick easy good tasty homemade home style recipe recipes dish food from for or").split(" ")
 );
 const TITLE_SYNONYMS = {
   tocan: "tocanit", sarmalut: "sarmal", parjoal: "chiftel", chiftelut: "chiftel", vacut: "vit", vitel: "vit", gulyas: "gulas",
@@ -6725,22 +7030,28 @@ const DISH_WORDS = new Set(
 );
 const SWEET_DISHES = new Set(["chec", "prajitur", "clatit", "omlet", "budinc"]);
 const GROUND_DISHES = new Set(["chiftel", "sarmal", "musac", "lasagn", "burger"]);
-const CUT_FOR = { pui: "piept_pui", porc: "muschi_porc", vita: "vita_bucati", carne: "muschi_porc" };
-const GROUND_FOR = { porc: "carne_porc_tocata", vita: "carne_vita", carne: "carne_porc_tocata" };
+const CUT_FOR = { pui: "piept_pui", porc: "muschi_porc", vita: "vita_bucati", carne: "muschi_porc", chicken: "piept_pui", pork: "muschi_porc", beef: "vita_bucati", meat: "muschi_porc" };
+const GROUND_FOR = { porc: "carne_porc_tocata", vita: "carne_vita", carne: "carne_porc_tocata", pork: "carne_porc_tocata", beef: "carne_vita", meat: "carne_porc_tocata" };
 const PROTEIN_TAGS = ["carne", "peste", "leguminoase", "soia"];
 const TITLE_BANNED = { vegan: ["carne", "peste", "lactate", "oua"], vegetarian: ["carne", "peste"] };
-const RESTRICTION_WORDS = /\b(de post|post|vegana?|vegetariana?|fara carne)\b/g;
+const RESTRICTION_WORDS = /\b(de post|post|vegana?|vegetariana?|fara carne|lenten|fasting|meatless|meat free)\b/g;
 
 const isProtein = (id) => (ingById[id]?.tags || []).some((t) => PROTEIN_TAGS.includes(t));
 const plainTitle = (text) => normalizeText(text).replace(/[^a-z]+/g, " ").trim();
 
 function stemWord(word) {
-  let stem = word.length > 4 ? word.replace(/(urilor|urile|ului|ul)$/, "") : word;
+  // pluralul englezesc: „meatballs” = „meatball”, „potatoes” = „potato”
+  const single = LANG === "en" && word.length > 3 ? word.replace(/ies$/, "y").replace(/oes$/, "o").replace(/([^s])s$/, "$1") : word;
+  let stem = single.length > 4 ? single.replace(/(urilor|urile|ului|ul)$/, "") : single;
   while (stem.length > 3 && /[aeiu]$/.test(stem)) stem = stem.slice(0, -1);
   return hasKey(TITLE_SYNONYMS, stem) ? TITLE_SYNONYMS[stem] : stem;
 }
 
 const titleWords = (text) => plainTitle(text).split(" ").filter((w) => w && !TITLE_FILLER.has(w)).map(stemWord);
+// Aceleași feluri, numite în engleză
+for (const w of "soup stew roast pizza pie meatball roll moussaka pilaf risotto omelette pancake pudding tart curry chili chilli goulash paprikash salad cream sauce puree gratin roulade schnitzel burger wrap sandwich cake lasagne lasagna".split(" ")) DISH_WORDS.add(stemWord(w));
+for (const w of "cake pancake omelette pudding".split(" ")) SWEET_DISHES.add(stemWord(w));
+for (const w of "meatball roll moussaka lasagne lasagna burger".split(" ")) GROUND_DISHES.add(stemWord(w));
 
 // Alimentele numite în titlu („chiftele de linte” → linte), cu produsele care le acoperă
 function titleFoods(cleaned) {
@@ -6784,7 +7095,7 @@ function titleCandidates() {
     if (!dish.recipe) add(1, dish.name, { ...dish, steps: [] }, dish.aliases);
     else if (recipe) add(1, recipe.name, recipe, dish.aliases);
   }
-  for (const r of baseRecipes) add(2, r.name, r);
+  for (const r of baseRecipes) add(2, r.name, r, r.nameRo ? [r.nameRo] : []);
   return list;
 }
 
@@ -6823,7 +7134,7 @@ function usualIngredients(pool, dish, foods) {
 // Propunerea pentru un titlu: felul exact, apoi cele apropiate, apoi doar ce e sigur
 function suggestRecipe(title) {
   const plain = plainTitle(title);
-  const restriction = /\b(post|vegana?)\b/.test(plain) ? "vegan" : /\b(vegetariana?|fara carne)\b/.test(plain) ? "vegetarian" : "";
+  const restriction = /\b(post|vegana?|lenten|fasting)\b/.test(plain) ? "vegan" : /\b(vegetariana?|fara carne|meatless|meat free)\b/.test(plain) ? "vegetarian" : "";
   const cleaned = plain.replace(RESTRICTION_WORDS, " ");
   const words = titleWords(cleaned);
   const foods = titleFoods(cleaned);
@@ -6891,10 +7202,10 @@ function suggestRecipe(title) {
 /* ----- Fereastra „Rețeta ta” ----- */
 
 const SOURCE_TEXT = {
-  match: (s) => `Am pornit de la „${s.name}”. Corectează ce e diferit la tine.`,
-  usual: () => "Nu avem felul ăsta: am pus ce se folosește de obicei la cele asemănătoare. Verifică bine.",
-  title: () => "Nu avem felul ăsta: am pus doar ce spune titlul. Adaugă restul.",
-  none: () => "Nu avem felul ăsta. Adaugă tu ingredientele."
+  match: (s) => tr`Am pornit de la „${s.name}”. Corectează ce e diferit la tine.`,
+  usual: () => tr("Nu avem felul ăsta: am pus ce se folosește de obicei la cele asemănătoare. Verifică bine."),
+  title: () => tr("Nu avem felul ăsta: am pus doar ce spune titlul. Adaugă restul."),
+  none: () => tr("Nu avem felul ăsta. Adaugă tu ingredientele.")
 };
 
 function showRecipeText(id, text) {
@@ -6917,7 +7228,7 @@ function openRecipeDialog() {
 
 function proposeRecipe() {
   const name = $id("recipeName").value.trim();
-  showRecipeText("recipeNameError", name ? "" : "Scrie numele felului.");
+  showRecipeText("recipeNameError", name ? "" : tr("Scrie numele felului."));
   if (!name) return;
   const main = suggestRecipe(name);
   draftOptions = [main, ...main.alternatives];
@@ -6941,7 +7252,7 @@ function loadSuggestion(s) {
   $id("recipeSteps").value = s.steps.join("\n");
   $id("recipeSource").textContent = SOURCE_TEXT[s.kind](s);
   $id("recipeAlts").innerHTML = draftOptions
-    .map((o, i) => (o === s ? "" : `<button type="button" class="link-btn recipe-alt" data-i="${i}">Sau: ${escapeHtml(o.name)}</button>`))
+    .map((o, i) => (o === s ? "" : `<button type="button" class="link-btn recipe-alt" data-i="${i}">${tr`Sau: ${escapeHtml(o.name)}`}</button>`))
     .join("");
   $id("recipeChecked").checked = false;
   showRecipeText("recipeError", "");
@@ -6956,12 +7267,12 @@ function renderDraftRows() {
     .map((item) => {
       const ing = ingById[item.id];
       const name = escapeHtml(ing.name);
-      const value = item.qty > 0 ? String(item.qty).replace(".", ",") : "";
+      const value = item.qty > 0 ? dec(item.qty) : "";
       return `<li data-id="${escapeHtml(item.id)}">
         <span class="ri-name">${name}</span>
-        <input type="text" inputmode="decimal" autocomplete="off" value="${value}" aria-label="Cantitate: ${name}" />
-        <span class="ri-unit">${escapeHtml(ing.unit)}</span>
-        <button type="button" class="ri-remove" aria-label="Scoate: ${name}">×</button>
+        <input type="text" inputmode="decimal" autocomplete="off" value="${value}" aria-label="${tr`Cantitate: ${name}`}" />
+        <span class="ri-unit">${escapeHtml(unitLabel(ing.unit))}</span>
+        <button type="button" class="ri-remove" aria-label="${tr`Scoate: ${name}`}">×</button>
       </li>`;
     })
     .join("");
@@ -6970,7 +7281,7 @@ function renderDraftRows() {
 function renderDraftExtras() {
   $id("recipeExtras").innerHTML = draft.extras
     .map((text, i) => `<li><span class="ri-name">${escapeHtml(text)}</span>
-      <button type="button" class="ri-remove" data-i="${i}" aria-label="Scoate: ${escapeHtml(text)}">×</button></li>`)
+      <button type="button" class="ri-remove" data-i="${i}" aria-label="${tr`Scoate: ${escapeHtml(text)}`}">×</button></li>`)
     .join("");
 }
 
@@ -6984,7 +7295,7 @@ function rescaleDraft() {
     if (!base) continue;
     item.qty = roundQty((base.qty * servings) / draft.base.servings, item.id);
     const input = $id("recipeItems").querySelector(`li[data-id="${item.id}"] input`);
-    if (input) input.value = String(item.qty).replace(".", ",");
+    if (input) input.value = dec(item.qty);
   }
 }
 
@@ -7005,14 +7316,14 @@ function saveRecipeDraft() {
   const servings = Number($id("recipeServings").value);
   const timeMin = Number($id("recipeTime").value);
   const steps = $id("recipeSteps").value.split("\n").map((t) => t.trim()).filter(Boolean);
-  if (!name) return fail("Scrie numele felului.");
-  if (!Number.isInteger(servings) || servings < 1 || servings > 50) return fail("Porțiile: un număr întreg între 1 și 50.");
-  if (!Number.isInteger(timeMin) || timeMin < 1 || timeMin > 600) return fail("Timpul: între 1 și 600 de minute.");
-  if (!draft.items.length) return fail("Adaugă cel puțin un ingredient.");
+  if (!name) return fail(tr("Scrie numele felului."));
+  if (!Number.isInteger(servings) || servings < 1 || servings > 50) return fail(tr("Porțiile: un număr întreg între 1 și 50."));
+  if (!Number.isInteger(timeMin) || timeMin < 1 || timeMin > 600) return fail(tr("Timpul: între 1 și 600 de minute."));
+  if (!draft.items.length) return fail(tr("Adaugă cel puțin un ingredient."));
   const empty = draft.items.find((i) => !(i.qty > 0 && i.qty <= 100000));
-  if (empty) return fail(`Completează cantitatea la „${ingById[empty.id].name}”.`);
-  if (steps.length > 20 || steps.some((t) => t.length > 300)) return fail("Cel mult 20 de pași, fiecare de cel mult 300 de caractere.");
-  if (!$id("recipeChecked").checked) return fail("Bifează „Am verificat ingredientele și cantitățile”.");
+  if (empty) return fail(tr`Completează cantitatea la „${ingById[empty.id].name}”.`);
+  if (steps.length > 20 || steps.some((t) => t.length > 300)) return fail(tr("Cel mult 20 de pași, fiecare de cel mult 300 de caractere."));
+  if (!$id("recipeChecked").checked) return fail(tr("Bifează „Am verificat ingredientele și cantitățile”."));
   const side = $id("recipeSide").value;
   const recipe = cleanRecipe({
     name,
@@ -7025,13 +7336,13 @@ function saveRecipeDraft() {
     steps,
     garnitura: side === (draft.garnitura[0] || "") ? draft.garnitura : side ? [side] : []
   });
-  if (!recipe || JSON.stringify(recipe).length > 3900) return fail("Rețeta e prea lungă: scurtează pașii.");
+  if (!recipe || JSON.stringify(recipe).length > 3900) return fail(tr("Rețeta e prea lungă: scurtează pașii."));
   myRecipes = [{ id: `u_${randomHex(8)}`, at: new Date().toISOString(), sentAt: "", local: false, ...recipe }, ...myRecipes];
   saveMyRecipes();
   mergeRecipes();
   $id("recipeDialog").close();
   placingRecipe = "";
-  myRecipeNote = `„${recipe.name}” e salvată. Apasă „Pune în meniu” ca s-o gătești.`;
+  myRecipeNote = tr`„${recipe.name}” e salvată. Apasă „Pune în meniu” ca s-o gătești.`;
   redraw();
   sendMyRecipes().then((sent) => sent && redraw());
 }
@@ -7059,15 +7370,15 @@ function placeOptions(result, recipe) {
 function placeHtml(result, recipe) {
   const options = placeOptions(result, recipe);
   if (!options.length) {
-    const what = recipe.mealType === "mic_dejun" ? "mic dejun (alege 3 mese în „Schimbă”)" : "prânz sau cină";
-    return `<p class="muted mr-chooser">Nu am alt loc: planul de acum nu are ${what}.</p>`;
+    const what = recipe.mealType === "mic_dejun" ? tr("mic dejun (alege 3 mese în „Schimbă”)") : tr("prânz sau cină");
+    return `<p class="muted mr-chooser">${tr`Nu am alt loc: planul de acum nu are ${what}.`}</p>`;
   }
   return `<div class="mr-chooser">
-    <select class="mr-slot" aria-label="La ce masă?">${options
+    <select class="mr-slot" aria-label="${tr`La ce masă?`}">${options
       .map(({ day, index, slot }) =>
-        `<option value="${day}-${index}">${escapeHtml(`${dayName(result, day)} · ${slot.slotLabel} (acum: ${slot.recipe.name})`)}</option>`)
+        `<option value="${day}-${index}">${escapeHtml(tr`${dayName(result, day)} · ${tr(slot.slotLabel)} (acum: ${slot.recipe.name})`)}</option>`)
       .join("")}</select>
-    <button type="button" class="btn-primary mr-put" data-id="${escapeHtml(recipe.id)}">Pune</button>
+    <button type="button" class="btn-primary mr-put" data-id="${escapeHtml(recipe.id)}">${tr`Pune`}</button>
   </div>`;
 }
 
@@ -7081,11 +7392,11 @@ function myRecipesHtml(result) {
       <li>
         <div class="mr-info">
           <strong>${escapeHtml(r.name)}</strong>
-          <div class="muted"><span class="mr-status">${RECIPE_STATUS[status]}${left ? ` (mai are ${countWord(left, "zi", "zile")})` : ""}</span> · ${countWord(r.servings, "porție", "porții")} · ${MEAL_TYPES[r.mealType]}</div>
+          <div class="muted"><span class="mr-status">${RECIPE_STATUS[status]}${left ? tr` (mai are ${countWord(left, tr("zi"), tr("zile"))})` : ""}</span> · ${countWord(r.servings, tr("porție"), tr("porții"))} · ${MEAL_TYPES[r.mealType]}</div>
         </div>
         <div class="mr-actions">
-          <button type="button" class="btn-secondary mr-plan" data-id="${id}" aria-expanded="${placingRecipe === r.id}">Pune în meniu</button>
-          ${status === "approved" ? "" : `<button type="button" class="link-btn mr-delete" data-id="${id}">Șterge</button>`}
+          <button type="button" class="btn-secondary mr-plan" data-id="${id}" aria-expanded="${placingRecipe === r.id}">${tr`Pune în meniu`}</button>
+          ${status === "approved" ? "" : `<button type="button" class="link-btn mr-delete" data-id="${id}">${tr`Șterge`}</button>`}
         </div>
         ${placingRecipe === r.id ? placeHtml(result, r) : ""}
       </li>`;
@@ -7094,11 +7405,11 @@ function myRecipesHtml(result) {
   return `
     <div class="card" id="myRecipesCard">
       <div class="card-header">
-        <h2>Rețetele mele</h2>
-        <button type="button" id="addRecipeBtn" class="btn-secondary">+ Rețeta mea</button>
+        <h2>${tr`Rețetele mele`}</h2>
+        <button type="button" id="addRecipeBtn" class="btn-secondary">${tr`+ Rețeta mea`}</button>
       </div>
       ${myRecipeNote ? `<p class="muted menu-note">${escapeHtml(myRecipeNote)}</p>` : ""}
-      ${rows ? `<ul id="myRecipes" class="my-recipes">${rows}</ul>` : `<p class="muted">Scrie numele unui fel: îți propunem ingredientele, le corectezi și îl pui în meniu.</p>`}
+      ${rows ? `<ul id="myRecipes" class="my-recipes">${rows}</ul>` : `<p class="muted">${tr`Scrie numele unui fel: îți propunem ingredientele, le corectezi și îl pui în meniu.`}</p>`}
     </div>`;
 }
 
@@ -7113,7 +7424,7 @@ function putMyRecipe(result, key, id) {
   const ready = prepareRecipe(recipe, rules, result.nutritionGoal);
   lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
   if (!ready) {
-    myRecipeNote = `„${recipe.name}” nu se potrivește cu excluderile sau regimul tău.`;
+    myRecipeNote = tr`„${recipe.name}” nu se potrivește cu excluderile sau regimul tău.`;
     return redraw();
   }
   const pick = enrichRecipe(ready, result.nutritionGoal, result.prefs.storeIds, result.people);
@@ -7126,8 +7437,8 @@ function putMyRecipe(result, key, id) {
   }
   recomputePlan(result);
   lastSwapKey = key;
-  myRecipeNote = `„${recipe.name}” e în meniu: ${dayName(result, day)}, ${slot.slotLabel.toLowerCase()}.`;
-  if (ready.extras?.length && hasDietRules(rules)) myRecipeNote += " Ce cumperi separat nu e verificat la excluderi: uită-te pe etichetă.";
+  myRecipeNote = tr`„${recipe.name}” e în meniu: ${dayName(result, day)}, ${tr(slot.slotLabel).toLowerCase()}.`;
+  if (ready.extras?.length && hasDietRules(rules)) myRecipeNote += tr(" Ce cumperi separat nu e verificat la excluderi: uită-te pe etichetă.");
   redraw();
 }
 
@@ -7144,14 +7455,14 @@ function removeFromPlan(result, id) {
 function deleteMyRecipe(id) {
   const recipe = myRecipes.find((r) => r.id === id);
   if (!recipe) return;
-  const sent = recipeStatus(recipe) === "waiting" ? " E deja trimisă, deci adminul o mai poate aproba." : "";
-  if (!confirm(`Ștergi „${recipe.name}” din rețetele tale?${sent}`)) return;
+  const sent = recipeStatus(recipe) === "waiting" ? tr(" E deja trimisă, deci adminul o mai poate aproba.") : "";
+  if (!confirm(tr`Ștergi „${recipe.name}” din rețetele tale?${sent}`)) return;
   myRecipes = myRecipes.filter((r) => r.id !== id);
   saveMyRecipes();
   mergeRecipes();
   if (lastResult) removeFromPlan(lastResult, id);
   placingRecipe = "";
-  myRecipeNote = `Am șters „${recipe.name}”.`;
+  myRecipeNote = tr`Am șters „${recipe.name}”.`;
   redraw();
 }
 
@@ -7168,7 +7479,7 @@ function planExtras(result) {
   }
   return [...uses].map(([text, names]) => [
     text,
-    [...names].map(([name, times]) => (times > 1 ? `${name} (de ${countWord(times, "dată", "ori")})` : name)).join(", ")
+    [...names].map(([name, times]) => (times > 1 ? tr`${name} (de ${countWord(times, tr("dată"), tr("ori"))})` : name)).join(", ")
   ]);
 }
 
@@ -7177,9 +7488,9 @@ function extrasHtml(result) {
   if (!extras.length) return "";
   return `
     <div class="own-products">
-      <strong>De cumpărat separat</strong> <span class="muted">· fără preț în aplicație, nu intră în total</span>
+      <strong>${tr`De cumpărat separat`}</strong> <span class="muted">${tr`· fără preț în aplicație, nu intră în total`}</span>
       <ul class="shop-list">${extras
-        .map(([text, names]) => `<li class="shop-item"><div class="shop-info"><strong>${escapeHtml(text)}</strong><div class="muted">pentru ${escapeHtml(names)}</div></div></li>`)
+        .map(([text, names]) => `<li class="shop-item"><div class="shop-info"><strong>${escapeHtml(text)}</strong><div class="muted">${tr`pentru ${escapeHtml(names)}`}</div></div></li>`)
         .join("")}</ul>
     </div>`;
 }
@@ -7189,10 +7500,10 @@ function wireMyRecipes() {
     .filter((c) => c.id !== "rapid")
     .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
     .join("");
-  $id("recipeSide").innerHTML = `<option value="">fără</option>${Object.entries(SIDE_DISHES)
+  $id("recipeSide").innerHTML = `<option value="">${tr`fără`}</option>${Object.entries(SIDE_DISHES)
     .map(([id, side]) => `<option value="${id}">${escapeHtml(side.label)}</option>`)
     .join("")}`;
-  $id("recipeAdd").innerHTML = `<option value="">+ Adaugă ingredient…</option>${stockOptionsHtml()}`;
+  $id("recipeAdd").innerHTML = `<option value="">${tr`+ Adaugă ingredient…`}</option>${stockOptionsHtml()}`;
 
   $id("results").addEventListener("click", (e) => {
     const button = e.target.closest("#addRecipeBtn, .mr-plan, .mr-put, .mr-delete");
@@ -7396,7 +7707,87 @@ function wireRecipeAdmin() {
   });
 }
 
+/* ----- Engleza: textele fixe, datele și butoanele RO/EN ----- */
+
+const DRAFT_KEY = "cos_retete_formular"; // ce ai scris în formular rămâne când schimbi limba
+
+// Textele fixe din index.html se caută după textul lor românesc
+function translatePage() {
+  if (LANG === "ro") return;
+  const find = (text) => {
+    const key = text.replace(/\s+/g, " ").trim();
+    return Object.hasOwn(EN.page, key) ? EN.page[key] : null;
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const found = find(node.textContent);
+    if (found !== null) node.textContent = node.textContent.match(/^\s*/)[0] + found + node.textContent.match(/\s*$/)[0];
+  }
+  for (const name of ["aria-label", "placeholder", "title", "alt"]) {
+    document.querySelectorAll(`[${name}]`).forEach((el) => {
+      const found = find(el.getAttribute(name));
+      if (found !== null) el.setAttribute(name, found);
+    });
+  }
+}
+
+// Numele și pașii în engleză peste datele din date.json (care rămâne neschimbat).
+// Numele românești rămân în nameRo: după ele se recunosc excluderile și titlurile scrise în română
+function applyEnglishData(data) {
+  const en = EN.data;
+  for (const i of data.ingredients) {
+    if (!en.ingredients[i.id]) continue;
+    i.nameRo = i.name;
+    i.name = en.ingredients[i.id];
+  }
+  for (const c of data.cuisines) c.name = en.cuisines[c.id] || c.name;
+  for (const r of data.recipes) {
+    if (!en.recipes[r.id]) continue;
+    r.nameRo = r.name;
+    [r.name, r.steps] = en.recipes[r.id];
+  }
+  for (const d of data.feluri || []) {
+    const t = en.dishes[d.id];
+    if (!t) continue;
+    d.aliases = [...(t.aliases || []), d.name, ...(d.aliases || [])];
+    d.name = t.name;
+    if (d.extras) d.extras = t.extras;
+  }
+}
+
+// Butoanele RO/EN: aplicația se reîncarcă în limba aleasă
+function wireLanguage() {
+  const box = document.querySelector(".lang-switch");
+  if (!box || !EN) return;
+  box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  box.hidden = false;
+  box.addEventListener("click", (e) => {
+    const lang = e.target.closest("button[data-lang]")?.dataset.lang;
+    if (!lang || lang === LANG) return;
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+      if (appData) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(readFormPrefs()));
+    } catch {
+      return; // fără stocare, limba nu s-ar păstra după reîncărcare
+    }
+    location.reload();
+  });
+}
+
+function takeDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+    sessionStorage.removeItem(DRAFT_KEY);
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
 async function init() {
+  document.documentElement.lang = LANG;
+  translatePage();
+  wireLanguage();
   const firstRun = !readStored(PLAN_KEY) && !readStored(PREFS_KEY);
   wireInfoDrawer(); // merge și dacă date.json nu se încarcă
   wireBackup();
@@ -7410,10 +7801,12 @@ async function init() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     appData = JSON.parse(text);
-    dataStamp = textStamp(text);
+    // lista salvată în cealaltă limbă se reface cu numele de acum (aceleași rețete)
+    dataStamp = LANG === "ro" ? textStamp(text) : `${textStamp(text)}:${LANG}`;
+    if (LANG === "en") applyEnglishData(appData);
   } catch (err) {
     showError(
-      `Nu am putut încărca date.json (${err.message}). Verifică dacă fișierul există lângă index.html și are JSON valid.`
+      tr`Nu am putut încărca date.json (${err.message}). Verifică dacă fișierul există lângă index.html și are JSON valid.`
     );
     return;
   }
@@ -7422,6 +7815,8 @@ async function init() {
   storeById = Object.fromEntries(appData.stores.map((s) => [s.id, s]));
   cuisineById = Object.fromEntries(appData.cuisines.map((c) => [c.id, c]));
 
+  const savedCity = readStored(CITY_KEY);
+  cityId = cityName(savedCity) ? savedCity : "";
   sharedPrices = loadCachedPrices();
   myProposals = readStored(MINE_KEY) || {};
   loadMyVariants();
@@ -7434,8 +7829,7 @@ async function init() {
   loadMyRecipes();
   mergeRecipes();
 
-  const saved = loadPrefs();
-  populateForm(saved);
+  populateForm(takeDraft() || loadPrefs());
   wireControls();
   wirePriceEditing();
   wireAdmin();
@@ -7460,12 +7854,12 @@ async function init() {
     const button = form.querySelector("button[type=submit]");
     if (button.disabled) return;
     button.disabled = true;
-    button.textContent = "Calculez…";
+    button.textContent = tr("Calculez…");
     try {
       await planFromForm();
     } finally {
       button.disabled = false;
-      button.textContent = "Calculează planul";
+      button.textContent = tr("Calculează planul");
     }
   });
 

@@ -423,6 +423,7 @@
     }
 
     .plan-line[hidden] { display: none; }
+    .plan-city { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); }
     #plannerForm.collapsed { display: none; }
 
     .label {
@@ -1119,7 +1120,7 @@
 
     /* Pagina de admin: doar propunerile și statisticile */
     body.admin-view .app > :not(.app-header, #errorBox, #adminBox, .recaptcha-note),
-    body.admin-view .app-header .menu-btn,
+    body.admin-view .app-header .header-actions,
     body.admin-view .app-header p { display: none; }
     .admin-nav { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .admin-nav .link-btn { padding: 8px 0; font-size: 13px; } /* loc de atins cu degetul */
@@ -1486,11 +1487,29 @@
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: center;
-      column-gap: 12px;
+      column-gap: 10px;
     }
 
     .app-logo { display: block; width: 40px; height: 40px; border-radius: 10px; }
     .app-header p { grid-column: 1 / -1; margin-top: 6px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Comutatorul de limbă */
+    .lang-switch { display: flex; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .lang-switch[hidden] { display: none; }
+    .lang-switch button {
+      min-width: 32px;
+      height: 42px;
+      padding: 0 6px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    .lang-switch button[aria-pressed="true"] { color: #fff; background: var(--accent); }
 
     .menu-btn {
       display: grid;
@@ -1702,9 +1721,15 @@
     <header class="app-header">
       <img class="app-logo" src="./icon-192.png" alt="" width="40" height="40" />
       <h1>Chibzuit</h1>
-      <button type="button" id="infoBtn" class="menu-btn" aria-label="Despre, ghid și sfaturi" aria-haspopup="dialog" aria-controls="infoDrawer" aria-expanded="false">
-        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><line x1="3" y1="6" x2="19" y2="6" /><line x1="3" y1="11" x2="19" y2="11" /><line x1="3" y1="16" x2="19" y2="16" /></svg>
-      </button>
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Limba / Language" hidden>
+          <button type="button" data-lang="ro" lang="ro" aria-pressed="true">RO</button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" id="infoBtn" class="menu-btn" aria-label="Despre, ghid și sfaturi" aria-haspopup="dialog" aria-controls="infoDrawer" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><line x1="3" y1="6" x2="19" y2="6" /><line x1="3" y1="11" x2="19" y2="11" /><line x1="3" y1="16" x2="19" y2="16" /></svg>
+        </button>
+      </div>
       <p>Planificator local de cumpărături și mese în buget</p>
     </header>
 
@@ -1775,6 +1800,13 @@
           <label for="days">Zile</label>
           <input id="days" type="number" inputmode="numeric" min="1" max="30" step="1" value="3" />
         </div>
+      </div>
+
+      <div class="field">
+        <label for="city">Orașul în care faci cumpărăturile</label>
+        <select id="city"></select>
+        <p id="cityError" class="dialog-error" role="alert" hidden></p>
+        <span class="hint">Nu e în listă? Alege reședința județului sau orașul cel mai apropiat.</span>
       </div>
 
       <div class="field">
@@ -1939,6 +1971,7 @@
           <h3>1. Faci planul</h3>
           <ul>
             <li>Scrie bugetul, numărul de persoane și de zile.</li>
+            <li>Alege orașul în care faci cumpărăturile. Se ține minte și apare lângă buget; dacă faci cumpărăturile în alt oraș, schimbă-l.</li>
             <li>Bifează regimul sau intoleranțele și scrie ce nu mănânci.</li>
             <li>În „Mai multe opțiuni” alegi mesele pe zi, magazinele, bucătăriile, modul de buget și obiectivul nutrițional. La „Mai puțin zahăr și făină albă”, leguminoasele, ovăzul și pastele integrale rămân, iar pâinea, lipiile sau orezul de alături apar doar unde porția ar fi prea mică.</li>
             <li>Apasă „Calculează planul”. La prima deschidere vezi doar un exemplu.</li>
@@ -1960,13 +1993,13 @@
           <h3>4. La ce să te aștepți</h3>
           <ul>
             <li>Prețurile sunt <b>orientative</b>. Le actualizăm periodic și facem tot posibilul să fie cât mai exacte, dar la raft pot fi altele (promoții, magazin, oraș, marcă).</li>
-            <li>Sunt culese mai ales din București. Data lor apare lângă numele magazinului.</li>
+            <li>Prețurile de bază sunt culese mai ales din București. Data lor apare lângă numele magazinului. Un preț propus și aprobat se vede doar în orașul pentru care a fost trimis.</li>
             <li>Totalul e calculat pe pachete întregi și presupune că ai acasă apă, sare, piper și cimbru.</li>
             <li>La o masă, o persoană primește cel mult 120 g de pâine, cam 100 g de orez crud și 15 g de zahăr sau miere.</li>
             <li>Caloriile, proteinele, glucidele, grăsimile și fibrele sunt estimări, nu sfat medical. Dacă ai diabet sau dietă de la medic, nu te baza pe ele. La alergii, citește mereu eticheta.</li>
           </ul>
           <h3>5. Ajută și tu</h3>
-          <p>Ai văzut alt preț la raft? Apasă pe preț în listă și trimite o propunere. După ce e aprobată, o văd toți. Cu cât mai mulți folosim aplicația și actualizăm prețurile, cu atât e mai exactă pentru toată comunitatea.</p>
+          <p>Ai văzut alt preț la raft? Apasă pe preț în listă și trimite o propunere. După ce e aprobată, o văd toți cei din orașul tău. Cu cât mai mulți folosim aplicația și actualizăm prețurile, cu atât e mai exactă pentru toată comunitatea.</p>
           <p>Dacă prețul scris e cu peste 30% mai mare, te întrebăm „E o variantă mai scumpă?”. La „Da” rămâne prețul tău, doar pe telefonul tău, și ajută anonim la un preț „de marcă”. După ce destui trimit prețuri asemănătoare și sunt aprobate, îl folosește cine bifează „Cumpăr de marcă” (în „Mai multe opțiuni”).</p>
           <p>Rețetele scrise de tine ajung și la admin. Cele aprobate le primesc toți și ajută la propunerile de ingrediente. Dacă nu sunt aprobate în 7 zile, rămân doar la tine.</p>
           <h3>6. Bine de știut</h3>
@@ -1975,6 +2008,7 @@
             <li>Numărăm anonim câte telefoane folosesc aplicația, dacă revin și la ce ore, ca să știm dacă e de folos. Se trimit doar numărători, nu date despre tine.</li>
             <li>Merge și fără internet. Pe iPhone o pui pe ecranul principal din Safari: Partajare → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.</li>
             <li>Pe Android o adaugi pe ecranul principal din meniul browserului (⋮).</li>
+            <li>Limba o schimbi din butoanele RO / EN de sus. În engleză poți scrie și excluderile în engleză. Rețetele scrise de utilizatori rămân în limba în care au fost scrise.</li>
           </ul>
         </details>
 
@@ -2015,6 +2049,7 @@
     <form id="priceForm" hidden>
       <h2 id="priceTitle"></h2>
       <p id="priceSubtitle" class="muted"></p>
+      <p id="priceCity" class="muted hint-text"></p>
       <div id="sellModeRow" class="sell-mode">
         <label class="pill"><input type="radio" name="sellMode" value="pack" /><span>La pachet</span></label>
         <label class="pill"><input type="radio" name="sellMode" value="bulk" /><span>La kg (vrac)</span></label>
@@ -2025,7 +2060,7 @@
       </div>
       <label id="priceLabel" for="priceInput">Preț pentru un pachet (lei)</label>
       <input id="priceInput" type="text" inputmode="decimal" autocomplete="off" />
-      <p id="proposeHint" class="muted hint-text" hidden>Fără parolă, prețul se trimite ca propunere: îl vezi imediat doar tu, ceilalți după aprobare.</p>
+      <p id="proposeHint" class="muted hint-text" hidden>Fără parolă, prețul se trimite ca propunere: îl vezi imediat doar tu, ceilalți din orașul tău după aprobare.</p>
       <p id="pendingNote" class="muted hint-text" hidden>Ai deja o propunere în așteptare pentru acest produs. Una nouă o înlocuiește.</p>
       <p id="priceError" class="dialog-error" hidden></p>
       <div id="variantAsk" class="variant-ask" hidden>
@@ -2099,6 +2134,7 @@
     </form>
   </dialog>
 
+  <script src="./en.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

@@ -29,10 +29,10 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Un magazin în plus apare doar dacă aduce măcar 10 lei economie (se verifică toate combinațiile de magazine bifate). La buget mic rămâne și pentru mai puțin (de la 2 lei), dacă fără el lista ar trece de 90% din buget. Sub total arată cât ar costa aceeași listă luată dintr-un singur magazin.
 - Poți adăuga pe listă produse proprii (detergent, hârtie). Nu intră în total; cele bifate dispar după „Am făcut cumpărăturile” sau a doua zi.
 - Dacă bifezi mai mult de 3 magazine, te avertizează că drumul poate costa mai mult decât diferența de preț.
-- Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul.
-- Dacă prețul scris e cu peste 30% mai mare decât cel din listă, întreabă „E o variantă mai scumpă?”. La „Da” rămâne prețul tău, doar pe telefonul tău, și pleacă anonim un raport. Adminul vede media la „Variante mai scumpe” abia când sunt rapoarte de la cel puțin 3 telefoane din ultimele 90 de zile; după aprobare o folosește cine bifează „Cumpăr de marcă” („Mai multe opțiuni”).
+- Permite actualizarea prețului și a gramajului direct din listă (sau vânzare la kg), separat pentru fiecare magazin. Cu parolă salvezi direct pentru toți; fără parolă trimiți o propunere, pe care o vezi doar tu până o aprobă adminul. Și salvarea, și propunerea sunt pentru orașul ales.
+- Dacă prețul scris e cu peste 30% mai mare decât cel din listă, întreabă „E o variantă mai scumpă?”. La „Da” rămâne prețul tău, doar pe telefonul tău, și pleacă anonim un raport. Adminul vede media la „Variante mai scumpe” abia când sunt rapoarte de la cel puțin 3 telefoane din același oraș din ultimele 90 de zile; după aprobare o folosește cine bifează „Cumpăr de marcă” („Mai multe opțiuni”).
 - „Rețetele mele” (în Meniu): scrii numele felului, aplicația propune ingredientele pornind de la rețete care există (cele aprobate și ale tale, felurile obișnuite din `feluri`, apoi cele 400 din `date.json`), le corectezi, bifezi că le-ai verificat și salvezi. Rețeta e a ta imediat și pleacă la admin; aprobată, o primesc toți; respinsă sau neaprobată în 7 zile, rămâne doar pe telefonul tău. Cantitățile confirmate nu sunt modificate de planificator. Ce nu e în aplicație intră la „De cumpărat separat”, fără preț; o rețetă care are așa ceva obligatoriu nu intră singură în plan (cu excluderi sau regim, nici cele cu ceva opțional).
-- Modul „Admin”: adminul vede propunerile (de la cea mai veche, cu ziua, data și ora trimiterii) și le aprobă sau le respinge. Butonul „Admin” e ascuns; apare jos după ce scrii codul tău la buget și apeși „Calculează planul”. Codul doar arată butonul, protecția rămâne parola.
+- Modul „Admin”: adminul vede propunerile (de la cea mai veche, cu ziua, data și ora trimiterii) și le aprobă sau le respinge. La fiecare propunere arată și orașul; aprobarea salvează prețul doar pentru orașul acela. Butonul „Admin” e ascuns; apare jos după ce scrii codul tău la buget și apeși „Calculează planul”. Codul doar arată butonul, protecția rămâne parola.
 - Permite bifarea produselor puse în coș (rămân tăiate și după închiderea aplicației) și marcarea celor pe care le ai deja în casă (ies din total). La un plan nou în altă zi sau după cumpărături, ori când lista cere cu peste 10% mai mult decât atunci când ai marcat, întreabă „Mai ai în casă?”; până confirmi, produsul rămâne pe listă.
 - Cămara: după „✓ Am făcut cumpărăturile” ține minte ce rămâne din produsele care rezistă (ouă, legume tari, mere și lămâi 14 zile; uscate, uleiuri, conserve nedesfăcute și congelate 90 de zile) și scade cantitățile din lista următoare. Lactatele, pâinea, carnea, peștele proaspăt și legumele perisabile nu se țin minte după cumpărături. Dacă ceva s-a terminat sau s-a stricat, apeși „Nu mai am” sau corectezi în „Cămara ta”. Dacă apeși butonul fără nicio bifă, toată lista se bifează, iar după o schimbare de rețetă se vede ce mai e de cumpărat. Ce ai bifat și a ieșit între timp de pe listă intră tot în cămară. Dacă mai bifezi ceva după buton, apare „✓ Am mai cumpărat”, care adaugă doar ce e în plus.
 - Tot în „Cămara ta” poți adăuga ce ai deja, cu cantitate („Adaugă ce ai deja”); carnea, lactatele și legumele perisabile adăugate așa se țin minte 7 zile.
@@ -49,9 +49,11 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Arată „Autonomie maximă”: câte zile ai putea acoperi cu același buget în mod economie (până la 30, apoi „peste 30 de zile”). Nu e mai mică decât planul și se reface când schimbi cămara sau un preț.
 - Rezultatele au două file, „Cumpărături” și „Meniu”. Zilele au dată (de la ziua în care ai făcut planul sau, dacă apeși mai târziu „Am făcut cumpărăturile”, de atunci), iar ziua de azi e evidențiată și deschisă. Celelalte zile sunt pliate, cu numele felurilor.
 - Arată de când sunt prețurile de bază (`pricesDate` din `date.json`); un preț editat de peste 2 luni primește un avertisment.
+- Orașul: în formular alegi orașul în care faci cumpărăturile (București sau o reședință de județ). E obligatoriu la „Calculează planul” și la schimbarea unui preț, se ține minte pe telefon și apare în rândul de sus, lângă buget, și în fereastra de preț. Un preț aprobat se aplică doar în orașul lui; celelalte produse au prețul de bază, cules mai ales din București (în alt oraș scrie asta lângă numele magazinului).
 - Prânzul și cina nu folosesc rețete de mic dejun (doar dacă filtrele nu lasă niciun fel principal).
 - Dacă bugetul acoperă mai puțin de jumătate din mesele cerute, sus apare „Buget prea mic”, cu cât se poate acoperi; lista rămâne dedesubt. Dacă nu ajunge nici pentru o masă, apare mesajul, iar lista de dinainte rămâne dedesubt, dacă aveai una.
 - Butonul „i” de lângă „Rămân” explică suma rămasă: de la 20 lei în sus apare „Buget liber” (gustări, pofte, mici diferențe de preț la raft); sub 20 lei, sau dacă planul nu acoperă toate mesele, apare doar nota că pot exista diferențe de preț la raft.
+- Română și engleză, din butoanele RO / EN din antet (nu se schimbă singură după limba telefonului; alegerea se ține minte pe telefon). Se traduc ecranele, produsele, bucătăriile, felurile și rețetele; excluderile și titlurile rețetelor tale se pot scrie și în engleză. Planul rămâne același la schimbarea limbii. Rețetele scrise de utilizatori și ecranele adminului rămân în română.
 - Butonul cu 3 liniuțe (dreapta sus) deschide o fereastră cu „Despre”, „Ghid de utilizare” și „Tips & tricks la cumpărături”. Textele sunt în `index.html`; trebuie actualizate când se schimbă funcțiile descrise acolo.
 - Statistici anonime, văzute doar de admin („Statistici de folosire”): câte telefoane au deschis aplicația azi, ieri și de la început, pe zile și pe ore (ora României, ultimele 30 de zile). Fiecare telefon se numără o dată pe zi și în cel mult 3 ore pe zi. Telefonul conectat ca admin și roboții de căutare nu se numără.
 
@@ -110,8 +112,9 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
   - **pricesDate:** data la care au fost luate prețurile de bază (AAAA-LL-ZZ)
   - **feluri:** felurile obișnuite de la care pornesc propunerile din „Rețetele mele” (nume, alte denumiri, ingrediente, ce se cumpără separat, garnitură); nu intră singure în plan
   - **rețete:** nume, tip de bucătărie, nivel de buget, tip de masă, porții, timp de gătire, ingrediente cu gramaje, pași scurți; opțional `garnitura` (ce se poate pune alături), `proaspat` (nu se gătește pentru 2 mese) și `de_cu_seara` (se începe cu o seară înainte)
+- `en.js` — traducerea în engleză: textele din `app.js` și `index.html` (cheile sunt textele românești), numele produselor, bucătăriile, felurile și rețetele. La un text sau o rețetă nouă adaugă și traducerea; fără ea, acel loc apare în română. Dacă schimbi un text românesc existent, actualizează și cheia din `en.js`.
 - `manifest.json` — numele, culorile și setările pentru instalarea ca aplicație pe ecranul principal.
-- `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline și pe net slab (Service Worker). `index.html`, `app.js` și `date.json` se schimbă împreună, ca să nu se amestece versiunile.
+- `sw.js` — păstrează o copie a fișierelor în telefon pentru funcționare offline și pe net slab (Service Worker). `index.html`, `app.js`, `date.json` și `en.js` se schimbă împreună, ca să nu se amestece versiunile.
 - `icon-192.png` / `icon-512.png` — iconițele aplicației (ecranul principal și fila din browser).
 - `logo-*.png.png` — siglele magazinelor.
 - `Retete noi Chibzuit.md` — rețetele adăugate (fără lapte și ouă, apoi Confort), cu sursele lor.
@@ -127,9 +130,9 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 3. Primești lista scurtă cu ce s-a schimbat; după ce o aprobi, primești `date.json` cu prețurile noi și `pricesDate` actualizat.
 
 ## Prețurile comune (Firebase)
-- Proiect Firebase: `cos-retete`. Prețurile stau în Firestore, în documentul `preturi/comune`; propunerile care așteaptă aprobare, în colecția `propuneri`.
+- Proiect Firebase: `cos-retete`. Prețurile aprobate stau în Firestore, în colecția `preturi`: documentul `comune` e Bucureștiul, iar `oras_galati`, `oras_iasi` etc. sunt celelalte orașe (se creează singure la prima aprobare). Un telefon citește doar documentul orașului ales. Propunerile care așteaptă aprobare stau în colecția `propuneri`; cele din alt oraș au câmpul `city` (fără el înseamnă București).
 - Rețetele: cele trimise spre aprobare stau în colecția `retete_trimise` (id `telefon__rețetă`), cele aprobate în documentul `retete/aprobate` (încap câteva sute). Lista aprobată se citește cel mult o dată la 6 ore pe telefon, ca să nu consume din cota gratuită.
-- Prețurile de marcă (variante mai scumpe): rapoartele anonime stau tot în `propuneri`, cu id `telefon__var__magazin__ingredient`; media aprobată de admin se scrie în `preturi/comune`, la `v__magazin__ingredient`. Nu cer reguli noi.
+- Prețurile de marcă (variante mai scumpe): rapoartele anonime stau tot în `propuneri`, cu id `telefon__var__magazin__ingredient` (în alt oraș: `telefon__var__oraș__magazin__ingredient`); media aprobată de admin se scrie în documentul orașului, la `v__magazin__ingredient`.
 - Statisticile de folosire stau în colecția `statistici`: un document pe zi (`AAAA-LL-ZZ`, cu `telefoane`, `noi`, `h00`…`h23`) și `total` (`telefoane`, plus `h02` și `h05` = telefoane care au ajuns să deschidă aplicația în 2, respectiv 5 zile diferite). Sunt doar numărători, fără nimic despre persoană. Aplicația doar adaugă +1; citește numai adminul. Costă 1–4 scrieri pe zi de telefon. Fiind fără cont, cineva rău intenționat poate umfla cifrele.
 - Două conturi, cu parole diferite:
   - `editor@example.com` — salvează direct (parola o poți da unor persoane de încredere);
@@ -154,7 +157,7 @@ service cloud.firestore {
         && request.auth.uid == 'UID_CONT_EDITOR';
     }
     function validProposal(p) {
-      return p.keys().hasOnly(['ing', 'store', 'price', 'size', 'bulk', 'base', 'baseSize', 'at'])
+      return p.keys().hasOnly(['ing', 'store', 'price', 'size', 'bulk', 'base', 'baseSize', 'at', 'city'])
         && p.keys().hasAll(['ing', 'store', 'price', 'size', 'bulk', 'base', 'baseSize', 'at'])
         && p.ing is string && p.ing.size() <= 60
         && p.store in ['lidl', 'kaufland', 'carrefour', 'penny', 'mega']
@@ -163,11 +166,20 @@ service cloud.firestore {
         && p.bulk is bool
         && (p.base == null || p.base is number)
         && p.baseSize is number
-        && p.at is timestamp;
+        && p.at is timestamp
+        && (!('city' in p) || p.city in [
+          'bucuresti', 'alba-iulia', 'alexandria', 'arad', 'bacau', 'baia-mare',
+          'bistrita', 'botosani', 'brasov', 'braila', 'buftea', 'buzau',
+          'calarasi', 'cluj-napoca', 'constanta', 'craiova', 'deva', 'drobeta-turnu-severin',
+          'focsani', 'galati', 'giurgiu', 'iasi', 'miercurea-ciuc', 'oradea',
+          'piatra-neamt', 'pitesti', 'ploiesti', 'ramnicu-valcea', 'resita', 'satu-mare',
+          'sfantu-gheorghe', 'sibiu', 'slatina', 'slobozia', 'suceava', 'targoviste',
+          'targu-jiu', 'targu-mures', 'timisoara', 'tulcea', 'vaslui', 'zalau']);
     }
-    match /preturi/comune {
+    // „comune” = București; „oras_galati” etc. = prețurile aprobate din fiecare oraș
+    match /preturi/{doc} {
       allow read: if true;
-      allow write: if isAdmin() || isEditor();
+      allow write: if (isAdmin() || isEditor()) && (doc == 'comune' || doc.matches('^oras_[a-z-]+$'));
     }
     match /propuneri/{id} {
       allow get: if true;
@@ -221,7 +233,7 @@ service cloud.firestore {
 }
 ```
 
-`UID_CONT_ADMIN` și `UID_CONT_EDITOR` se înlocuiesc cu UID-urile celor două conturi din Authentication → Users. Dacă adaugi un magazin în `date.json`, adaugă-l și în lista din reguli (`p.store in [...]`), altfel propunerile pentru el sunt refuzate.
+`UID_CONT_ADMIN` și `UID_CONT_EDITOR` se înlocuiesc cu UID-urile celor două conturi din Authentication → Users. Dacă adaugi un magazin în `date.json`, adaugă-l și în lista din reguli (`p.store in [...]`), altfel propunerile pentru el sunt refuzate. La fel pentru orașe: lista `CITIES` din `app.js` și cea din reguli (`p.city in [...]`) trebuie să fie aceleași.
 
 **Parolă uitată:** e-mailul de resetare nu poate ajunge la adresele `@example.com`. În Authentication → Users șterge contul, adaugă-l din nou cu aceeași adresă și altă parolă, apoi pune noul UID în reguli și apasă Publish.
 
