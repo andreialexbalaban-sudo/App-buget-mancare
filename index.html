@@ -996,6 +996,24 @@
       border-radius: 16px;
     }
 
+    #priceDialog h2 { padding-right: 40px; }
+
+    .dialog-x {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 18px;
+      color: var(--muted);
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .dialog-x:disabled { opacity: 0.4; }
+
     .price-dialog::backdrop {
       background: rgba(0, 0, 0, 0.4);
     }
@@ -1778,7 +1796,6 @@
             <label class="pill"><input type="checkbox" name="diet" value="post_peste" /><span>Post cu pește</span></label>
           </div>
         </div>
-        <span class="hint">Glisează stânga–dreapta pentru toate opțiunile.</span>
       </div>
 
       <div class="field">
@@ -1841,13 +1858,12 @@
         <div class="carousel-wrap">
           <div id="stores" class="pills-row"></div>
         </div>
-        <span class="hint">Glisează stânga–dreapta pentru toate magazinele.</span>
         <p id="storeWarning" class="store-warning" role="status" hidden>⚠ Ai bifat <span id="storeWarningCount"></span> magazine. Drumul poate costa mai mult decât diferența de preț — încearcă să iei totul din unul-două magazine.</p>
       </div>
 
       <div class="field">
         <label class="pill brand-pill"><input type="checkbox" id="brand" /><span>Cumpăr de marcă</span></label>
-        <span id="brandHint" class="hint"></span>
+        <span id="brandHint" class="hint" role="status" hidden></span>
       </div>
 
       <div class="field">
@@ -1861,7 +1877,7 @@
         <div class="carousel-wrap">
           <div id="cuisines" class="pills-row"></div>
         </div>
-        <span class="hint">Glisează stânga–dreapta pentru toate bucătăriile. „Rapid” bifat singur alege din toate rețetele de cel mult 30 de minute.</span>
+        <span class="hint">„Rapid” bifat singur alege din toate rețetele de cel mult 30 de minute.</span>
       </div>
 
       </details>
@@ -1983,6 +1999,7 @@
   </dialog>
 
   <dialog id="priceDialog" class="price-dialog">
+    <button type="button" class="dialog-x" data-close aria-label="Închide">✕</button>
     <form id="loginForm">
       <h2 id="loginTitle">Editare prețuri</h2>
       <p class="muted">Parola se cere o singură dată pe acest telefon.</p>

@@ -287,8 +287,10 @@ const VARIANT_KEY = "cos_retete_variante_v1"; // prețurile variantelor mai scum
 const VARIANT_OVER = 1.3; // peste atât față de prețul obișnuit întrebăm „E o variantă mai scumpă?”
 const VARIANT_MIN_REPORTS = 3; // de la câte telefoane ajunge media la admin
 const VARIANT_MAX_DAYS = 90; // trimiterile mai vechi nu intră în medie
+const BRAND_HINT_MS = 6000; // cât stă pe ecran mesajul de sub „Cumpăr de marcă”
 let myVariants = {}; // ex: { "lidl__ulei": { price, size, bulk, base, baseSize, at, sent } }
 let brandMode = false; // planul afișat e calculat cu „Cumpăr de marcă”
+let brandHintTimer = 0;
 const MY_RECIPES_KEY = "cos_retete_retetele_mele_v1"; // rețetele scrise de tine
 const SHARED_RECIPES_CACHE_KEY = "cos_retete_retete_comune_v1"; // cele aprobate, pentru când n-ai net
 const RECIPE_WAIT_DAYS = 7; // cât așteaptă o rețetă aprobarea
@@ -532,6 +534,15 @@ function updateBrandHint() {
   hint.textContent = count
     ? `Calculează cu prețul mediu al mărcilor, acolo unde îl avem: ${countWord(count, "produs", "produse")} acum.`
     : "Încă nu avem prețuri de marcă. Se adună din prețurile trimise de utilizatori; până atunci, calculul e cu cele obișnuite.";
+}
+
+// Mesajul apare când bifezi „Cumpăr de marcă” și dispare singur
+function flashBrandHint() {
+  const hint = document.getElementById("brandHint");
+  if (!hint) return;
+  clearTimeout(brandHintTimer);
+  hint.hidden = !document.getElementById("brand").checked;
+  if (!hint.hidden) brandHintTimer = setTimeout(() => (hint.hidden = true), BRAND_HINT_MS);
 }
 
 // Cât plătești într-un magazin: pachete întregi sau, la kg, exact cantitatea necesară
@@ -2205,7 +2216,7 @@ function readPriceForm(confirmQuestion) {
 }
 
 function setPriceFormBusy(busy) {
-  document.querySelectorAll("#priceForm button").forEach((b) => (b.disabled = busy));
+  document.querySelectorAll("#priceForm button, #priceDialog .dialog-x").forEach((b) => (b.disabled = busy));
 }
 
 async function submitProposal(entry) {
@@ -6253,6 +6264,7 @@ function readFormPrefs() {
 }
 
 function wireControls() {
+  document.getElementById("brand")?.addEventListener("change", flashBrandHint);
   document.getElementById("stores")?.addEventListener("change", updateSelectionCounters);
   document.getElementById("cuisines")?.addEventListener("change", updateSelectionCounters);
   // „De post” și „Post cu pește” sunt variante: rămâne bifată cea apăsată ultima
