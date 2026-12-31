@@ -354,6 +354,7 @@ const localKey = (storeId, ingId, city = priceCity()) => `${city === CAPITAL ? "
 
 let sharedPrices = {}; // ex: { "lidl__piept_pui": { price, size, bulk, base, baseSize, at } }
 let pricesSyncFailed = false;
+let pricesBlocked = false; // baza de date a refuzat prețurile: verificarea n-a putut porni
 let savedCount = 0; // ca un răspuns întârziat să nu suprascrie un preț tocmai salvat
 let lastResult = null;
 let editTarget = null;
@@ -432,6 +433,9 @@ const APP_CHECK_URL = `https://firebaseappcheck.googleapis.com/v1/projects/${FIR
 let appCheck = null; // { token, expiresAt }
 let appCheckPending = null;
 let appCheckRetryAt = 0;
+let recaptchaBlocked = false; // scriptul de verificare n-a putut fi încărcat (blocant de reclame sau fără net)
+// Refuzată fără verificare: de obicei un blocant de reclame. Fără net nu vine niciun răspuns de la bază.
+const refusedByBlocker = (err) => recaptchaBlocked && /^HTTP 40[13]$/.test(err.message);
 
 function loadRecaptcha() {
   return new Promise((resolve, reject) => {
@@ -439,6 +443,7 @@ function loadRecaptcha() {
     const script = document.createElement("script");
     script.src = `https://www.google.com/recaptcha/enterprise.js?render=${RECAPTCHA_SITE_KEY}`;
     const fail = () => {
+      recaptchaBlocked = true;
       script.remove();
       reject(new Error("reCAPTCHA nu s-a încărcat"));
     };
@@ -451,6 +456,7 @@ function loadRecaptcha() {
 
 async function newAppCheckToken() {
   await loadRecaptcha();
+  recaptchaBlocked = false;
   const proof = await window.grecaptcha.enterprise.execute(RECAPTCHA_SITE_KEY, { action: "fire_app_check" });
   const res = await fetch(APP_CHECK_URL, {
     method: "POST",
@@ -726,6 +732,7 @@ function updatedPriceHtml(storeId, ingId) {
 async function syncSharedPrices() {
   const city = priceCity();
   const wasFailed = pricesSyncFailed;
+  const wasBlocked = pricesBlocked;
   // Întâi propunerile decise, apoi prețurile: la aprobare prețul se scrie înainte de ștergere
   const decided = await findDecidedProposals();
   const savedAtStart = savedCount;
@@ -741,11 +748,23 @@ async function syncSharedPrices() {
     const dropped = dropProposals(decided);
     if (changed) setSharedPrices(next);
     pricesSyncFailed = false;
+    pricesBlocked = false;
+    if (wasBlocked) updateBlockedNote();
     return changed || dropped || wasFailed;
-  } catch {
+  } catch (err) {
     pricesSyncFailed = true;
-    return !wasFailed;
+    pricesBlocked = refusedByBlocker(err);
+    if (pricesBlocked !== wasBlocked) updateBlockedNote();
+    return !wasFailed || pricesBlocked !== wasBlocked;
   }
+}
+
+// Mesajul de sus, când prețurile noi nu vin din cauza verificării blocate
+function updateBlockedNote() {
+  const box = document.getElementById("results");
+  box.querySelector(".blocker-note")?.remove();
+  if (!pricesBlocked) return;
+  box.insertAdjacentHTML("afterbegin", `<div class="card notice blocker-note" role="status">⚠ ${tr`Nu am putut prelua prețurile noi. Dacă ai un blocant de reclame, oprește-l pentru acest site și redeschide aplicația.`}</div>`);
 }
 
 // Pe net slab nu ținem omul pe loc: după câteva secunde mergem mai departe cu prețurile salvate
@@ -2341,9 +2360,11 @@ async function submitProposal(entry) {
   } catch (err) {
     setDialogError(
       "priceError",
-      err.message === "HTTP 403"
-        ? tr("Baza de date nu a primit propunerea (regulile din Firebase).")
-        : tr("Nu am putut trimite propunerea. Verifică internetul și încearcă din nou.")
+      refusedByBlocker(err)
+        ? tr("Nu am putut trimite prețul. Dacă ai un blocant de reclame, oprește-l pentru acest site și redeschide aplicația.")
+        : err.message === "HTTP 403"
+          ? tr("Baza de date nu a primit propunerea (regulile din Firebase).")
+          : tr("Nu am putut trimite propunerea. Verifică internetul și încearcă din nou.")
     );
   } finally {
     setPriceFormBusy(false);
@@ -2375,6 +2396,8 @@ async function submitPrice(entry) {
       if (writeRole()) return await submitPrice(entry);
       pendingEntry = entry;
       showLoginStep("editor", tr("Introdu din nou parola."));
+    } else if (refusedByBlocker(err)) {
+      setDialogError("priceError", tr("Nu am putut trimite prețul. Dacă ai un blocant de reclame, oprește-l pentru acest site și redeschide aplicația."));
     } else if (err.message === "HTTP 403") {
       setDialogError("priceError", tr("Baza de date a refuzat salvarea. Verifică regulile din Firestore."));
     } else if (err.message === "HTTP 404") {
@@ -5975,6 +5998,11 @@ function updatePlanLine() {
 }
 
 function renderResults(result) {
+  drawResults(result);
+  updateBlockedNote();
+}
+
+function drawResults(result) {
   const container = document.getElementById("results");
   lastResult = result.storeGroups ? result : null;
   if (lastResult) updateTotals(lastResult);
@@ -6309,7 +6337,7 @@ function renderResults(result) {
       <p class="muted footnote">${tr`<strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru. Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? tr(" Produsele la kg sunt calculate pe cantitatea exactă.") : ""
       }${
-        pricesSyncFailed ? tr(" <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon.") : ""
+        pricesSyncFailed && !pricesBlocked ? tr(" <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon.") : ""
       }`}</p>
     </div>
 
@@ -6756,7 +6784,7 @@ function wireInfoDrawer() {
     if (!dialog.open || closing) return;
     dialog.classList.add("closing");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    closing = setTimeout(() => dialog.close(), still ? 0 : 200); // după animația de ieșire
+    closing = setTimeout(() => dialog.close(), still ? 250 : 300); // după animația de ieșire din index.html
   };
 
   button.addEventListener("click", () => {

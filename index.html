@@ -63,6 +63,24 @@
       gap: 14px;
     }
 
+    /* Pe iPhone (iOS 26+), susul paginii apare blurat sub ceas și baterie dacă acolo nu e o bară
+       opacă, fixă, cât ecranul. Aceasta e bara: nu desenează nimic, doar dă culoarea paginii.
+       Stă sub filele lipite sus (z-index 5), ca acelea să dea culoarea ca până acum. */
+    .status-fill {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      z-index: 4;
+      background: var(--bg);
+      -webkit-background-clip: text;
+      background-clip: text;
+      pointer-events: none;
+    }
+    /* cu o fereastră deschisă, bara de sus se întunecă odată cu pagina, ca până acum */
+    html:has(dialog[open]) .status-fill { display: none; }
+
     header h1 {
       margin: 4px 0 2px;
       font-size: 24px;
@@ -788,7 +806,7 @@
       margin: 0;
     }
 
-    .exclusion-warn {
+    .exclusion-warn, .blocker-note {
       border: 2px solid var(--warn-border);
       color: var(--warn-text);
     }
@@ -1543,13 +1561,21 @@
       color: var(--text);
       background: var(--card);
       border: 0;
+      border-radius: 24px 0 0 24px;
+      box-shadow: -12px 0 40px rgba(23, 33, 29, 0.1);
     }
 
-    .info-drawer::backdrop { background: rgba(0, 0, 0, 0.4); }
-    .info-drawer[open] { animation: drawer-in 0.25s ease-out; }
-    .info-drawer.closing { animation: drawer-out 0.2s ease-in forwards; }
-    @keyframes drawer-in { from { transform: translateX(100%); } }
-    @keyframes drawer-out { to { transform: translateX(100%); } }
+    /* Deschidere lină: panoul alunecă, iar fundalul se întunecă treptat.
+       La închidere, durata e și în wireInfoDrawer (app.js). */
+    .info-drawer::backdrop { background: rgba(23, 33, 29, 0.25); }
+    .info-drawer[open] { animation: drawer-in 0.4s cubic-bezier(0.32, 0.72, 0, 1); }
+    .info-drawer[open]::backdrop { animation: scrim-in 0.4s ease; }
+    .info-drawer.closing { animation: drawer-out 0.3s cubic-bezier(0.4, 0, 0.8, 0.6) forwards; }
+    .info-drawer.closing::backdrop { animation: scrim-out 0.3s ease forwards; }
+    @keyframes drawer-in { from { transform: translateX(calc(100% + 56px)); } } /* +56px: cu tot cu umbra */
+    @keyframes drawer-out { to { transform: translateX(calc(100% + 56px)); } }
+    @keyframes scrim-in { from { opacity: 0; } }
+    @keyframes scrim-out { to { opacity: 0; } }
     html.drawer-open, html.drawer-open body { overflow: hidden; }
 
     .drawer-panel {
@@ -1599,8 +1625,10 @@
     .info-section ul { margin: 0 0 12px; padding-left: 18px; }
     .info-section li { margin-bottom: 6px; }
 
+    /* cu „reducere mișcare”: fără alunecare, doar apare și dispare treptat */
     @media (prefers-reduced-motion: reduce) {
-      .info-drawer[open], .info-drawer.closing { animation: none; }
+      .info-drawer[open], .info-drawer[open]::backdrop { animation: scrim-in 0.25s ease; }
+      .info-drawer.closing, .info-drawer.closing::backdrop { animation: scrim-out 0.25s ease forwards; }
     }
 
     .receipt-box { margin-top: 14px; }
@@ -1698,6 +1726,7 @@
   </style>
 </head>
 <body>
+  <div class="status-fill" aria-hidden="true"></div>
   <!-- Ecranul de deschidere: apare la pornire și dispare singur -->
   <div id="splash" aria-hidden="true">
     <svg viewBox="66 66 380 380">
