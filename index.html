@@ -907,10 +907,15 @@
       padding: 4px 0;
       cursor: pointer;
       list-style: none;
+      white-space: nowrap; /* punctul și cantitatea rămân împreună */
     }
 
     .item-more > summary::-webkit-details-marker { display: none; }
-    .item-more:not([open]) > summary::before { content: "·"; margin-right: 6px; font-size: 12px; color: var(--muted); }
+    /* Punctul stă în spațiul dintre nume și cantitate. Când cantitatea trece pe rândul de jos,
+       el rămâne în stânga marginii și nu se vede: niciun rând nu începe cu „·” */
+    .shop-info.buy-info { column-gap: 16px; overflow: hidden; }
+    .item-more:not([open]) { position: relative; }
+    .item-more:not([open]) > summary::before { content: "·"; position: absolute; left: -10px; font-size: 12px; color: var(--muted); }
     /* după o notă, cantitatea trece pe rând nou: fără punctul din față */
     .shop-info > .stock-note ~ .item-more > summary::before,
     .shop-info > .updated-note ~ .item-more > summary::before { content: none; }

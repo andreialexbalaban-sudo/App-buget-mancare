@@ -670,11 +670,11 @@ function emptyQuote(ing, storeId, neededQty) {
 function quantityParts(i) {
   // \u00a0 = spațiu care nu rupe rândul: cantitatea și unitatea rămân împreună
   const tie = (text) => text.replace(/ /g, "\u00a0");
-  if (i.bulk) return { buy: tr`La kg: cumperi ${tie(formatQty(i.neededQty, i.unit))}`, more: `${tie(formatLei(i.unitPrice))}/kg` };
-  const perPack = i.packs > 1 ? tr`${tie(formatLei(i.unitPrice))}/pachet ·\u00a0` : "";
+  if (i.bulk) return { buy: tr`La kg: cumperi ${tie(listQty(i.neededQty, i.id))}`, more: `${tie(formatLei(i.unitPrice))}/kg` };
+  const perPack = i.packs > 1 ? tr`${tie(formatLei(i.unitPrice))}/pachet\u00a0· ` : "";
   return {
-    buy: `${i.packs}\u00a0×\u00a0${tie(formatQty(i.packSize, i.unit))}`,
-    more: tr`${perPack}folosești\u00a0${tie(formatQty(i.neededQty, i.unit))}`
+    buy: tie(packText(i)),
+    more: tr`${perPack}folosești\u00a0${tie(listQty(i.neededQty, i.id))}`
   };
 }
 
@@ -3129,6 +3129,46 @@ function formatQty(qty, unit) {
   // în engleză „pcs” e plural: la o singură bucată scriem „pc”
   const label = LANG === "en" && unit === "buc" && rounded <= 1 ? "pc" : unitLabel(unit);
   return `${dec(rounded)} ${label}`;
+}
+
+/* ----- Cantitățile din lista de cumpărături: toate se formatează aici ----- */
+
+// Verdețurile „(legătură)” sunt în date.json la bucată: în listă scriem „2 legături”, fără paranteza din nume
+const BUNCH_MARK = / \((legătură|bunch)\)$/;
+
+function isBunch(id) {
+  const ing = ingById[id];
+  return ing.unit === "buc" && ing.packSize === 1 && BUNCH_MARK.test(ing.name);
+}
+
+function listName(id) {
+  return isBunch(id) ? ingById[id].name.replace(BUNCH_MARK, "") : ingById[id].name;
+}
+
+// „500 g”, „1,5 kg” (de la 1000 g sau ml în sus), „2 legături”, „4 buc”
+function listQty(qty, id) {
+  const { unit } = ingById[id];
+  if (isBunch(id)) {
+    const count = Number.parseFloat(formatQty(qty, unit).replace(",", "."));
+    const word = count === 1 || (LANG === "en" && count < 1) ? tr("legătură") : tr("legături");
+    return `${dec(count)} ${word}`;
+  }
+  const whole = Math.round(qty);
+  if (unit !== "buc" && whole >= 1000) {
+    // în sus, la 10 g, ca să nu pară mai puțin decât cere planul
+    return `${dec(Math.ceil(whole / 10) / 100)} ${unit === "g" ? "kg" : "l"}`;
+  }
+  return formatQty(qty, unit);
+}
+
+// Ce cumperi la pachet: fără „1 ×”, iar „×” rămâne doar la mai multe pachete diferite de 1 bucată sau 1 kg
+function packText(i) {
+  const { unit } = ingById[i.id];
+  if (i.packs === 1) return listQty(i.packSize, i.id);
+  const total = listQty(i.packs * i.packSize, i.id);
+  if (i.packSize === (unit === "buc" ? 1 : 1000)) return total;
+  const each = `${i.packs} × ${listQty(i.packSize, i.id)}`;
+  return unit === "buc" ? each : `${each} (${total})`;
 }
 
 function showError(msg) {

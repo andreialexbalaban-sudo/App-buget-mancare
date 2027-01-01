@@ -1,7 +1,7 @@
 {
   "name": "Chibzuit",
   "short_name": "Chibzuit",
-  "description": "Planificator local de cumpărături și rețete în buget",
+  "description": "Plan de mese și listă de cumpărături pe bugetul tău",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
