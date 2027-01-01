@@ -6282,8 +6282,9 @@ function shareList() {
 // nici pentru jumătate din mese
 function updatePlanLine() {
   const line = document.getElementById("planLine");
-  const first = !loadPrefs(); // nicio setare salvată: planul e doar un exemplu
-  const ready = Boolean(lastResult && (first || !cityMissing()) && !tooSmallText(lastResult));
+  const first = !loadPrefs(); // nicio setare salvată: încă n-ai calculat nimic
+  const shown = lastResult || (first ? readFormPrefs() : null); // la prima folosire nu există listă: ce scrie în formular
+  const ready = Boolean(shown && (first || !cityMissing()) && !(lastResult && tooSmallText(lastResult)));
   line.hidden = !ready;
   document.getElementById("plannerForm").classList.toggle("collapsed", ready && !planFormOpen);
   const button = document.getElementById("planToggleBtn");
@@ -6292,9 +6293,9 @@ function updatePlanLine() {
   if (!ready) return;
   const text = document.getElementById("planLineText");
   text.textContent = [
-    `${dec(lastResult.budget)} lei`,
-    countWord(lastResult.people, tr("persoană"), tr("persoane")),
-    countWord(lastResult.days, tr("zi"), tr("zile"))
+    `${dec(Number(shown.budget))} lei`,
+    countWord(Number(shown.people), tr("persoană"), tr("persoane")),
+    countWord(Number(shown.days), tr("zi"), tr("zile"))
   ].join(" · ");
   const city = document.createElement("span"); // pe rândul lui, ca să nu rupă primul rând
   city.className = "plan-city";
@@ -6315,6 +6316,14 @@ function setExampleForm(on) {
   exampleForm = on;
   document.getElementById("plannerForm").classList.toggle("example", on);
   document.getElementById("planLine").classList.toggle("example", on);
+}
+
+// Prima intrare: nicio listă până apeși „Calculează planul”. Sus rămân cifrele de exemplu, gri; aici doar ce ai de făcut
+function showStartScreen() {
+  writeStored(PLAN_KEY, null); // exemplul salvat pe telefon de versiunile dinainte
+  document.getElementById("results").innerHTML = `<p class="start-hint">${tr("Apasă „Schimbă”, pune cifrele tale, alege orașul și apasă „Calculează planul”.")}</p>`;
+  updatePlanLine();
+  updateBlockedNote();
 }
 
 function renderResults(result) {
@@ -6600,16 +6609,10 @@ function drawResults(result) {
     ? `<p class="muted fish-note" style="margin: 6px 0 0;">${tr`La acest buget peștele nu încape; cu un buget mai mare apare în meniu.`}</p>`
     : "";
 
-  // Până apeși „Calculează planul” (nicio setare salvată), planul afișat e doar un exemplu
-  const exampleHtml = loadPrefs()
-    ? ""
-    : `<p class="example-note">${tr`<strong>Exemplu:</strong> plan pentru ${dec(result.budget)} lei, ${countWord(result.people, tr("persoană"), tr("persoane"))} și ${countWord(result.days, tr("zi"), tr("zile"))}. Apasă „Schimbă”, pune cifrele tale, alege orașul și apasă „Calculează planul”.`}</p>`;
-
   container.innerHTML = `
     ${tooSmall ? tooSmallHtml(tooSmall) : ""}
     ${unclear.map((text) => `<div class="card notice exclusion-warn">⚠ ${escapeHtml(text)}</div>`).join("")}
     <div class="card summary-grid">
-      ${exampleHtml}
       <span>${tr`Total <strong class="big-val">${formatLei(result.totalCost)}</strong>`}</span>
       <span>${tr`Rămân <strong class="big-val accent">${formatLei(result.remainingBudget)}</strong>`}<button type="button" class="info-btn" aria-label="${tr`Informații despre suma rămasă`}" aria-controls="budgetInfo" aria-expanded="${budgetInfoOpen}">i</button></span>
       <p id="budgetInfo" class="budget-info"${budgetInfoOpen ? "" : " hidden"}>${budgetInfoHtml(result)}</p>
@@ -8560,10 +8563,13 @@ async function init() {
     }
   });
 
+  const firstVisit = !loadPrefs();
+  if (firstVisit) showStartScreen();
+
   // Pe net slab nu mai adăugăm așteptare la pornire: de la deschidere trec cel mult 3 secunde,
   // iar prețurile comune care întârzie actualizează lista când sosesc
   await syncBeforePlanning(Math.min(2500, 3000 - performance.now()));
-  if (!restoreSavedList()) {
+  if (!firstVisit && !restoreSavedList()) {
     askAboutPantry(false);
     renderResults(planWithMemory(readFormPrefs()));
   }
