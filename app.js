@@ -6837,8 +6837,11 @@ function populateForm(prefs) {
   document.getElementById("people").value = prefs?.people ?? 2;
   document.getElementById("days").value = prefs?.days ?? 3;
   document.getElementById("mealsPerDay").value = String(prefs?.mealsPerDay ?? 2);
-  document.getElementById("budgetMode").value = prefs?.budgetMode ?? "auto";
-  document.getElementById("nutritionGoal").value = prefs?.nutritionGoal ?? "auto";
+  for (const id of ["budgetMode", "nutritionGoal"]) {
+    const select = document.getElementById(id);
+    select.value = prefs?.[id] ?? "auto";
+    if (select.selectedIndex < 0) select.value = "auto"; // o valoare necunoscută nu oprește aplicația
+  }
   const batchSelect = document.getElementById("batch");
   if (batchSelect) batchSelect.value = prefs?.batch ?? "2";
   document.getElementById("exclusions").value = prefs?.exclusions ?? "";
@@ -7021,12 +7024,20 @@ async function saveBackup() {
   showBackupMsg(tr`Am salvat fișierul „${name}” (de obicei în Descărcări).`);
 }
 
+// O copie poate veni și de la altcineva: nu are voie să aducă bucăți de pagină (HTML) în aplicație.
+// „<3” sau „< 30 lei” trec; se refuză „<” urmat de literă, „/”, „!”, „?” sau de nimic.
+function hasMarkup(value) {
+  if (typeof value === "string") return /<(?=$|[a-z!/?])/i.test(value);
+  if (!value || typeof value !== "object") return false;
+  return Object.entries(value).some(([key, item]) => hasMarkup(key) || hasMarkup(item));
+}
+
 function readBackup(text) {
   const backup = JSON.parse(text);
   if (backup?.app !== "chibzuit" || !backup.data) throw new Error("alt fișier");
   const keys = BACKUP_KEYS.filter((key) => typeof backup.data[key] === "string");
   if (!keys.length) throw new Error("fără date");
-  keys.forEach((key) => JSON.parse(backup.data[key]));
+  if (keys.some((key) => hasMarkup(JSON.parse(backup.data[key])))) throw new Error("conținut nepermis");
   return backup;
 }
 

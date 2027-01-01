@@ -41,7 +41,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Planul rămâne salvat pe telefon până apeși „Calculează planul” sau „Alt meniu”; la redeschidere sau când revii a doua zi se actualizează doar prețurile și ce mai e în cămară. Dacă o rețetă din plan nu mai e permisă de filtre, face plan nou. Dacă planul nou nu iese (ex. buget gol sau prea mic, niciun magazin bifat), rămâne cel de dinainte, cu motivul deasupra.
 - „Alt meniu” face alt plan cu aceleași setări. Aplicația ține minte ultimele 3 meniuri (cele schimbate cu „Alt meniu”, cele cumpărate, după 2 zile, și cele ale căror zile au trecut) și le evită, fără să piardă mese, să repete mai mult sau să treacă peste limitele de ouă, ingredient principal și pește. La buget mic schimbă doar rețetele pe care le poate înlocui.
 - Pe net slab pornește din copia salvată dacă rețeaua nu răspunde în 3 secunde; versiunea nouă apare la următoarea deschidere.
-- „Salvare / restaurare date” salvează într-un fișier planul, bifele, cămara, preferințele, favoritele, rețetele ascunse și bonurile și le încarcă înapoi (și pe alt telefon). Pe iPhone, un îndemn explică de ce merită pusă pe ecranul principal.
+- „Salvare / restaurare date” salvează într-un fișier planul, bifele, cămara, preferințele, favoritele, rețetele ascunse și bonurile și le încarcă înapoi (și pe alt telefon). Un fișier cu bucăți de pagină (HTML) în el este refuzat. Pe iPhone, un îndemn explică de ce merită pusă pe ecranul principal.
 - Permite schimbarea unei singure mese („Schimbă rețeta”) cu altă rețetă de același tip, din aceleași bucătării, regimuri și excluderi, care încape în buget (la o gătire pentru mai multe mese se schimbă toate); lista și totalul se refac pe loc, iar „Revino la inițială” o aduce înapoi. „Calculează planul” face planul din nou. „Schimbă rețeta” propune întâi o favorită, apoi rețete care n-au fost în meniurile recente.
 - „♡ Favorită” (sub rețetă): în planurile următoare ia locul unei rețete de același fel, chiar dacă ai gătit-o de curând, cât încape în buget și filtre. Intră o singură dată, fără repetări în plus.
 - „✕ Nu-mi place” (sub rețetă): rețeta se înlocuiește pe loc în toate mesele și nu mai e aleasă. O readuci din lista „Rețete favorite și ascunse” de jos din „Meniu” (de unde scoți și favoritele) sau cu „Revino la inițială”.
@@ -60,52 +60,77 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 
 ## Arhitectura (cum circulă informația)
 
-    1. EMIȚĂTOR (Formularul din index.html)
-       Utilizatorul alege bugetul, persoanele, zilele, mesele,
-       magazinele, bucătăriile, modul de buget, prioritatea
-       nutrițională, gătitul, regimurile și excluderile.
+    0. PUBLICARE
+       Urci fișierele pe GitHub → „Verifică fișierele” le
+       testează → GitHub Pages le publică. sw.js ține o copie
+       în telefon, pentru net slab și fără internet.
+                  │
+                  ▼
+    1. EMIȚĂTOR (formularul din index.html)
+       Buget, persoane, zile, mese, oraș, magazine,
+       bucătării, mod de buget, nutriție, gătit, regimuri,
+       excluderi, „Cumpăr de marcă”. Limba RO / EN (en.js).
                   │
                   ▼ (trimite cererea)
-    2. MOTOR DE CALCUL / INTEROGARE (app.js)
-       Elimină ce e de evitat și face înlocuirile de regim,
-       adaugă garnituri și ajustează porțiile, alege rețetele
-       după buget și proteine/fibre, ocolind meniurile
+    2. MOTOR DE CALCUL (app.js, totul pe telefon)
+       Scoate ce e de evitat și înlocuiește la regimuri,
+       adaugă garnituri și ajustează porțiile, alege
+       rețetele după buget și nutriție, ocolind meniurile
        recente, limitează ouăle și ingredientul principal,
-       împarte gătitul pe zile, apoi face lista pe magazine,
-       scăzând ce ai în casă și în cămară.
+       împarte gătitul pe zile, apoi face lista pe
+       magazine, scăzând ce ai în casă și în cămară.
                   │ ▲
        (citește)  ▼ │ (întoarce datele)
-    3. DEPOZIT DE DATE
-       date.json (magazine, ingrediente, prețuri de bază, rețete)
-       + Firebase (prețurile și gramajele actualizate, comune)
-       + localStorage pe telefon (preferințele, o copie a
-         prețurilor comune, sesiunea de editare sau de admin,
-         propunerile în așteptare, bifele, produsele din casă,
-         cămara, ultimele cumpărături, ultimele meniuri,
-         produsele proprii, lista curentă, rețetele favorite și
-         ascunse și sumele de pe bon). Acestea nu se
-         sincronizează între telefoane; se pot muta cu
-         „Salvare / restaurare date”.
+    3. DATE
+       a) date.json: magazine, ingrediente, prețuri de
+          bază, feluri și rețete.
+       b) Firebase, comune tuturor (citește oricine,
+          scriu doar conturile cu parolă):
+            preturi/comune, preturi/oras_…  prețuri aprobate
+            retete/aprobate                 rețete aprobate
+       c) Pe telefon (nu se sincronizează; se mută cu
+          „Salvare / restaurare date”): preferințele,
+          orașul, limba, copii ale prețurilor și rețetelor
+          comune, lista curentă, ultimele meniuri, bifele,
+          produsele din casă și cele proprii, cămara,
+          cumpărăturile și bonurile, favoritele și
+          ascunsele, rețetele și propunerile tale, sesiunea
+          de editor sau admin (fără parolă), un cod aleator
+          al telefonului și ce s-a numărat la statistici.
                   │
                   ▼ (trimite rezultatul)
-    4. RECEPTOR (Zona de rezultate din index.html)
-       Afișează totalul și două file: „Cumpărături” (lista
-       grupată, ce iei din cămară) și „Meniu” (zilele cu
-       dată și rețetele).
-                  │
-                  ▼ (apăsare pe un preț)
-    5. EDITARE PREȚ (fereastra din index.html + app.js)
-       Cu parolă: prețul se salvează în Firebase și îl văd toți.
-       Fără parolă: se trimite o propunere, iar adminul o
-       aprobă (devine preț comun) sau o respinge.
+    4. RECEPTOR (zona de rezultate din index.html)
+       Total, „Rămân” și două file: „Cumpărături” și
+       „Meniu”. „Am făcut cumpărăturile” trece ce rămâne în
+       CĂMARĂ, care se scade din lista următoare (la 2).
 
-    6. CĂMARA (din 4, „Am făcut cumpărăturile” sau „Adaugă”)
-       Ce rămâne și ce adaugi tu se salvează pe telefon și se
-       scade din lista următoare (înapoi la pasul 2).
+    5. CE TRIMIT UTILIZATORII (fără cont) → Firebase
+       preț propus ............... propuneri
+       „variantă mai scumpă” ..... propuneri
+       rețeta ta ................. retete_trimise
+       Contact / Feedback ........ feedbackMessages
+       deschiderea aplicației .... statistici (doar +1)
+                  │
+                  ▼
+    6. ADMIN (intră cu parolă, prin Firebase Authentication)
+       Vede propunerile, rețetele, mesajele și statisticile.
+       Ce aprobă ajunge la toți: prețul în preturi/…,
+       rețeta în retete/aprobate.
+       Cu contul de editor se salvează doar prețuri, direct.
+
+    7. PROTECȚII
+       - Regulile Firestore (mai jos): ce are voie fiecare.
+       - Parolele stau doar în Firebase, nu în cod.
+       - App Check (reCAPTCHA) verifică cererile; cât e pe
+         „Monitoring” doar numără, nu blochează.
+       - index.html (CSP) lasă să ruleze doar codul
+         aplicației și reCAPTCHA.
+       - Textul venit din afară e afișat ca text, iar o
+         copie de siguranță cu HTML în ea nu se încarcă.
 
 ## Fișierele proiectului
 - `README.md` — această schiță și regulile aplicației.
-- `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul, fereastra de editare a prețurilor, lista de propuneri (admin) și ecranul de deschidere.
+- `index.html` — structura ecranului și aspectul vizual (CSS inclus): Emițătorul, Receptorul, fereastra de editare a prețurilor, meniul (Despre, Ghid, Sfaturi, Contact), pagina de admin și ecranul de deschidere.
 - `app.js` — logica aplicației: conectează formularul, Motorul de calcul, datele, prețurile comune și afișarea.
 - `date.json` — baza de date editabilă manual:
   - **magazine** și **bucătării:** identificator și nume
@@ -142,7 +167,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Fără parolă, oricine poate trimite propuneri; ele nu schimbă prețurile celorlalți până nu le aprobi. Nu primești notificări: le vezi când deschizi aplicația conectat ca admin.
 - `date.json` are prioritate: dacă schimbi acolo prețul unui produs într-un magazin sau gramajul lui, editarea veche din aplicație nu se mai aplică.
 - `apiKey` din `app.js` e publică prin design; protecția vine din parole (folosește parole lungi) și din regulile de mai jos.
-- Dacă serverul nu răspunde sau se atinge limita zilnică gratuită, aplicația folosește ultimele prețuri salvate pe telefon. Limitele sunt de 50.000 de citiri și 20.000 de scrieri pe zi; cineva rău intenționat le-ar putea consuma trimițând foarte multe propuneri. În cel mai rău caz salvarea se oprește până a doua zi, fără costuri.
+- Dacă serverul nu răspunde sau se atinge limita zilnică gratuită, aplicația folosește ultimele prețuri salvate pe telefon. Limitele sunt de 50.000 de citiri și 20.000 de scrieri pe zi; cineva rău intenționat le-ar putea consuma trimițând foarte multe propuneri, rețete, mesaje sau statistici. „Enforce” la App Check, în Firebase, îngreunează asta. În cel mai rău caz salvarea se oprește până a doua zi, fără costuri.
 
 Regulile bazei de date (Firestore → Rules → Publish):
 
