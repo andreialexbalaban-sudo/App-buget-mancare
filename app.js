@@ -62,7 +62,7 @@ const MODE_META = {
     desc: tr("Combină surse accesibile de proteine (pui, ouă, leguminoase) cu cereale și legume, menținând varietate bună la un cost controlat.")
   },
   complet: {
-    label: tr("Buget confort · nutrienți compleți"),
+    label: tr("Te încadrezi bine · mese echilibrate"),
     cls: "mode-complet",
     desc: tr("Bugetul permite rețete mai consistente și mai variate, cu cât mai puține repetări între zile.")
   }
@@ -422,6 +422,7 @@ let receiptDraft = ""; // ce ai scris în caseta de bon, ca să nu se piardă la
 let pendingReceipt = 0; // suma din fereastra de bon deschisă
 let budgetInfoOpen = false; // textul de la butonul „i”
 let planFormOpen = false; // „Schimbă” de pe rândul cu setările
+let exampleForm = false; // cifrele de exemplu, gri, până schimbi un câmp sau calculezi
 const FREE_BUDGET_MIN = 20; // de la câți lei rămași vorbim de „buget liber”
 
 /* ----- App Check: baza de date primește cereri doar de pe site-ul nostru ----- */
@@ -671,11 +672,21 @@ function quantityParts(i) {
   // \u00a0 = spațiu care nu rupe rândul: cantitatea și unitatea rămân împreună
   const tie = (text) => text.replace(/ /g, "\u00a0");
   if (i.bulk) return { buy: tr`La kg: cumperi ${tie(listQty(i.neededQty, i.id))}`, more: `${tie(formatLei(i.unitPrice))}/kg` };
-  const perPack = i.packs > 1 ? tr`${tie(formatLei(i.unitPrice))}/pachet\u00a0· ` : "";
   return {
     buy: tie(packText(i)),
-    more: tr`${perPack}folosești\u00a0${tie(listQty(i.neededQty, i.id))}`
+    more: tr`${packPriceText(i)}folosești\u00a0${tie(listQty(i.neededQty, i.id))}`
   };
+}
+
+// Prețul de dinaintea lui „folosești”, la mai multe pachete. Când ele sunt adunate („3 kg”, „2 legături”),
+// un pachet înseamnă 1 kg, 1 l sau o bucată: scriem așa, ca să fie clar la ce se referă prețul
+function packPriceText(i) {
+  if (i.packs <= 1) return "";
+  const price = formatLei(i.unitPrice).replace(/ /g, "\u00a0");
+  if (!isAdded(i)) return tr`${price}/pachet\u00a0· `;
+  const { unit } = ingById[i.id];
+  const one = unit === "g" ? "kg" : unit === "ml" ? "l" : isBunch(i.id) ? tr("legătură") : LANG === "en" ? "pc" : "buc";
+  return `${price}/${one}\u00a0· `;
 }
 
 function formatDate(iso) {
@@ -720,7 +731,7 @@ function updatedPriceHtml(storeId, ingId) {
   const mine = kind === "proposal";
   const ing = ingById[ingId];
   const otherSize = o.bulk || (o.size != null && o.size !== ing.packSize);
-  const initialSize = otherSize ? tr` pentru ${formatQty(ing.packSize, ing.unit)}` : "";
+  const initialSize = otherSize ? tr` pentru ${listQty(ing.packSize, ingId)}` : "";
   const initial = o.base === null ? "" : tr` (inițial ${formatLei(o.base)}${initialSize})`;
   const old = !mine && isOldPrice(o.at);
   const label = mine ? tr("Propunerea ta · așteaptă aprobare") : tr`Preț actualizat ${formatDate(o.at)}`;
@@ -955,8 +966,8 @@ function pantryAskHtml(result) {
     .map((i) => `
         <li class="shop-item">
           <div class="shop-info">
-            <strong>${escapeHtml(i.name)}</strong>
-            <div class="muted">${tr`planul cere ${formatQty(neededFor(i), i.unit)}${pantryQty.has(i.id) ? tr` · ai bifat pentru ${formatQty(pantryQty.get(i.id), i.unit)}` : ""}`}</div>
+            <strong>${escapeHtml(listName(i.id))}</strong>
+            <div class="muted">${tr`planul cere ${listQty(neededFor(i), i.id)}${pantryQty.has(i.id) ? tr` · ai bifat pentru ${listQty(pantryQty.get(i.id), i.id)}` : ""}`}</div>
           </div>
           <button type="button" class="link-btn ask-yes" data-ing="${escapeHtml(i.id)}">${tr`Da, am`}</button>
           <button type="button" class="link-btn ask-no" data-ing="${escapeHtml(i.id)}">${tr`Nu`}</button>
@@ -976,17 +987,18 @@ function shopItemHtml(storeId, i) {
   const boxId = `cos-${escapeHtml(i.id)}`;
   const moreNote =
     !inCart && had !== undefined
-      ? `<div class="updated-note">${tr`În coș ai ${formatQty(had, i.unit)}; acum îți trebuie mai mult.`}</div>`
+      ? `<div class="updated-note">${tr`În coș ai ${listQty(had, i.id)}; acum îți trebuie mai mult.`}</div>`
       : "";
   const { buy, more } = quantityParts(i);
+  const name = escapeHtml(listName(i.id));
   return `
     <li class="shop-item${inCart ? " in-cart" : ""}">
-      <input type="checkbox" class="cart-box" id="${boxId}" data-ing="${escapeHtml(i.id)}" aria-label="${tr`Pus în coș: ${escapeHtml(i.name)}`}"${inCart ? " checked" : ""} />
-      <div class="shop-info">
+      <input type="checkbox" class="cart-box" id="${boxId}" data-ing="${escapeHtml(i.id)}" aria-label="${tr`Pus în coș: ${name}`}"${inCart ? " checked" : ""} />
+      <div class="shop-info buy-info">
         <label class="shop-label" for="${boxId}">
-          <strong>${escapeHtml(i.name)}</strong>
+          <strong>${name}</strong>
         </label>
-        ${i.fromStock ? `<div class="stock-note">${tr`Plus ${formatQty(i.fromStock, i.unit)} din cămară`}</div>` : ""}
+        ${i.fromStock ? `<div class="stock-note">${tr`Plus ${listQty(i.fromStock, i.id)} din cămară`}</div>` : ""}
         ${moreNote}
         ${updatedPriceHtml(storeId, i.id)}
         <details class="item-more" data-keep="item-${escapeHtml(storeId)}-${escapeHtml(i.id)}">
@@ -995,7 +1007,7 @@ function shopItemHtml(storeId, i) {
           ${inCart ? "" : `<button type="button" class="link-btn home-btn" data-ing="${escapeHtml(i.id)}">${tr`Am deja în casă`}</button>`}
         </details>
       </div>
-      <button type="button" class="price-btn" data-store="${escapeHtml(storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="${tr`Modifică prețul sau gramajul: ${escapeHtml(i.name)}`}">
+      <button type="button" class="price-btn" data-store="${escapeHtml(storeId)}" data-ing="${escapeHtml(i.id)}" aria-label="${tr`Modifică prețul sau gramajul: ${name}`}">
         <span class="price">${formatLei(i.subtotal)}</span>
         <span class="price-edit-icon" aria-hidden="true">✎</span>
       </button>
@@ -1008,13 +1020,12 @@ function pantryHtml(result) {
   const rows = [...pantry.keys()]
     .sort((a, b) => needed.has(b) - needed.has(a) || ingById[a].name.localeCompare(ingById[b].name, "ro"))
     .map((id) => {
-      const ing = ingById[id];
       const item = needed.get(id);
       return `
         <li class="shop-item">
           <div class="shop-info">
-            <strong>${escapeHtml(ing.name)}</strong>
-            <div class="muted">${item ? tr`planul cere ${formatQty(item.neededQty + (item.fromStock || 0), ing.unit)}` : tr("nu e în lista de acum")}</div>
+            <strong>${escapeHtml(listName(id))}</strong>
+            <div class="muted">${item ? tr`planul cere ${listQty(item.neededQty + (item.fromStock || 0), id)}` : tr("nu e în lista de acum")}</div>
           </div>
           <button type="button" class="link-btn home-btn" data-ing="${escapeHtml(id)}">${tr`Nu mai am`}</button>
         </li>`;
@@ -1463,8 +1474,8 @@ function fromStockHtml(result) {
     .map(([id, qty]) => `
         <li class="shop-item">
           <div class="shop-info">
-            <strong>${escapeHtml(ingById[id].name)}</strong>
-            <span class="muted">${formatQty(qty, ingById[id].unit)}</span>
+            <strong>${escapeHtml(listName(id))}</strong>
+            <span class="muted">${listQty(qty, id)}</span>
           </div>
           <button type="button" class="link-btn stock-gone" data-ing="${escapeHtml(id)}">${tr`Nu mai am`}</button>
         </li>`)
@@ -2713,11 +2724,12 @@ function renderAdmin(error = "") {
   const count = `${proposals.length}${proposalsMore ? "+" : ""}`;
   document.getElementById("adminTitle").textContent =
     error && !proposals.length ? "Propuneri" : `Propuneri (${count})`;
-  const toDo = proposals.length + readyVariants().length + recipeQueue.length;
+  const toDo = proposals.length + readyVariants().length + recipeQueue.length + unreadFeedback();
   document.getElementById("adminOpenBtn").textContent =
     toDo ? `Pagina de admin (${toDo}${proposalsMore ? "+" : ""})` : "Pagina de admin";
   renderVariants();
   renderRecipeQueue();
+  renderFeedback();
   const tooMany = proposalsMore
     ? `Sunt foarte multe: aici încap cel mult ${ADMIN_MAX_PROPOSALS.toLocaleString("ro-RO")}. Restul apar după ce rezolvi din acestea și deschizi iar pagina.`
     : "";
@@ -2726,7 +2738,108 @@ function renderAdmin(error = "") {
   list.innerHTML = proposals.map(proposalHtml).join("");
 }
 
-// Pagina de admin are doar propunerile și statisticile; restul aplicației se ascunde
+/* ----- „Mesaje / Feedback” (admin): cele mai noi primele ----- */
+
+let feedbackItems = [];
+let feedbackError = "";
+let feedbackMore = false;
+
+const unreadFeedback = () => feedbackItems.filter((m) => !m.read).length;
+
+async function loadFeedback(token, load) {
+  const { ok, status, data } = await requestJson(`${FEEDBACK_URL}?pageSize=300&orderBy=createdAt%20desc`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store"
+  });
+  if (load !== proposalsLoad) return;
+  if (!ok) throw new Error(`HTTP ${status}`);
+  feedbackItems = (data.documents || []).map(parseFeedback).sort((a, b) => b.at.localeCompare(a.at));
+  feedbackMore = Boolean(data.nextPageToken);
+}
+
+function parseFeedback(doc) {
+  const f = doc.fields || {};
+  return {
+    id: String(doc.name).split("/").pop(),
+    at: String(doc.createTime || f.createdAt?.timestampValue || ""), // ora serverului, nu a telefonului
+    message: String(f.message?.stringValue || ""),
+    contact: String(f.contact?.stringValue || ""),
+    state: String(f.appState?.stringValue || ""),
+    read: f.read?.booleanValue === true
+  };
+}
+
+function feedbackHtml(m) {
+  return `
+    <li class="proposal feedback-item" data-id="${escapeHtml(m.id)}">
+      <span class="muted">${m.read ? "" : '<strong class="new-mark">Necitit</strong> · '}${escapeHtml(formatDateTime(m.at))}</span>
+      <p class="feedback-message">${escapeHtml(m.message)}</p>
+      ${m.contact ? `<span class="muted">Contact: ${escapeHtml(m.contact)}</span>` : ""}
+      ${m.state ? `<span class="muted">${escapeHtml(m.state)}</span>` : ""}
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary feedback-delete">Șterge</button>
+        ${m.read ? "" : '<button type="button" class="btn-primary feedback-read">Marchează citit</button>'}
+      </div>
+    </li>`;
+}
+
+function renderFeedback() {
+  const box = document.getElementById("feedbackBox");
+  if (!box) return;
+  box.hidden = false;
+  const unread = `${countWord(unreadFeedback(), "necitit", "necitite")}${feedbackMore ? ", din cele mai noi 300" : ""}`;
+  document.getElementById("feedbackTitle").textContent = `Mesaje / Feedback (${unread})`;
+  const note = document.getElementById("feedbackQueueMsg");
+  note.textContent = feedbackError || (feedbackItems.length ? "" : "Niciun mesaj încă.");
+  note.hidden = !note.textContent;
+  document.getElementById("feedbackList").innerHTML = feedbackItems.map(feedbackHtml).join("");
+}
+
+async function changeFeedback(item, remove) {
+  const token = await getIdToken("admin");
+  const url = `${FEEDBACK_URL}/${encodeURIComponent(item.id)}`;
+  const { ok, status } = await requestJson(remove ? url : `${url}?updateMask.fieldPaths=read`, {
+    method: remove ? "DELETE" : "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: remove ? undefined : JSON.stringify({ fields: { read: { booleanValue: true } } })
+  });
+  if (!ok) {
+    if (status === 401) delete idTokens.admin;
+    throw new Error(`HTTP ${status}`);
+  }
+  proposalsLoad++; // o reîncărcare pornită mai devreme ar aduce înapoi starea veche
+  feedbackItems = remove
+    ? feedbackItems.filter((m) => m !== item)
+    : feedbackItems.map((m) => (m === item ? { ...m, read: true } : m));
+  feedbackError = "";
+  renderAdmin();
+}
+
+// „Șterge” cere o a doua apăsare, ca să nu dispară un mesaj din greșeală
+async function onFeedbackClick(e) {
+  const button = e.target.closest("button.feedback-read, button.feedback-delete");
+  if (!button) return;
+  const item = feedbackItems.find((m) => m.id === button.closest("li").dataset.id);
+  if (!item) return;
+  const remove = button.classList.contains("feedback-delete");
+  if (remove && !button.dataset.sure) {
+    button.dataset.sure = "1";
+    button.textContent = "Sigur? Apasă din nou";
+    return;
+  }
+  button.disabled = true;
+  try {
+    await changeFeedback(item, remove);
+  } catch (err) {
+    if (err.message === "NO_SESSION") return refreshAdmin();
+    feedbackError = err.message === "HTTP 403"
+      ? "Baza de date refuză: publică regula nouă din Firebase."
+      : "Nu am putut salva. Verifică internetul și încearcă din nou.";
+    renderAdmin();
+  }
+}
+
+// Pagina de admin are doar propunerile, mesajele și statisticile; restul aplicației se ascunde
 function showAdminScreen() {
   const box = document.getElementById("adminBox");
   if (!box) return;
@@ -2753,6 +2866,9 @@ async function refreshAdmin() {
     proposals = [];
     variantReports = [];
     recipeQueue = [];
+    feedbackItems = [];
+    feedbackError = "";
+    feedbackMore = false;
     proposalsMore = false;
     adminPrices = {};
     resetStats();
@@ -2795,11 +2911,20 @@ async function refreshAdmin() {
         ? "Baza de date refuză rețetele: publică regulile noi din Firebase."
         : "Nu am putut încărca rețetele trimise.";
     }
+    feedbackError = "";
+    try {
+      await loadFeedback(token, load);
+    } catch (err) {
+      feedbackError = err.message === "HTTP 403"
+        ? "Baza de date refuză mesajele: publică regula nouă din Firebase."
+        : "Nu am putut încărca mesajele.";
+    }
     if (load !== proposalsLoad) return;
     renderAdmin();
   } catch (err) {
     if (load !== proposalsLoad) return;
     if (err.message === "NO_SESSION") return refreshAdmin();
+    feedbackError = "Nu am putut încărca mesajele.";
     renderAdmin(
       err.message === "HTTP 403"
         ? "Baza de date refuză: verifică UID-ul de admin din regulile Firebase."
@@ -2884,6 +3009,7 @@ function wireAdmin() {
 
   const stats = document.getElementById("statsBox");
   stats?.addEventListener("toggle", () => { if (stats.open) loadStats(); });
+  document.getElementById("feedbackBox")?.addEventListener("click", onFeedbackClick);
 
   document.getElementById("variantBox")?.addEventListener("click", async (e) => {
     const button = e.target.closest("button[data-variant]");
@@ -3120,12 +3246,16 @@ function formatLei(val) {
   return `${dec((Math.round(val * 100) / 100).toFixed(2))} lei`;
 }
 
-// Cu virgulă; gramele și mililitrii întregi, bucățile în sferturi (sub una) sau jumătăți,
+// Gramele și mililitrii întregi, bucățile în sferturi (sub una) sau jumătăți,
 // în sus, ca să nu pară că ajung mai puține pachete
-function formatQty(qty, unit) {
+function roundShownQty(qty, unit) {
   const up = (step) => Math.ceil(qty / step - 1e-6) * step;
-  const rounded =
-    unit === "buc" ? up(qty < 1 ? 0.25 : 0.5) : qty < 1 ? Math.round(qty * 10) / 10 : Math.round(qty);
+  return unit === "buc" ? up(qty < 1 ? 0.25 : 0.5) : qty < 1 ? Math.round(qty * 10) / 10 : Math.round(qty);
+}
+
+// Cu virgulă
+function formatQty(qty, unit) {
+  const rounded = roundShownQty(qty, unit);
   // în engleză „pcs” e plural: la o singură bucată scriem „pc”
   const label = LANG === "en" && unit === "buc" && rounded <= 1 ? "pc" : unitLabel(unit);
   return `${dec(rounded)} ${label}`;
@@ -3149,7 +3279,7 @@ function listName(id) {
 function listQty(qty, id) {
   const { unit } = ingById[id];
   if (isBunch(id)) {
-    const count = Number.parseFloat(formatQty(qty, unit).replace(",", "."));
+    const count = roundShownQty(qty, unit);
     const word = count === 1 || (LANG === "en" && count < 1) ? tr("legătură") : tr("legături");
     return `${dec(count)} ${word}`;
   }
@@ -3161,14 +3291,16 @@ function listQty(qty, id) {
   return formatQty(qty, unit);
 }
 
+// Pachete de câte 1 kg, 1 l sau o bucată: se scriu adunate
+const isAdded = (i) => i.packSize === (ingById[i.id].unit === "buc" ? 1 : 1000);
+
 // Ce cumperi la pachet: fără „1 ×”, iar „×” rămâne doar la mai multe pachete diferite de 1 bucată sau 1 kg
 function packText(i) {
-  const { unit } = ingById[i.id];
   if (i.packs === 1) return listQty(i.packSize, i.id);
   const total = listQty(i.packs * i.packSize, i.id);
-  if (i.packSize === (unit === "buc" ? 1 : 1000)) return total;
+  if (isAdded(i)) return total;
   const each = `${i.packs} × ${listQty(i.packSize, i.id)}`;
-  return unit === "buc" ? each : `${each} (${total})`;
+  return ingById[i.id].unit === "buc" ? each : `${each} (${total})`;
 }
 
 function showError(msg) {
@@ -5982,7 +6114,7 @@ function sendListText(result) {
     lines.push("", `${g.storeName}:`);
     for (const i of items) {
       total += i.subtotal;
-      lines.push(`- ${i.name}: ${i.bulk ? formatQty(i.neededQty, i.unit) : `${i.packs} × ${formatQty(i.packSize, i.unit)}`}`);
+      lines.push(`- ${listName(i.id)}: ${i.bulk ? listQty(i.neededQty, i.id) : packText(i)}`);
     }
   }
   if (total) lines.push("", tr`Total estimat: ${formatLei(total)}`);
@@ -6014,11 +6146,13 @@ function shareList() {
   navigator.share({ text }).catch((err) => err?.name === "AbortError" || copy());
 }
 
-// Când ai deja planul tău, formularul se strânge într-un rând: „400 lei · 4 persoane · 7 zile · Schimbă”.
-// Rămâne deschis la prima folosire, până alegi orașul, la erori și când banii nu ajung nici pentru jumătate din mese
+// Formularul se strânge într-un rând: „400 lei · 4 persoane · 7 zile · Schimbă”. La prima folosire rândul
+// arată cifrele exemplului, în gri. Rămâne deschis până alegi orașul, la erori și când banii nu ajung
+// nici pentru jumătate din mese
 function updatePlanLine() {
   const line = document.getElementById("planLine");
-  const ready = Boolean(lastResult && !cityMissing() && loadPrefs() && !tooSmallText(lastResult));
+  const first = !loadPrefs(); // nicio setare salvată: planul e doar un exemplu
+  const ready = Boolean(lastResult && (first || !cityMissing()) && !tooSmallText(lastResult));
   line.hidden = !ready;
   document.getElementById("plannerForm").classList.toggle("collapsed", ready && !planFormOpen);
   const button = document.getElementById("planToggleBtn");
@@ -6035,6 +6169,12 @@ function updatePlanLine() {
   city.className = "plan-city";
   city.textContent = cityName(priceCity());
   text.append(city);
+}
+
+function setExampleForm(on) {
+  exampleForm = on;
+  document.getElementById("plannerForm").classList.toggle("example", on);
+  document.getElementById("planLine").classList.toggle("example", on);
 }
 
 function renderResults(result) {
@@ -6070,13 +6210,16 @@ function drawResults(result) {
     (result.goalChoice === "auto" ? tr(" · ales automat") : "");
   const persLabel = result.people === 1 ? tr("1 pers.") : tr`${result.people} pers.`;
   const isShort = result.coveredMeals < result.targetMeals;
+  // „Te încadrezi bine” doar când chiar te încadrezi: altfel ar contrazice avertismentul de dedesubt
+  const modeLabel = result.mode === "complet" && (isShort || result.totalCost > result.budget + 0.005)
+    ? tr("Confort · mese echilibrate") : meta.label;
   const maxEcoText = !result.maxEco.capped
     ? formatCoverageShort(result.maxEco.days, result.maxEco.extraMeals)
     : result.maxEco.days > 30 ? tr("peste 30 de zile") : tr`${result.maxEco.days}+ zile`; // planurile vechi se opreau la 21
 
   const linesForCopy = [
     tr`Listă cumpărături (${persLabel}, ${formatCoverageShort(result.coveredDays, result.coveredExtraMeals)} · ${result.mealsPerDay} mese/zi)`,
-    tr`Mod buget: ${meta.label} (${modeOrigin})`,
+    tr`Mod buget: ${modeLabel} (${modeOrigin})`,
     tr`Obiectiv: ${goalLabel}`,
     tr`Total estimat: ${formatLei(result.totalCost)} (${formatLei(result.actualCostPerPersonDay)}/pers./zi)`,
     ...(basePricesText() ? [basePricesText()] : [])
@@ -6088,11 +6231,13 @@ function drawResults(result) {
     for (const c of g.categories) {
       linesForCopy.push(`  [${c.name} — ${formatLei(c.subtotal)}]`);
       for (const i of c.items) {
+        const bought = i.bulk ? "" : packText(i);
+        const used = listQty(i.neededQty, i.id);
         const qty = i.bulk
-          ? tr`${formatQty(i.neededQty, i.unit)} la kg (${formatLei(i.unitPrice)}/kg)`
-          : tr`${i.packs} × ${formatQty(i.packSize, i.unit)} (folosești ${formatQty(i.neededQty, i.unit)})`;
-        const extra = i.fromStock ? tr` + ${formatQty(i.fromStock, i.unit)} din cămară` : "";
-        linesForCopy.push(`  ${isInCart(i) ? "✓" : "-"} ${i.name}: ${qty}${extra} — ${formatLei(i.subtotal)}`);
+          ? tr`${used} la kg (${formatLei(i.unitPrice)}/kg)`
+          : bought.endsWith(")") ? tr`${bought}, folosești ${used}` : tr`${bought} (folosești ${used})`;
+        const extra = i.fromStock ? tr` + ${listQty(i.fromStock, i.id)} din cămară` : "";
+        linesForCopy.push(`  ${isInCart(i) ? "✓" : "-"} ${listName(i.id)}: ${qty}${extra} — ${formatLei(i.subtotal)}`);
       }
     }
   }
@@ -6101,15 +6246,15 @@ function drawResults(result) {
   if (own.length) linesForCopy.push("", tr("Produse proprii:"), ...own.map((p) => `  ${p.done ? "✓" : "-"} ${p.name}`));
   const taken = takenFromStock(result);
   if (taken.length) {
-    const names = taken.map(([id, qty]) => `${ingById[id].name} (${formatQty(qty, ingById[id].unit)})`).join(", ");
+    const names = taken.map(([id, qty]) => `${listName(id)} (${listQty(qty, id)})`).join(", ");
     linesForCopy.push("", tr`Din cămară (nu cumperi): ${names}`);
   }
   const atHome = listItems(result).filter((i) => pantry.has(i.id));
   if (atHome.length) {
-    const names = atHome.map((i) => `${i.name} (${formatQty(i.neededQty + (i.fromStock || 0), i.unit)})`).join(", ");
+    const names = atHome.map((i) => `${listName(i.id)} (${listQty(i.neededQty + (i.fromStock || 0), i.id)})`).join(", ");
     linesForCopy.push("", tr`Ai deja în casă (nu intră în total): ${names}`);
   }
-  linesForCopy.push("", tr("Presupune că ai deja în casă: apă, sare, piper și cimbru."));
+  linesForCopy.push("", tr("Nu le-am pus pe listă (presupunem că le ai): apă, sare, piper și cimbru."));
   const rules = exclusionRules(result.prefs || {});
   const reminder = labelReminder(result.prefs || {});
   if (reminder) linesForCopy.push(reminder);
@@ -6313,7 +6458,7 @@ function drawResults(result) {
   // Până apeși „Calculează planul” (nicio setare salvată), planul afișat e doar un exemplu
   const exampleHtml = loadPrefs()
     ? ""
-    : `<p class="example-note">${tr`<strong>Exemplu:</strong> plan pentru ${dec(result.budget)} lei, ${countWord(result.people, tr("persoană"), tr("persoane"))} și ${countWord(result.days, tr("zi"), tr("zile"))}. Pune cifrele tale sus, alege orașul și apasă „Calculează planul”.`}</p>`;
+    : `<p class="example-note">${tr`<strong>Exemplu:</strong> plan pentru ${dec(result.budget)} lei, ${countWord(result.people, tr("persoană"), tr("persoane"))} și ${countWord(result.days, tr("zi"), tr("zile"))}. Apasă „Schimbă”, pune cifrele tale, alege orașul și apasă „Calculează planul”.`}</p>`;
 
   container.innerHTML = `
     ${tooSmall ? tooSmallHtml(tooSmall) : ""}
@@ -6328,7 +6473,7 @@ function drawResults(result) {
 
     <div class="card mode-card ${meta.cls}">
       <details class="plan-info" data-keep="plan-info">
-        <summary><span class="mode-badge">${escapeHtml(meta.label)}</span><span class="plan-more">${tr`Detalii`}</span></summary>
+        <summary><span class="mode-badge">${escapeHtml(modeLabel)}</span><span class="plan-more">${tr`Detalii`}</span></summary>
         <p class="mode-desc">${escapeHtml((rules.diets.size || rules.excluded.size) && !lowSpend ? neutralModeDesc(result.mode, rules.excluded) : meta.desc)}</p>
         <div class="mode-meta-row">
           <span>${tr`<strong>Mese acoperite:</strong> ${result.coveredMeals} / ${result.targetMeals}`}</span>
@@ -6374,7 +6519,7 @@ function drawResults(result) {
       ${shoppedHtml(result)}
       ${receiptHtml(result)}
       ${stockBoxHtml()}
-      <p class="muted footnote">${tr`<strong>Presupune că ai deja în casă:</strong> apă, sare, piper și cimbru. Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare.${
+      <p class="muted footnote">${tr`<strong>Nu le-am pus pe listă (presupunem că le ai):</strong> apă, sare, piper și cimbru. Apasă pe un preț ca să-l actualizezi: trimiți o propunere spre aprobare.${
         result.storeGroups.some((g) => g.items.some((i) => i.bulk)) ? tr(" Produsele la kg sunt calculate pe cantitatea exactă.") : ""
       }${
         pricesSyncFailed && !pricesBlocked ? tr(" <strong>Nu am putut prelua acum prețurile comune</strong>; folosesc ultimele salvate pe telefon.") : ""
@@ -6847,6 +6992,101 @@ function wireInfoDrawer() {
   sections.forEach((s) => s.addEventListener("toggle", () => {
     if (s.open) sections.forEach((other) => { if (other !== s) other.open = false; });
   }));
+}
+
+/* ----- „Contact / Feedback” din meniu: mesajul ajunge doar la admin ----- */
+
+const FEEDBACK_URL = `${DOCS_URL}/feedbackMessages`;
+const FEEDBACK_MIN = 5;
+let feedbackDraft = null; // { key, id, at, maybeSent }: la o reîncercare, același mesaj ajunge o singură dată
+
+// Orașul, limba și versiunea aplicației: ajută la înțeles un mesaj despre o problemă
+async function feedbackState() {
+  let version = "";
+  try {
+    version = (await caches.keys()).map((k) => /^buget-mancare-(v\d+)$/.exec(k)?.[1]).filter(Boolean).pop() || "";
+  } catch {}
+  const where = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "pwa" : "browser";
+  return [cityId || "fără oraș", LANG, version, where].filter(Boolean).join(" · ").slice(0, 120);
+}
+
+async function sendFeedback(message, contact) {
+  const key = `${message}\n${contact}`;
+  if (feedbackDraft?.key !== key) {
+    const id = [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, "0")).join("");
+    feedbackDraft = { key, id, at: new Date().toISOString(), maybeSent: false };
+  }
+  const draft = feedbackDraft;
+  const fields = {
+    message: { stringValue: message },
+    createdAt: { timestampValue: draft.at },
+    read: { booleanValue: false },
+    appState: { stringValue: await feedbackState() }
+  };
+  if (contact) fields.contact = { stringValue: contact };
+  let res;
+  try {
+    res = await requestJson(`${FEEDBACK_URL}?documentId=${draft.id}&key=${FIREBASE_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields })
+    });
+  } catch (err) {
+    if (err.name === "AbortError") draft.maybeSent = true; // plecat, dar fără răspuns la timp
+    throw err;
+  }
+  // 409: exista deja. 403 după un răspuns pierdut: tot „exista deja”, fiindcă altcineva nu-l poate rescrie
+  if (!res.ok && res.status !== 409 && !(res.status === 403 && draft.maybeSent)) {
+    if (res.status >= 500) draft.maybeSent = true;
+    throw new Error(`HTTP ${res.status}`);
+  }
+  feedbackDraft = null;
+}
+
+function wireFeedback() {
+  const form = document.getElementById("feedbackForm");
+  if (!form) return;
+  const text = form.querySelector("#feedbackText");
+  const contact = form.querySelector("#feedbackContact");
+  const button = form.querySelector("#feedbackSend");
+  const status = form.querySelector("#feedbackStatus");
+  const say = (message, isError) => {
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle("error", Boolean(isError));
+  };
+  const busy = (on) => {
+    button.disabled = text.readOnly = contact.readOnly = on;
+    button.textContent = on ? tr("Se trimite…") : tr("Trimite");
+  };
+  form.addEventListener("input", () => say(""));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (button.disabled) return; // mesajul e deja pe drum
+    const message = text.value.trim();
+    if ([...message].length < FEEDBACK_MIN) {
+      say(tr("Scrie cel puțin 5 caractere."), true);
+      return text.focus();
+    }
+    busy(true);
+    say("");
+    try {
+      await sendFeedback(message, contact.value.trim());
+      form.reset();
+      say(tr("Mesaj trimis, mersi!"));
+    } catch (err) {
+      say(
+        refusedByBlocker(err)
+          ? tr("Nu am putut trimite mesajul. Dacă ai un blocant de reclame, oprește-l pentru acest site și redeschide aplicația.")
+          : err.message === "HTTP 403"
+            ? tr("Baza de date nu a primit mesajul (regulile din Firebase).")
+            : tr("Nu s-a trimis. Verifică internetul și încearcă din nou."),
+        true
+      );
+    } finally {
+      busy(false);
+    }
+  });
 }
 
 async function planFromForm() {
@@ -8013,7 +8253,7 @@ function wireLanguage() {
     if (!lang || lang === LANG) return;
     try {
       localStorage.setItem(LANG_KEY, lang);
-      if (appData) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(readFormPrefs()));
+      if (appData) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...readFormPrefs(), example: exampleForm, open: planFormOpen }));
     } catch {
       return; // fără stocare, limba nu s-ar păstra după reîncărcare
     }
@@ -8037,6 +8277,7 @@ async function init() {
   wireLanguage();
   const firstRun = !readStored(PLAN_KEY) && !readStored(PREFS_KEY);
   wireInfoDrawer(); // merge și dacă date.json nu se încarcă
+  wireFeedback();
   wireBackup();
   setupInstallHint(firstRun);
   if ("serviceWorker" in navigator) {
@@ -8076,7 +8317,10 @@ async function init() {
   loadMyRecipes();
   mergeRecipes();
 
-  populateForm(takeDraft() || loadPrefs());
+  const draft = takeDraft();
+  populateForm(draft || loadPrefs());
+  setExampleForm(!loadPrefs() && draft?.example !== false);
+  planFormOpen = !loadPrefs() && Boolean(draft?.open); // la prima folosire, formularul rămâne cum era
   wireControls();
   wirePriceEditing();
   wireAdmin();
@@ -8095,8 +8339,14 @@ async function init() {
   });
 
   const form = document.getElementById("plannerForm");
+  // de la prima schimbare, cifrele nu mai sunt un exemplu
+  const notExample = () => exampleForm && setExampleForm(false);
+  form.addEventListener("input", notExample);
+  form.addEventListener("change", notExample);
+  ["toggleAllStoresBtn", "toggleAllCuisinesBtn"].forEach((id) => document.getElementById(id)?.addEventListener("click", notExample));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    notExample();
     // calculul la planuri lungi durează câteva secunde: arătăm că lucrăm și nu pornim încă unul
     const button = form.querySelector("button[type=submit]");
     if (button.disabled) return;
