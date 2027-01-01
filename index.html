@@ -1738,6 +1738,8 @@
     .recipe-dialog .dialog-actions .btn-primary { margin-top: 0; }
     .recipe-fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
     .recipe-fields .wide { grid-column: 1 / -1; }
+    .recipe-fields label:not(.wide) { display: flex; flex-direction: column; justify-content: flex-end; }
+    .recipe-kcal { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
     .recipe-alts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
     .recipe-items { list-style: none; margin: 0 0 8px; padding: 0; }
     .recipe-items li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
@@ -2040,8 +2042,8 @@
             <li><b>Sus:</b> totalul estimat și cât rămâne din buget. La „Detalii” vezi mesele acoperite, costul pe persoană pe zi și nutrienții.</li>
             <li><b>Cumpărături:</b> lista pe magazine și categorii. Apeși pe un produs ca să-l bifezi când e în coș. „Trimite lista” o trimite pe WhatsApp sau în mesaje, iar „Copiază” o copiază. Apeși pe cantitate ca să vezi prețul pe pachet, cât folosești și „Am deja în casă”.</li>
             <li>Cantitățile sunt pe pachete întregi, iar ce rămâne se folosește în altă zi. Cu mai multe magazine, fiecare produs e luat de unde costă cel mai puțin; un magazin în plus apare de obicei doar dacă economisești măcar 10 lei.</li>
-            <li><b>Meniu:</b> rețetele pe zile, cu timp și calorii. Apeși pe o rețetă ca să vezi ingredientele, pașii și nutrienții. De aici folosești „Schimbă rețeta”, „Favorită”, „Nu-mi place” și „Alt meniu”.</li>
-            <li><b>Rețetele mele</b> (tot în Meniu, mai jos): apasă „+ Rețeta mea”, scrie numele felului și apoi „Propune ingrediente”. Dacă aplicația are același fel, primești și pașii; dacă nu, doar ingrediente, fără pași, iar ce seamănă apare la „Sau:”. Corectezi ce nu e ca la tine, bifezi că ai verificat și salvezi. Cu „Pune în meniu” alegi la ce masă o gătești. Ce nu e în aplicație apare la „De cumpărat separat”, fără preț.</li>
+            <li><b>Meniu:</b> rețetele pe zile, cu timp și calorii. Apeși pe o rețetă ca să vezi ingredientele, pașii și nutrienții. De aici folosești „Schimbă rețeta”, „Favorită”, „Nu-mi place” și „Alt meniu”. La „O dată pentru 2 mese”, ciorbele și supele limpezi se fac într-o oală mai mare: ajunge de 3 mese la 1–2 persoane (în ziua în care gătești și în următoarele două) și de 2 mese de la 3 persoane în sus. Supele cremă, cel mult 2 mese.</li>
+            <li><b>Rețetele mele</b> (tot în Meniu, mai jos): apasă „+ Rețeta mea”, scrie numele felului și apoi „Propune ingrediente”. Dacă aplicația are același fel, primești și pașii; dacă nu, doar ingrediente, fără pași, iar ce seamănă apare la „Sau:”. Corectezi ce nu e ca la tine, pui timpul de pregătire, bifezi că ai verificat și salvezi. Sub ingrediente vezi caloriile estimate pe persoană; apar și la rețeta salvată. Cu „Pune în meniu” alegi la ce masă o gătești. Ce nu e în aplicație apare la „De cumpărat separat”, fără preț.</li>
           </ul>
           <h3>3. După cumpărături</h3>
           <ul>
@@ -2183,7 +2185,7 @@
         <div id="recipeAlts" class="recipe-alts"></div>
         <div class="recipe-fields">
           <label>Porții <input id="recipeServings" type="number" min="1" max="50" step="1" inputmode="numeric" /></label>
-          <label>Minute <input id="recipeTime" type="number" min="1" max="600" step="1" inputmode="numeric" /></label>
+          <label>Timp de pregătire (min) <input id="recipeTime" type="number" min="1" max="600" step="1" inputmode="numeric" /></label>
           <label>Masa <select id="recipeMeal"><option value="principal">Prânz / cină</option><option value="mic_dejun">Mic dejun</option></select></label>
           <label>Bucătăria <select id="recipeCuisine"></select></label>
           <label class="wide">Garnitură <select id="recipeSide"></select></label>
@@ -2191,6 +2193,7 @@
         <h3>Ingrediente, pentru toate porțiile</h3>
         <ul id="recipeItems" class="recipe-items"></ul>
         <select id="recipeAdd" aria-label="Adaugă un ingredient"></select>
+        <p id="recipeKcalLine" class="recipe-kcal" hidden></p>
         <h3>De cumpărat separat</h3>
         <p class="muted">Ce nu e în aplicație apare în listă fără preț. Dacă nu scrii „(opțional)”, felul nu intră singur în plan.</p>
         <ul id="recipeExtras" class="recipe-items"></ul>
