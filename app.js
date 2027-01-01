@@ -1811,16 +1811,16 @@ function planWithMemory(prefs) {
   return best;
 }
 
-// Planul nou se calculează cu istoricul și cu „Am deja în casă” pregătite pentru el. Dacă nu iese
-// și exista deja o listă, le punem la loc, ca lista să rămână cum era
-function planOrKeep(previous, prefs, remember) {
+// „Alt meniu”: planul nou se calculează cu istoricul și cu „Am deja în casă” pregătite pentru el. Dacă nu
+// iese, le punem la loc, ca lista să rămână cum era
+function planOrKeep(previous, prefs) {
   const history = readStored(HISTORY_KEY);
   const home = new Map(pantry);
   const ask = new Set(pantryAsk);
-  if (remember) rememberMenu(previous);
+  rememberMenu(previous);
   askAboutPantry(Boolean(previous?.shopped));
   const next = planWithMemory(prefs);
-  if (!next.storeGroups && previous) {
+  if (!next.storeGroups) {
     writeStored(HISTORY_KEY, history);
     pantry = home;
     pantryAsk = ask;
@@ -1829,7 +1829,7 @@ function planOrKeep(previous, prefs, remember) {
   return next;
 }
 
-// Nu a ieșit un plan nou: lista de dinainte rămâne, cu motivul deasupra ei
+// „Alt meniu” nu a ieșit: lista de dinainte rămâne, cu motivul deasupra ei
 function showKeptList(failed) {
   activeTab = "shop";
   refreshDisplayedPrices(); // între timp poate au venit prețuri noi
@@ -1865,7 +1865,7 @@ function showOtherMenu(previous) {
     nutritionGoal: previous.goalChoice || previous.nutritionGoal,
     batch: previous.batch ? "2" : "1"
   };
-  const next = planOrKeep(previous, prefs, true);
+  const next = planOrKeep(previous, prefs);
   if (!next.storeGroups) return showKeptList(next);
   if (previous.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
   lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
@@ -7305,21 +7305,19 @@ async function planFromForm() {
   // Dacă zilele planului vechi au cam trecut, probabil l-ai gătit: acum alegem altceva
   const cooked = Boolean(previous?.at && !previous.shopped && Date.now() - previous.at >= Math.max(2, previous.days - 1) * DAY_MS);
   setBrandMode(prefs.brand);
-  const next = planOrKeep(previous, prefs, cooked);
-  if (!next.storeGroups && previous) {
-    setBrandMode(previous.prefs?.brand); // lista veche rămâne calculată ca înainte
-    showKeptList(next);
-  } else {
-    // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
-    if (previous?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
-    lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
-    myRecipeNote = placingRecipe = "";
-    budgetInfoOpen = false;
-    menuNote = "";
-    activeTab = "shop";
-    planFormOpen = false;
-    renderResults(next);
-  }
+  if (cooked) rememberMenu(previous);
+  askAboutPantry(Boolean(previous?.shopped));
+  // Ai cerut un plan nou: cel vechi nu mai rămâne pe ecran nici când cel nou nu iese (atunci apare doar motivul)
+  const next = planWithMemory(prefs);
+  // Plan nou în altă zi sau după „Am făcut cumpărăturile” înseamnă alte cumpărături: bifele vechi se șterg
+  if (previous?.shopped || (cart.day && cart.day !== new Date().toDateString())) clearCart();
+  lastSwapKey = noAltKey = tasteNote = fishGoneKey = "";
+  myRecipeNote = placingRecipe = "";
+  budgetInfoOpen = false;
+  menuNote = "";
+  activeTab = "shop";
+  planFormOpen = !next.storeGroups; // dacă nu a ieșit, formularul rămâne la vedere: ai ce schimba
+  renderResults(next);
   refreshAdmin();
   if (!prefs.storeIds.length || !prefs.cuisines.length) document.getElementById("moreOptions").open = true;
   showResults();
