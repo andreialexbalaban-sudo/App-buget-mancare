@@ -423,6 +423,7 @@ let pendingReceipt = 0; // suma din fereastra de bon deschisă
 let budgetInfoOpen = false; // textul de la butonul „i”
 let planFormOpen = false; // „Schimbă” de pe rândul cu setările
 let exampleForm = false; // cifrele de exemplu, gri, până schimbi un câmp sau calculezi
+let firstOpen = false; // prima deschidere: butonul zice „Adaugă”, de la a doua „Schimbă”
 const FREE_BUDGET_MIN = 20; // de la câți lei rămași vorbim de „buget liber”
 
 /* ----- App Check: baza de date primește cereri doar de pe site-ul nostru ----- */
@@ -6281,6 +6282,7 @@ function shareList() {
 // arată cifrele exemplului, în gri. Rămâne deschis până alegi orașul, la erori și când banii nu ajung
 // nici pentru jumătate din mese
 function updatePlanLine() {
+  showSaving();
   const line = document.getElementById("planLine");
   const first = !loadPrefs(); // nicio setare salvată: încă n-ai calculat nimic
   const shown = lastResult || (first ? readFormPrefs() : null); // la prima folosire nu există listă: ce scrie în formular
@@ -6288,7 +6290,7 @@ function updatePlanLine() {
   line.hidden = !ready;
   document.getElementById("plannerForm").classList.toggle("collapsed", ready && !planFormOpen);
   const button = document.getElementById("planToggleBtn");
-  button.textContent = planFormOpen ? tr("Închide") : tr("Schimbă");
+  button.textContent = planFormOpen ? tr("Închide") : first && firstOpen ? tr("Adaugă") : tr("Schimbă");
   button.setAttribute("aria-expanded", String(planFormOpen));
   if (!ready) return;
   const text = document.getElementById("planLineText");
@@ -6318,10 +6320,23 @@ function setExampleForm(on) {
   document.getElementById("planLine").classList.toggle("example", on);
 }
 
+// „Adaugă” la prima deschidere, „Schimbă” de la a doua
+const startHint = () => (firstOpen
+  ? tr("Apasă „Adaugă”, pune cifrele tale, alege orașul și apasă „Calculează planul”.")
+  : tr("Apasă „Schimbă”, pune cifrele tale, alege orașul și apasă „Calculează planul”."));
+
+// „Salvare / restaurare date” (și butonul de salvare din sfatul pentru Safari) apar abia după primul plan
+function showSaving() {
+  if (!loadPrefs()) return;
+  document.getElementById("backupBox").hidden = false;
+  if (!document.getElementById("installHint").hidden) fillInstallHint();
+}
+
 // Prima intrare: nicio listă până apeși „Calculează planul”. Sus rămân cifrele de exemplu, gri; aici doar ce ai de făcut
 function showStartScreen() {
   writeStored(PLAN_KEY, null); // exemplul salvat pe telefon de versiunile dinainte
-  document.getElementById("results").innerHTML = `<p class="start-hint">${tr("Apasă „Schimbă”, pune cifrele tale, alege orașul și apasă „Calculează planul”.")}</p>`;
+  writeStored(SEEN_KEY, true);
+  document.getElementById("results").innerHTML = `<p class="start-hint">${startHint()}</p>`;
   updatePlanLine();
   updateBlockedNote();
 }
@@ -6977,6 +6992,7 @@ function wireControls() {
 // Doar datele tale: parolele, sesiunile, codul telefonului și cache-ul de prețuri nu intră în copie
 const BACKUP_KEYS = [PREFS_KEY, CART_KEY, PANTRY_KEY, PLAN_KEY, STOCK_KEY, RECENT_KEY, HISTORY_KEY, OWN_KEY, TASTE_KEY, RECEIPTS_KEY, VARIANT_KEY, MY_RECIPES_KEY, CITY_KEY];
 const HINT_KEY = "cos_retete_indemn_v1"; // îndemnul de instalare a fost închis
+const SEEN_KEY = "cos_retete_deschisa_v1"; // telefonul ăsta a mai deschis aplicația
 let pendingBackup = null; // copia aleasă, până confirmi încărcarea
 
 function isIOS() {
@@ -7078,7 +7094,9 @@ function restoreBackup() {
 function wireBackup() {
   const input = document.getElementById("backupFile");
   const choose = () => {
-    document.getElementById("backupBox").open = true;
+    const box = document.getElementById("backupBox");
+    box.hidden = false; // de pe ecran poți încărca o copie și înainte de primul plan
+    box.open = true;
     input.value = "";
     input.click();
   };
@@ -7096,15 +7114,24 @@ function wireBackup() {
   });
 }
 
+// Sfatul din Safari cere o copie doar când ai ce salva, adică după primul plan
+function fillInstallHint() {
+  const home = isHomeScreenApp();
+  const planned = Boolean(loadPrefs());
+  document.getElementById("installText").textContent = home
+    ? tr("Ai deja datele în Safari? Salvează acolo o copie și încarc-o aici: lista și cămara din Safari nu vin singure.")
+    : planned
+      ? tr("📲 În Safari, datele se pot șterge dacă nu intri cam o săptămână. Pune aplicația pe ecranul principal: Partajare (pătratul cu săgeată; uneori în meniul „…”) → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.")
+      : tr("📲 În Safari, datele se pot șterge dacă nu intri cam o săptămână. Pune aplicația pe ecranul principal: Partajare (pătratul cu săgeată; uneori în meniul „…”) → „Adaugă pe ecranul principal”.");
+  document.getElementById("installBackupBtn").hidden = home || !planned;
+  document.getElementById("installLoadBtn").hidden = !home;
+}
+
 // Doar pe iPhone/iPad. Aplicația de pe ecran are datele ei: la prima deschidere propunem copia din Safari
 function setupInstallHint(firstRun) {
   const home = isHomeScreenApp();
   if (!isIOS() || readStored(HINT_KEY) || (home && !firstRun)) return;
-  document.getElementById("installText").textContent = home
-    ? tr("Ai deja datele în Safari? Salvează acolo o copie și încarc-o aici: lista și cămara din Safari nu vin singure.")
-    : tr("📲 În Safari, datele se pot șterge dacă nu intri cam o săptămână. Pune aplicația pe ecranul principal: Partajare (pătratul cu săgeată; uneori în meniul „…”) → „Adaugă pe ecranul principal”. Acolo pornește goală, deci salvează întâi o copie și încarc-o.");
-  document.getElementById("installBackupBtn").hidden = home;
-  document.getElementById("installLoadBtn").hidden = !home;
+  fillInstallHint();
   document.getElementById("installHint").hidden = false;
 }
 
@@ -8450,7 +8477,7 @@ function wireLanguage() {
     if (!lang || lang === LANG) return;
     try {
       localStorage.setItem(LANG_KEY, lang);
-      if (appData) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...readFormPrefs(), example: exampleForm, open: planFormOpen }));
+      if (appData) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...readFormPrefs(), example: exampleForm, open: planFormOpen, firstOpen }));
     } catch {
       return; // fără stocare, limba nu s-ar păstra după reîncărcare
     }
@@ -8477,6 +8504,7 @@ async function init() {
   wireFeedback();
   wireBackup();
   setupInstallHint(firstRun);
+  showSaving(); // și când date.json nu se încarcă
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
@@ -8535,10 +8563,20 @@ async function init() {
     updatePlanLine();
   });
   let hiddenAt = 0;
-  window.addEventListener("pageshow", (e) => e.persisted && closePlanForm());
+  // Te întorci în aplicație după o vreme: e o nouă deschidere, chiar dacă pagina nu s-a reîncărcat
+  const reopened = () => {
+    if (firstOpen) {
+      firstOpen = false;
+      const hint = document.querySelector("#results .start-hint");
+      if (hint) hint.textContent = startHint();
+      updatePlanLine();
+    }
+    closePlanForm();
+  };
+  window.addEventListener("pageshow", (e) => e.persisted && reopened());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) closePlanForm();
+    else if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) reopened();
   });
 
   const form = document.getElementById("plannerForm");
@@ -8564,6 +8602,8 @@ async function init() {
   });
 
   const firstVisit = !loadPrefs();
+  // schimbarea limbii reîncarcă pagina, dar nu e altă deschidere
+  firstOpen = firstVisit && (draft ? Boolean(draft.firstOpen) : !readStored(SEEN_KEY));
   if (firstVisit) showStartScreen();
 
   // Pe net slab nu mai adăugăm așteptare la pornire: de la deschidere trec cel mult 3 secunde,
