@@ -514,7 +514,7 @@ window.CHIBZUIT_EN = {
     "„Rapid” bifat singur alege din toate rețetele de cel mult 30 de minute.": "“Quick” ticked on its own picks from all recipes of 30 minutes or less.",
     "Calculează planul": "Calculate plan",
     "Salvare / restaurare date": "Save / restore data",
-    "Setările, lista, bifele și cămara stau doar pe acest telefon. Salvează o copie din când în când; o poți încărca înapoi, și pe alt telefon. Parolele nu intră în copie.": "Your settings, list, ticks and pantry are kept only on this phone. Save a copy from time to time; you can load it back, also on another phone. Passwords are not included in the copy.",
+    "Setările, lista, bifele și cămara stau doar pe acest telefon. Salvează o copie din când în când; o poți încărca înapoi, și pe alt telefon.": "Your settings, list, ticks and pantry are kept only on this phone. Save a copy from time to time; you can load it back, also on another phone.",
     "Salvează copia": "Save the copy",
     "Încarcă o copie": "Load a copy",
     "Da, încarcă": "Yes, load it",
