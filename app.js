@@ -277,6 +277,8 @@ const MINE_KEY = "cos_retete_propuneri_v1";
 const DEVICE_KEY = "cos_retete_telefon_v1";
 // Statistici anonime: doar numărători, în colecția „statistici” din Firebase
 const STATS_KEY = "cos_retete_statistici_v1"; // ce am numărat deja de pe acest telefon
+const PLANS_KEY = "cos_retete_planuri_v1"; // câte planuri a numărat azi telefonul ăsta
+const PLANS_PER_DAY = 3; // recalculările din aceeași zi se numără de cel mult atâtea ori
 const STATS_HOURS_PER_DAY = 3; // cel mult atâtea scrieri pe zi de telefon
 const STATS_DAYS = 30; // câte zile vede adminul
 const STATS_RETURN_DAYS = [2, 5]; // „total” numără telefoanele ajunse la atâtea zile diferite
@@ -3069,14 +3071,16 @@ function roDayHour(date = new Date()) {
 // (regulile din Firebase acceptă deja aceste câmpuri)
 const hField = (n) => `h${String(n).padStart(2, "0")}`;
 
-function statsDocName(id) {
-  return `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/statistici/${id}`;
+const PLAN_STATS = "statistici_planuri"; // colecție separată de „statistici”, cu regula ei în Firebase
+
+function statsDocName(id, collection = "statistici") {
+  return `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${collection}/${id}`;
 }
 
 // „+1” la câmpurile date; documentul se creează dacă nu există
-function addOne(id, fields) {
+function addOne(id, fields, collection) {
   return {
-    update: { name: statsDocName(id), fields: {} },
+    update: { name: statsDocName(id, collection), fields: {} },
     updateMask: { fieldPaths: [] },
     updateTransforms: fields.map((fieldPath) => ({ fieldPath, increment: { integerValue: "1" } }))
   };
@@ -3084,11 +3088,13 @@ function addOne(id, fields) {
 
 let countingVisit = false;
 
+// „bot/” și „bot;” sunt roboți de căutare; „CUBOT” e marcă de telefon
+const isRobot = () => /bot[\/;]|crawl|spider/i.test(navigator.userAgent);
+
 // Un telefon se numără o dată pe zi și o dată pe oră (în cel mult 3 ore pe zi).
 // Trimitem doar „+1”, nimic despre telefon sau despre tine.
 async function countVisit() {
-  // „bot/” și „bot;” sunt roboți de căutare; „CUBOT” e marcă de telefon
-  if (countingVisit || getSession("admin") || /bot[\/;]|crawl|spider/i.test(navigator.userAgent)) return;
+  if (countingVisit || getSession("admin") || isRobot()) return;
   const { day, hour } = roDayHour();
   const seen = readStored(STATS_KEY) || {};
   const today = seen.day === day;
@@ -3117,6 +3123,35 @@ async function countVisit() {
   }
 }
 
+let countingPlan = false;
+
+// Câte planuri se calculează, anonim. „planuri” = planurile numărate; „cuPlan” = telefoane care au calculat
+// măcar unul (o dată pe zi, respectiv o dată în total)
+async function countPlan() {
+  if (countingPlan || getSession("admin") || isRobot()) return;
+  const { day } = roDayHour();
+  const seen = readStored(PLANS_KEY) || {};
+  const today = seen.day === day ? seen.count || 0 : 0;
+  if (today >= PLANS_PER_DAY) return;
+  const writes = [
+    addOne(day, today ? ["planuri"] : ["planuri", "cuPlan"], PLAN_STATS),
+    addOne("total", seen.day ? ["planuri"] : ["planuri", "cuPlan"], PLAN_STATS)
+  ];
+  countingPlan = true;
+  try {
+    const { ok } = await requestJson(`${DOCS_URL}:commit?key=${FIREBASE_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes })
+    });
+    if (ok) writeStored(PLANS_KEY, { day, count: today + 1 });
+  } catch {
+    // fără internet sau limita zilnică: nu ținem minte, se numără la planul următor
+  } finally {
+    countingPlan = false;
+  }
+}
+
 // Zilele de azi înapoi, ca „2026-12-29”
 function lastDays(n) {
   const today = new Date(`${roDayHour().day}T12:00:00Z`);
@@ -3137,7 +3172,7 @@ function hourChart(counts) {
     <p class="muted stats-best">${best}</p>`;
 }
 
-function renderStats(days, docs) {
+function renderStats(days, docs, plans) {
   const msg = document.getElementById("statsMsg");
   const oldest = days.filter((d) => docs[d]).pop();
   msg.textContent = oldest || docs.total
@@ -3150,6 +3185,7 @@ function renderStats(days, docs) {
   }
 
   const count = (d, field) => readNumber(docs[d]?.[field]) || 0;
+  const plan = (d, field) => readNumber(plans?.[d]?.[field]) || 0;
   const byHour = (list) =>
     Array.from({ length: 24 }, (_, h) => list.reduce((s, d) => s + count(d, hField(h)), 0));
   const returning = (d) => Math.max(0, count(d, "telefoane") - count(d, "noi")); // au mai fost în altă zi
@@ -3166,7 +3202,7 @@ function renderStats(days, docs) {
       <summary><span><span class="fold-chevron" aria-hidden="true"></span>${label(d)}</span>
         <span class="stats-bar" aria-hidden="true"><i style="width:${Math.round((count(d, "telefoane") / busiest) * 100)}%"></i></span>
         <strong>${count(d, "telefoane")}</strong></summary>
-      <p class="muted stats-day">${countWord(count(d, "noi"), "nou", "noi")} · ${countWord(returning(d), "revenit", "reveniți")} · ${countWord(entries(d), "intrare", "intrări")}</p>
+      <p class="muted stats-day">${countWord(count(d, "noi"), "nou", "noi")} · ${countWord(returning(d), "revenit", "reveniți")} · ${countWord(entries(d), "intrare", "intrări")}${plans?.[d] ? ` · ${countWord(plan(d, "planuri"), "plan", "planuri")} de pe ${countWord(plan(d, "cuPlan"), "telefon", "telefoane")}` : ""}</p>
       ${hourChart(byHour([d]))}
     </details></li>`;
 
@@ -3177,6 +3213,15 @@ function renderStats(days, docs) {
       <div><strong>${count("total", "telefoane")}</strong><span>de la început</span></div>
     </div>
     <p class="muted">Telefoane care au deschis aplicația. „De la început” numără fiecare telefon o singură dată. Cel de admin nu se numără.</p>
+    <h3>Planuri calculate</h3>
+    ${plans ? `<div class="stats-nums">
+      <div><strong>${plan(days[0], "planuri")}</strong><span>azi</span></div>
+      <div><strong>${plan(days[1], "planuri")}</strong><span>ieri</span></div>
+      <div><strong>${plan("total", "planuri")}</strong><span>de la început</span></div>
+    </div>
+    <p class="muted">${countWord(plan("total", "cuPlan"), "telefon a calculat", "telefoane au calculat")} cel puțin un plan. Azi: ${plan(days[0], "cuPlan")} din ${count(days[0], "telefoane")}, ieri: ${plan(days[1], "cuPlan")} din ${count(days[1], "telefoane")}.</p>
+    <p class="muted">Se numără „Calculează planul” când iese o listă, cel mult 3 pe zi de telefon; „Alt meniu” nu. Doar de când există contorul.</p>`
+    : `<p class="muted">Ca să apară, publică în Firebase regulile noi (sunt în README).</p>`}
     <h3>Cine revine</h3>
     <div class="stats-split">
       <div><strong>${all - cameBack}</strong><span>o singură zi</span></div>
@@ -3199,15 +3244,26 @@ async function loadStats() {
   try {
     const token = await getIdToken("admin");
     const days = lastDays(STATS_DAYS);
-    const { ok, status, data } = await requestJson(`${DOCS_URL}:batchGet`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ documents: [...days, "total"].map(statsDocName) })
-    });
-    if (!ok) throw new Error(`HTTP ${status}`);
-    const docs = {};
-    for (const r of data) if (r.found) docs[r.found.name.split("/").pop()] = r.found.fields || {};
-    renderStats(days, docs);
+    const read = async (collection) => {
+      const { ok, status, data } = await requestJson(`${DOCS_URL}:batchGet`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ documents: [...days, "total"].map((id) => statsDocName(id, collection)) })
+      });
+      if (!ok) throw new Error(`HTTP ${status}`);
+      const docs = {};
+      for (const r of data) if (r.found) docs[r.found.name.split("/").pop()] = r.found.fields || {};
+      return docs;
+    };
+    // planurile se cer separat: fără regula lor în Firebase, restul statisticilor se văd ca până acum
+    const [docs, plans] = await Promise.all([
+      read(),
+      read(PLAN_STATS).catch((err) => {
+        if (err.message === "HTTP 403") return null;
+        throw err;
+      })
+    ]);
+    renderStats(days, docs, plans);
   } catch (err) {
     if (err.message === "NO_SESSION") return refreshAdmin();
     body.innerHTML = "";
@@ -7318,6 +7374,7 @@ async function planFromForm() {
   activeTab = "shop";
   planFormOpen = !next.storeGroups; // dacă nu a ieșit, formularul rămâne la vedere: ai ce schimba
   renderResults(next);
+  if (next.storeGroups) countPlan(); // fără să țină pe loc ecranul
   refreshAdmin();
   if (!prefs.storeIds.length || !prefs.cuisines.length) document.getElementById("moreOptions").open = true;
   showResults();

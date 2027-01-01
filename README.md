@@ -111,6 +111,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
        rețeta ta ................. retete_trimise
        Contact / Feedback ........ feedbackMessages
        deschiderea aplicației .... statistici (doar +1)
+       plan calculat ............. statistici_planuri (+1)
                   │
                   ▼
     6. ADMIN (intră cu parolă, prin Firebase Authentication)
@@ -162,6 +163,7 @@ Aplicație web care rulează pe iPhone (inclusiv fără internet), găzduită gr
 - Mesajele din „Contact / Feedback” stau în colecția `feedbackMessages` (`message`, `contact` opțional, `createdAt`, `read`, `appState`: oraș, limbă, versiune). Oricine poate trimite; doar adminul le citește, le marchează citite și le șterge. Folosesc aceeași verificare App Check ca restul cererilor.
 - Prețurile de marcă (variante mai scumpe): rapoartele anonime stau tot în `propuneri`, cu id `telefon__var__magazin__ingredient` (în alt oraș: `telefon__var__oraș__magazin__ingredient`); media aprobată de admin se scrie în documentul orașului, la `v__magazin__ingredient`.
 - Statisticile de folosire stau în colecția `statistici`: un document pe zi (`AAAA-LL-ZZ`, cu `telefoane`, `noi`, `h00`…`h23`) și `total` (`telefoane`, plus `h02` și `h05` = telefoane care au ajuns să deschidă aplicația în 2, respectiv 5 zile diferite). Sunt doar numărători, fără nimic despre persoană. Aplicația doar adaugă +1; citește numai adminul. Costă 1–4 scrieri pe zi de telefon. Fiind fără cont, cineva rău intenționat poate umfla cifrele.
+- Planurile calculate se numără separat, în `statistici_planuri`, cu aceleași documente (pe zi și `total`): `planuri` = apăsări pe „Calculează planul” din care iese o listă, cel mult 3 pe zi de telefon; `cuPlan` = telefoane care au calculat măcar un plan. „Alt meniu” și telefonul de admin nu se numără. Costă cel mult 6 scrieri pe zi de telefon.
 - Două conturi, cu parole diferite:
   - `editor@example.com` — salvează direct (parola o poți da unor persoane de încredere);
   - `admin@example.com` — salvează direct și aprobă sau respinge propunerile (parola o știi doar tu). Conectat cu el, aplicația se deschide pe pagina de admin (propuneri, rețete trimise, mesaje și statistici); „Vezi aplicația” te duce la restul, iar alegerea se ține minte.
@@ -275,6 +277,15 @@ service cloud.firestore {
         && campStat('h12') && campStat('h13') && campStat('h14') && campStat('h15')
         && campStat('h16') && campStat('h17') && campStat('h18') && campStat('h19')
         && campStat('h20') && campStat('h21') && campStat('h22') && campStat('h23');
+    }
+    // Câte planuri se calculează (tot anonim, doar +1), separat de statisticile de mai sus
+    match /statistici_planuri/{zi} {
+      allow read: if isAdmin();
+      allow create: if zi.matches('^(20[0-9]{2}-[0-9]{2}-[0-9]{2}|total)$')
+        && request.resource.data.keys().hasOnly(['planuri', 'cuPlan'])
+        && request.resource.data.values().hasOnly([1]);
+      allow update: if request.resource.data.keys().hasOnly(['planuri', 'cuPlan'])
+        && campStat('planuri') && campStat('cuPlan');
     }
   }
 }
