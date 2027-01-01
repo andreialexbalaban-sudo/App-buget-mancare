@@ -1148,7 +1148,9 @@
     }
 
     /* Pagina de admin: doar propunerile, mesajele și statisticile */
-    body.admin-view .app > :not(.app-header, #errorBox, #adminBox, .recaptcha-note),
+    body.admin-view .app > :not(.app-header, #errorBox, #adminBox, .page-foot),
+    body.admin-view .share-app,
+    body.admin-view .share-app-msg,
     body.admin-view .app-header .header-actions,
     body.admin-view .app-header p { display: none; }
     .admin-nav { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -1725,7 +1727,11 @@
     }
     /* insigna reCAPTCHA e înlocuită de textul de la finalul paginii */
     .grecaptcha-badge { visibility: hidden; }
-    .recaptcha-note { text-align: center; font-size: 0.75rem; margin: auto 0 0; padding-top: 16px; }
+    /* jos de tot: „Distribuie aplicația” și nota reCAPTCHA */
+    .page-foot { margin-top: auto; padding-top: 8px; text-align: center; }
+    .share-app { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+    .share-app-msg { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+    .recaptcha-note { font-size: 0.75rem; margin: 6px 0 0; }
     .recaptcha-note a { color: inherit; }
     .my-recipes { list-style: none; margin: 6px 0 0; padding: 0; }
     .my-recipes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
@@ -2000,7 +2006,14 @@
       <p id="backupMsg" class="muted" role="status" hidden></p>
     </details>
 
-    <p class="muted recaptcha-note">Protejat de reCAPTCHA. Se aplică <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Politica de confidențialitate</a> și <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Termenii</a> Google.</p>
+    <div class="page-foot">
+      <button type="button" id="shareAppBtn" class="link-btn share-app">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4l4 4M6 11H5v10h14V11h-1"/></svg>
+        <span>Distribuie aplicația</span>
+      </button>
+      <p id="shareAppMsg" class="muted share-app-msg" role="status" hidden></p>
+      <p class="muted recaptcha-note">Protejat de reCAPTCHA. Se aplică <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Politica de confidențialitate</a> și <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Termenii</a> Google.</p>
+    </div>
 
     <button type="button" id="adminLink" class="link-btn admin-link" hidden>Admin</button>
   </main>

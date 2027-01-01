@@ -6724,18 +6724,18 @@ function copyShoppingList() {
   copyText(lastShoppingText, done);
 }
 
-function copyText(text, done) {
+function copyText(text, done, failed) {
   if (navigator.clipboard?.writeText) {
     navigator.clipboard
       .writeText(text)
       .then(done)
-      .catch(() => fallbackCopy(text, done));
+      .catch(() => fallbackCopy(text, done, failed));
   } else {
-    fallbackCopy(text, done);
+    fallbackCopy(text, done, failed);
   }
 }
 
-function fallbackCopy(text, onDone) {
+function fallbackCopy(text, onDone, onFail = () => showError(tr("Nu am putut copia automat lista în clipboard."))) {
   const ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";
@@ -6747,9 +6747,32 @@ function fallbackCopy(text, onDone) {
     if (!document.execCommand("copy")) throw new Error("copy");
     onDone();
   } catch {
-    showError(tr("Nu am putut copia automat lista în clipboard."));
+    onFail();
   }
   document.body.removeChild(ta);
+}
+
+// Jos de tot: trimite doar linkul aplicației, prin fereastra de partajare a telefonului; altfel îl copiază
+function wireShareApp() {
+  const msg = document.getElementById("shareAppMsg");
+  const say = (text) => {
+    msg.textContent = text;
+    msg.hidden = !text;
+  };
+  document.getElementById("shareAppBtn").addEventListener("click", () => {
+    say("");
+    const url = new URL("./", location.href).href; // fără „index.html” și fără ce e după „?”
+    const copy = () =>
+      copyText(
+        url,
+        () => say(tr("Linkul e copiat: lipește-l într-un mesaj sau pe WhatsApp.")),
+        () => say(tr`Linkul aplicației: ${url}`)
+      );
+    if (!navigator.share) return copy();
+    // doar linkul: cu „text” pe lângă, „Copiază” de pe iPhone poate lua textul fără link.
+    // Închiderea ferestrei de partajare nu e o eroare.
+    navigator.share({ title: "Chibzuit", url }).catch((err) => err?.name === "AbortError" || copy());
+  });
 }
 
 function updateSelectionCounters() {
@@ -8497,6 +8520,7 @@ async function init() {
   wireInfoDrawer(); // merge și dacă date.json nu se încarcă
   wireFeedback();
   wireBackup();
+  wireShareApp();
   if (firstRun && isHomeScreenApp()) showInstallHint();
   showSaving(); // și când date.json nu se încarcă
   if ("serviceWorker" in navigator) {
