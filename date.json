@@ -9950,6 +9950,12 @@
       "name": "Ciorbă de vită",
       "aliases": ["ciorbă de vită", "ciorbă de văcuță"],
       "recipe": "ciorba_vacuta_bors"
+    },
+    {
+      "id": "burger",
+      "name": "Burger",
+      "aliases": ["burger", "hamburger", "burger de vită"],
+      "recipe": "cheeseburger"
     }
   ]
 }

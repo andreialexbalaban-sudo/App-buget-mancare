@@ -6886,7 +6886,8 @@ function cleanRecipe(raw) {
     ingredients: ingredients.map((i) => ({ id: i.id, qty: i.qty })),
     extras: texts(raw.extras, 80),
     steps: texts(raw.steps, 300),
-    garnitura: (Array.isArray(raw.garnitura) ? raw.garnitura : []).filter((id) => hasKey(SIDE_DISHES, id)).slice(0, 6)
+    garnitura: (Array.isArray(raw.garnitura) ? raw.garnitura : []).filter((id) => hasKey(SIDE_DISHES, id)).slice(0, 6),
+    ...(raw.proaspat === true && { proaspat: true }) // se gătește proaspăt: nu intră la „o dată pentru 2 mese”
   };
 }
 
@@ -7042,6 +7043,9 @@ function onRecipesChanged() {
 
 /* ----- Ce ingrediente propunem după titlu: din rețete care există, nimic inventat ----- */
 
+// Regula: pașii se preiau doar de la același fel (supă cu supă, piure cu piure), cu același ingredient principal.
+// Ce doar seamănă rămâne la „Sau:”. Dacă nu avem felul, punem doar ingredientele, fără pași.
+
 // Cuvinte care nu spun ce fel e („sarmale ca la mama acasă”)
 const TITLE_FILLER = new Set(
   ("de cu si la in din pe ca a al ale o un reteta retete casa mea mele mamei bunicii bunica mama traditionala traditional traditionale simpla simplu rapida rapid buna bun bune gustoasa gustos acasa stil dupa sau mancare fel pentru" +
@@ -7049,8 +7053,8 @@ const TITLE_FILLER = new Set(
 );
 const TITLE_SYNONYMS = {
   tocan: "tocanit", sarmalut: "sarmal", parjoal: "chiftel", chiftelut: "chiftel", vacut: "vit", vitel: "vit", gulyas: "gulas",
-  bolonez: "bolognes", bolognez: "bolognes", spaghett: "spaghet", macaroan: "past", macaron: "past", moussak: "musac",
-  musak: "musac", beuf: "boeuf", oua: "ou", chicken: "pui", pork: "porc"
+  bolonez: "bolognes", bolognez: "bolognes", spaghett: "spaghet", moussak: "musac",
+  musak: "musac", beuf: "boeuf", oua: "ou", chicken: "pui", pork: "porc", shaorm: "shawarm"
 };
 // Felul în sine nu e un ingredient („salată de boeuf” nu cere salată verde)
 const DISH_WORDS = new Set(
@@ -7060,14 +7064,35 @@ const SWEET_DISHES = new Set(["chec", "prajitur", "clatit", "omlet", "budinc"]);
 const GROUND_DISHES = new Set(["chiftel", "sarmal", "musac", "lasagn", "burger"]);
 const CUT_FOR = { pui: "piept_pui", porc: "muschi_porc", vita: "vita_bucati", carne: "muschi_porc", chicken: "piept_pui", pork: "muschi_porc", beef: "vita_bucati", meat: "muschi_porc" };
 const GROUND_FOR = { porc: "carne_porc_tocata", vita: "carne_vita", carne: "carne_porc_tocata", pork: "carne_porc_tocata", beef: "carne_vita", meat: "carne_porc_tocata" };
+// Ce produs punem când spui doar felul de aliment („brânză” nu înseamnă brânză vegetală)
+const USUAL_FOR = { branza: "telemea", cheese: "cascaval", legume: "legume_congelate", vegetable: "legume_congelate", vegetables: "legume_congelate", fructe: "mere", fruit: "mere", fruits: "mere" };
+// Bucăți pe care nu le avem printre produse: nu punem în locul lor pieptul sau mușchiul
+const NOT_SOLD = new Set(["ficat", "pipot", "inim", "aripioar", "arip", "liver", "wing", "gizzard", "heart"]);
+const ANIMALS = new Set(["pui", "porc", "vita", "curcan", "chicken", "pork", "beef", "turkey"]);
+const CREAM_WORDS = new Set(["crem", "cream", "creamy"]);
 const PROTEIN_TAGS = ["carne", "peste", "leguminoase", "soia"];
 const TITLE_BANNED = { vegan: ["carne", "peste", "lactate", "oua"], vegetarian: ["carne", "peste"] };
-const RESTRICTION_WORDS = /\b(de post|post|vegana?|vegetariana?|fara carne|lenten|fasting|meatless|meat free)\b/g;
+const RESTRICTION_WORDS = /\b(de post|post|vegana?|vegetariana?|veggie|fara carne|lenten|fasting|meatless|meat free)\b/g;
+// Carne pe care nu o avem: „burger de curcan” nu primește burgerul de vită
+const OTHER_MEAT = new Set(["curcan", "turkey", "rat", "duck", "miel", "lamb", "iepur", "rabbit", "vanat", "venison"]);
+// Feluri numite altfel, dar care sunt același lucru (borșul e ciorbă, macaroanele sunt paste)
+const SAME_KIND = {
+  bors: "ciorb", soup: "sup", iahn: "tocanit", yahn: "tocanit", stew: "tocanit", spaghet: "past", penn: "past",
+  macaroan: "past", macaron: "past", meatball: "chiftel", koft: "chiftel", polpett: "chiftel", cheeseburger: "burger",
+  hamburger: "burger", salad: "salat", sandwich: "sandvis", omelett: "omlet", pancak: "clatit", crep: "clatit",
+  crepes: "clatit", porridg: "terci", bowl: "bol", goulash: "gulas"
+};
+// Cuvinte care arată limba: în română felul e primul („supă de linte”), în engleză la urmă („lentil soup”)
+const RO_LINKS = new Set(["de", "cu", "la", "din", "si", "pe", "fara"]);
+const EN_LINKS = new Set(["with", "and", "of", "on", "style"]);
+const EN_ENDINGS = new Set("soup stew salad sandwich cake pancake pancakes meatballs patties porridge rice curry burger bowl toast pie omelette".split(" "));
 
 const isProtein = (id) => (ingById[id]?.tags || []).some((t) => PROTEIN_TAGS.includes(t));
 const plainTitle = (text) => normalizeText(text).replace(/[^a-z]+/g, " ").trim();
 
 function stemWord(word) {
+  if (word === "mici") return word; // micii nu sunt „mic dejun”
+  if (word === "brownie" || word === "brownies") return "brownie"; // nu „brown”, ca în „hash browns”
   // pluralul englezesc: „meatballs” = „meatball”, „potatoes” = „potato”
   const single = LANG === "en" && word.length > 3 ? word.replace(/ies$/, "y").replace(/oes$/, "o").replace(/([^s])s$/, "$1") : word;
   let stem = single.length > 4 ? single.replace(/(urilor|urile|ului|ul)$/, "") : single;
@@ -7080,20 +7105,57 @@ const titleWords = (text) => plainTitle(text).split(" ").filter((w) => w && !TIT
 for (const w of "soup stew roast pizza pie meatball roll moussaka pilaf risotto omelette pancake pudding tart curry chili chilli goulash paprikash salad cream sauce puree gratin roulade schnitzel burger wrap sandwich cake lasagne lasagna".split(" ")) DISH_WORDS.add(stemWord(w));
 for (const w of "cake pancake omelette pudding".split(" ")) SWEET_DISHES.add(stemWord(w));
 for (const w of "meatball roll moussaka lasagne lasagna burger".split(" ")) GROUND_DISHES.add(stemWord(w));
+// Cuvinte care numesc felul; pot fi și alimente (paste), de aceea sunt separate de DISH_WORDS
+const HEAD_WORDS = new Set([
+  ...DISH_WORDS,
+  ..."bol bowl dejun platou terci porridge toast quesadilla tacos burrito noodles patty patties fritter paste pasta spaghete spaghetti penne macaroane meatballs kofta polpette iahnie biryani ostropel tagine".split(" ").map(stemWord)
+]);
+// Aici al doilea cuvânt e felul: „mic dejun”, „burger bowl”, „American goulash”
+const COMPOUND_HEADS = new Set(["bowl", "dejun", "goulash", "gulas", "burrito"].map(stemWord));
 
-// Alimentele numite în titlu („chiftele de linte” → linte), cu produsele care le acoperă
+// Același lucru scris altfel: „mâncare de” = tocăniță, „piept de pui” = pui (bucata rămâne cerută), „ochiuri” = ouă
+const dishText = (text) =>
+  plainTitle(String(text).replace(/ı/g, "i")) // „Karnıyarık” are un i fără punct
+    .replace(/\bpeste noapte\b/g, "noapte") // „ovăz peste noapte” nu e cu pește
+    .replace(/\bmancare de\b/g, "tocanita de")
+    .replace(/\bsour ((?:[a-z]+ )?)soup\b/g, "$1ciorba")
+    .replace(/\b(piept|pulpe|pulpa|aripioare|muschiulet|muschi|cotlet|ceafa|copanele) (?:de )?(pui|porc|curcan|vita)\b/g, "$2 $1")
+    .replace(/\b(vacuta|vitel)\b/g, "vita")
+    .replace(/\b(?:oua )?ochiuri\b/g, "oua ochiuri")
+    .replace(/^porridge$/, "oat porridge") // în engleză, „porridge” simplu e de ovăz
+    .replace(/\s+/g, " ")
+    .trim();
+
+function isEnglishText(tokens) {
+  if (tokens.some((t) => RO_LINKS.has(t))) return false;
+  if (tokens.some((t) => EN_LINKS.has(t) || (!FOOD_INDEX.has(t) && englishFood(t)))) return true;
+  return tokens.length > 1 && EN_ENDINGS.has(tokens[tokens.length - 1]);
+}
+
+const FOOD_CACHE = new Map();
+// Produsele pentru un aliment; ouăle și laptele sunt și regimuri, dar într-un titlu sunt alimente
+function foodIds(phrase) {
+  if (!FOOD_CACHE.has(phrase)) {
+    const found = lookupFood(phrase);
+    const food = found?.diet === "ou" ? { i: ["oua"] } : found?.diet === "lapte" ? { i: ["lapte"] } : found?.food;
+    FOOD_CACHE.set(phrase, food && !food.optional ? ingredientsOf(food).filter((id) => hasKey(ingById, id)) : []);
+  }
+  return FOOD_CACHE.get(phrase);
+}
+
+// Alimentele numite într-un titlu sau nume („chiftele de linte” → linte), cu produsele care le acoperă
 function titleFoods(cleaned) {
   const words = cleaned.split(" ").filter(Boolean);
   const foods = [];
   for (let i = 0; i < words.length; i++) {
+    if (TITLE_FILLER.has(words[i])) continue;
     for (let length = Math.min(3, words.length - i); length > 0; length--) {
+      if (TITLE_FILLER.has(words[i + length - 1])) continue;
       const phrase = words.slice(i, i + length).join(" ");
-      if (length === 1 && (TITLE_FILLER.has(phrase) || DISH_WORDS.has(stemWord(phrase)))) break;
-      const food = lookupFood(phrase)?.food;
-      if (!food || food.optional) continue;
-      const ids = ingredientsOf(food).filter((id) => hasKey(ingById, id));
+      if (length === 1 && DISH_WORDS.has(stemWord(phrase))) break;
+      const ids = foodIds(phrase);
       if (!ids.length) continue;
-      foods.push({ word: words[i + length - 1], ids });
+      foods.push({ word: words[i + length - 1], stem: stemWord(words[i]), ids, at: i, length });
       i += length - 1;
       break;
     }
@@ -7101,30 +7163,147 @@ function titleFoods(cleaned) {
   return foods;
 }
 
+// Ce fel e și care e ingredientul principal, într-un titlu sau într-un nume de rețetă
+const DISH_CACHE = new Map();
+function parseDish(text) {
+  if (DISH_CACHE.has(text)) return DISH_CACHE.get(text);
+  const plain = dishText(text);
+  const tokens = plain.split(" ").filter(Boolean);
+  const stems = tokens.map((t) => (TITLE_FILLER.has(t) ? "" : stemWord(t)));
+  const foods = titleFoods(plain);
+  const foodAt = (i) => foods.find((f) => f.at <= i && i < f.at + f.length);
+  const english = isEnglishText(tokens);
+  let head = stems.findIndex(Boolean);
+  if (english) {
+    // felul e ultimul dinaintea lui „with” („chicken soup with…”)
+    let end = tokens.findIndex((t) => t === "with" || t === "in" || t === "on");
+    // „chicken and mushrooms” = „chicken with mushrooms”; „chicken and rice soup” rămâne supă
+    const and = tokens.indexOf("and");
+    if (end === -1 && and > 0 && foodAt(and - 1) && !stems.slice(and).some((s) => HEAD_WORDS.has(s))) end = and;
+    const before = end === -1 ? stems : stems.slice(0, end);
+    const last = (test) => before.reduce((found, s, i) => (s && test(s, i) ? i : found), -1);
+    const found = [last((s) => HEAD_WORDS.has(s)), last((s, i) => foodAt(i)), last(() => true)].find((i) => i !== -1);
+    if (found !== undefined) head = found;
+  } else if (COMPOUND_HEADS.has(stems[head + 1])) head += 1;
+  // principalul vine după fel („supă de linte”); în engleză poate sta înainte („lentil soup”)
+  const others = foods.filter((f) => f !== foodAt(head));
+  const modifier = english ? others.find((f) => f.at < head) : undefined;
+  const main = modifier || others.find((f) => f.at > head) || null;
+  const parsed = {
+    text: plain,
+    words: stems.filter(Boolean),
+    extra: stems.filter((s, i) => s && !foodAt(i)), // cuvintele care nu sunt alimente („cuptor”, „umplut”)
+    foods,
+    head: stems[head] || "",
+    headFood: foodAt(head),
+    known: head >= 0 && (HEAD_WORDS.has(stems[head]) || Boolean(foodAt(head))), // „paella” nu e nici fel, nici aliment
+    main,
+    strict: Boolean(main) && (main === modifier || tokens[main.at - 1] === "de") // „de X” cere exact X
+  };
+  DISH_CACHE.set(text, parsed);
+  return parsed;
+}
+
+const kindOf = (word) => (hasKey(SAME_KIND, word) ? SAME_KIND[word] : word);
+const hasWord = (dish, word) => dish.words.some((w) => kindOf(w) === kindOf(word));
+const sameWords = (a, b) => a.length === b.length && a.every((w) => b.includes(w));
+const overlaps = (a, b) => a.ids.some((id) => b.ids.includes(id));
+const within = (a, b) => a.ids.every((id) => b.ids.includes(id));
+const isVeg = (food) => food.stem === "legum" || food.stem === "vegetabl";
+// numele spune ce ai cerut: „telemea” pentru „brânză”, „linte” pentru „linte roșie”; dar „legume” nu înseamnă „roșii”
+const covered = (asked, got) => within(got, asked) || (within(asked, got) && !isVeg(got));
+// „de legume” cere chiar legume, nu doar mazăre sau cartofi
+const sameMain = (asked, got) => Boolean(got) && covered(asked, got) && (isVeg(got) || !isVeg(asked));
+// amândouă încep cu un aliment, nu cu un fel („chicken thighs” și „chicken legs”)
+const foodHeads = (asked, name) =>
+  Boolean(asked.headFood && name.headFood) && !HEAD_WORDS.has(asked.head) && !HEAD_WORDS.has(name.head);
+// carne, pește… din numele rețetei, pe care titlul nu le cere
+const hasSurprise = (asked, name, tags) =>
+  name.foods.some((f) => f.ids.every((id) => (ingById[id].tags || []).some((t) => tags.includes(t))) && !asked.foods.some((g) => overlaps(f, g)));
+
+// Cât de bine se potrivește un nume cu titlul: 1 = același fel, 2 = felul mai general, 3 = doar seamănă, null = deloc
+function matchLevel(asked, name) {
+  const hasAll = asked.extra.every((w) => hasWord(name, w)) && asked.foods.every((f) => name.foods.some((g) => covered(f, g)));
+  const sameDish =
+    !asked.known || kindOf(asked.head) === kindOf(name.head) ||
+    (foodHeads(asked, name) && covered(asked.headFood, name.headFood));
+  const sameMainFood = !asked.known || !asked.strict || sameMain(asked.main, name.main);
+  const surprise = asked.main && hasSurprise(asked, name, asked.strict ? ["carne", "peste"] : ["carne", "peste", "leguminoase"]);
+  // „fried eggs” nu e „eggs with … fried onion”
+  const torn = /\bfried eggs?\b/.test(asked.text) && !/\bfried eggs?\b/.test(name.text);
+  if (sameDish && sameMainFood && !surprise && !torn) {
+    if (hasAll) return 1;
+    if (asked.words.some((w) => OTHER_MEAT.has(w))) return null;
+    // „ciorbă de fasole” pentru „ciorbă de fasole cu costiță”
+    if (name.words.length && name.words.every((w) => hasWord(asked, w)) && name.foods.every((f) => asked.foods.some((g) => covered(g, f)))) return 2;
+  }
+  return hasAll ? 3 : null;
+}
+
+// Numele străine au și explicația în română: „Psari plaki: pește la cuptor” → ambele
+function nameParts(name) {
+  const inside = [...String(name).matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim()).filter((t) => t.includes(" ") && !/^(cu|with|sos) /i.test(t));
+  return [...String(name).replace(/\([^)]*\)/g, " ").split(/[:/]/), ...inside].filter((part) => part.trim());
+}
+
 // Toate felurile din care putem porni: ale oamenilor, baza de feluri obișnuite, rețetele aplicației
 function titleCandidates() {
   const data = (r) => ({
     mealType: r.mealType || "principal",
-    cuisine: r.cuisine,
+    cuisine: r.cuisine === "rapid" ? "romanesc" : r.cuisine, // „rapid” nu e în lista de bucătării: salvarea nu mergea
     servings: r.servings,
     timeMin: r.timeMin,
     ingredients: r.ingredients.map(({ id, qty }) => ({ id, qty })),
     extras: r.extras || [],
     garnitura: r.garnitura || [],
-    steps: r.steps || []
+    steps: r.steps || [],
+    ...(r.proaspat && { proaspat: true })
   });
   const byId = Object.fromEntries(baseRecipes.map((r) => [r.id, r]));
   const list = [];
-  const add = (priority, name, recipe, aliases = []) =>
-    list.push({ priority, name, data: data(recipe), words: titleWords(name), aliases: aliases.map(titleWords) });
-  for (const r of [...Object.values(sharedRecipes), ...myRecipes]) add(0, r.name, r);
+  // key = numele românesc: la egalitate alege aceeași rețetă în ambele limbi
+  const add = (priority, name, recipe, names) =>
+    list.push({ priority, name, key: recipe.nameRo || name, data: data(recipe), full: parseDish(name), names: names.flatMap(nameParts).map(parseDish) });
+  for (const r of [...Object.values(sharedRecipes), ...myRecipes]) add(0, r.name, r, [r.name]);
   for (const dish of appData.feluri || []) {
     const recipe = dish.recipe ? byId[dish.recipe] : null;
-    if (!dish.recipe) add(1, dish.name, { ...dish, steps: [] }, dish.aliases);
-    else if (recipe) add(1, recipe.name, recipe, dish.aliases);
+    if (!dish.recipe) add(1, dish.name, { ...dish, steps: [] }, [dish.name, ...dish.aliases]);
+    // doar la numele felului; numele rețetei îl acoperă rețeta însăși, mai jos
+    else if (recipe) add(1, recipe.name, recipe, [dish.name, ...dish.aliases]);
   }
-  for (const r of baseRecipes) add(2, r.name, r, r.nameRo ? [r.nameRo] : []);
+  for (const r of baseRecipes) add(2, r.name, r, r.nameRo ? [r.name, r.nameRo] : [r.name]);
   return list;
+}
+
+// Potrivirile, de la cea mai bună: chiar numele (0), apoi matchLevel. La egalitate: rețetele oamenilor, cele care
+// numesc felul cu același cuvânt („macaroane”, nu doar „paste”), baza de feluri, apoi cea mai simplă
+function rankMatches(asked, pool) {
+  const order = (a, b) =>
+    a.level - b.level || Math.min(a.priority, 1) - Math.min(b.priority, 1) || b.sameHead - a.sameHead || a.priority - b.priority ||
+    b.literal - a.literal || b.main - a.main || a.meat - b.meat || a.cream - b.cream ||
+    a.candidate.full.words.length - b.candidate.full.words.length || a.size - b.size || a.candidate.key.localeCompare(b.candidate.key, "ro");
+  const found = pool.flatMap((candidate) => {
+    // numele întreg contează doar dacă e scris exact; felul se citește din părțile lui
+    const matches = [candidate.full, ...candidate.names]
+      .map((name, i) => ({
+        candidate,
+        priority: candidate.priority,
+        level: sameWords(name.words, asked.words) ? 0 : i === 0 ? null : matchLevel(asked, name),
+        literal: asked.words.filter((w) => name.words.includes(w)).length,
+        // același cuvânt, sau același produs spus altfel („thighs” = „legs”)
+        sameHead: name.head === asked.head || (foodHeads(asked, name) && sameWords(asked.headFood.ids, name.headFood.ids)) ? 1 : 0,
+        main: asked.main && name.main && covered(asked.main, name.main) ? 1 : 0,
+        // nu din start cu pește sau fructe de mare; la un singur cuvânt, nici cu carne („omletă” nu e cu șuncă)
+        meat: hasSurprise(asked, candidate.full, asked.words.length === 1 ? ["carne", "peste"] : ["peste"]) ? 1 : 0,
+        // „supă de linte” nu e din start supă cremă
+        cream: kindOf(asked.head) === "sup" && !asked.words.some((w) => CREAM_WORDS.has(w)) && candidate.full.words.some((w) => CREAM_WORDS.has(w)) ? 1 : 0,
+        size: name.words.length
+      }))
+      .filter((m) => m.level !== null);
+    return matches.sort(order).slice(0, 1);
+  });
+  const seen = new Set();
+  return found.sort(order).filter((m) => !seen.has(m.candidate.name) && seen.add(m.candidate.name));
 }
 
 function median(values) {
@@ -7136,21 +7315,28 @@ const qtyPerServing = (list, id) =>
   median(list.flatMap((c) => c.data.ingredients.filter((i) => i.id === id).map((i) => i.qty / c.data.servings)));
 
 function pickFood(food, dish) {
-  const preferred = (GROUND_DISHES.has(dish) ? GROUND_FOR : CUT_FOR)[food.word];
+  const preferred = hasKey(USUAL_FOR, food.word) ? USUAL_FOR[food.word] : (GROUND_DISHES.has(dish) ? GROUND_FOR : CUT_FOR)[food.word];
   return food.ids.includes(preferred) ? preferred : food.ids.find((id) => !/_(fg|fl)$/.test(id)) || food.ids[0];
 }
 
-// Fără rețeta exactă: ce se pune în mai mult de jumătate din felurile asemănătoare, plus ce ai numit
-function usualIngredients(pool, dish, foods) {
-  const similar = dish ? pool.filter((c) => c.words.includes(dish)) : [];
-  const namedProtein = foods.some((f) => f.ids.some(isProtein));
+// Fără rețeta exactă: ce se pune în mai mult de jumătate din felurile de același tip, plus ce ai numit
+function usualIngredients(pool, asked) {
+  const { head } = asked;
+  const notSold = asked.words.some((w) => NOT_SOLD.has(w));
+  // „pulpe de pui” = doar pulpe, nu și piept; „ficat de pui” = nici piept, nici pulpe
+  const foods = asked.foods.filter(
+    (f) => !(notSold && ANIMALS.has(f.word)) && !asked.foods.some((g) => g.ids.length < f.ids.length && within(g, f))
+  );
+  const similar = DISH_WORDS.has(head) ? pool.filter((c) => c.names.some((n) => kindOf(n.head) === kindOf(head))) : [];
+  // dacă ai numit tu proteina (sau una pe care nu o avem), nu punem alta în locul ei
+  const namedProtein = notSold || asked.words.some((w) => OTHER_MEAT.has(w)) || foods.some((f) => f.ids.some(isProtein));
   const counts = {};
   similar.forEach((c) => new Set(c.data.ingredients.map((i) => i.id)).forEach((id) => (counts[id] = (counts[id] || 0) + 1)));
   const usual = similar.length >= 2
     ? Object.keys(counts).filter((id) => counts[id] > similar.length / 2 && !(namedProtein && isProtein(id)))
     : [];
   const ids = [...usual];
-  for (const food of foods) if (!ids.some((id) => food.ids.includes(id))) ids.push(pickFood(food, dish));
+  for (const food of foods) if (!ids.some((id) => food.ids.includes(id))) ids.push(pickFood(food, head));
   const servings = 4;
   const ingredients = ids.map((id) => {
     const each = (similar.length && qtyPerServing(similar, id)) || qtyPerServing(pool, id) || (ingById[id].unit === "buc" ? 1 : 100);
@@ -7159,13 +7345,13 @@ function usualIngredients(pool, dish, foods) {
   return { ingredients, kind: usual.length ? "usual" : ids.length ? "title" : "none" };
 }
 
-// Propunerea pentru un titlu: felul exact, apoi cele apropiate, apoi doar ce e sigur
+// Propunerea pentru un titlu: același fel, dacă îl avem; altfel doar ingredientele
 function suggestRecipe(title) {
   const plain = plainTitle(title);
-  const restriction = /\b(post|vegana?|lenten|fasting)\b/.test(plain) ? "vegan" : /\b(vegetariana?|fara carne|meatless|meat free)\b/.test(plain) ? "vegetarian" : "";
-  const cleaned = plain.replace(RESTRICTION_WORDS, " ");
-  const words = titleWords(cleaned);
-  const foods = titleFoods(cleaned);
+  // iahnia e fără carne, dacă n-o numești tu („iahnie cu cârnați”)
+  const restriction = /\b(post|vegana?|lenten|fasting)\b/.test(plain) ? "vegan" : /\b(vegetariana?|veggie|fara carne|meatless|meat free|iahnie|iahnia)\b/.test(plain) ? "vegetarian" : "";
+  const asked = parseDish(plain.replace(RESTRICTION_WORDS, " "));
+  const { words, foods } = asked;
   // ce ai numit în titlu rămâne permis („de post cu pește”)
   const named = new Set(foods.flatMap((f) => f.ids.flatMap((id) => ingById[id].tags || [])));
   const banned = (TITLE_BANNED[restriction] || []).filter((t) => !named.has(t));
@@ -7173,29 +7359,14 @@ function suggestRecipe(title) {
     (c) => !c.data.ingredients.some((i) => (ingById[i.id]?.tags || []).some((t) => banned.includes(t)))
   );
 
-  const dish = words.find((w) => DISH_WORDS.has(w));
-  const names = (c) => [c.words, ...c.aliases].filter((a) => a.length);
-  const sameAsTitle = (a) => a.length === words.length && a.every((w) => words.includes(w));
-  const inTitle = (c) => Math.max(0, ...names(c).filter((a) => a.every((w) => words.includes(w))).map((a) => a.length));
   const covers = (c, food) =>
     c.data.ingredients.some((i) => food.ids.includes(i.id)) || c.data.garnitura.some((id) => food.ids.includes(id));
-  const hasFoods = (c) => foods.every((f) => covers(c, f));
-  const rank = (list) =>
-    list.sort((a, b) => a.priority - b.priority || inTitle(b) - inTitle(a) || a.words.length - b.words.length || a.name.localeCompare(b.name, "ro"));
-  const tiers = words.length
-    ? [
-        pool.filter((c) => names(c).some(sameAsTitle)),
-        pool.filter((c) => names(c).some((a) => words.every((w) => a.includes(w)))),
-        pool.filter((c) => inTitle(c) && hasFoods(c)),
-        dish && foods.length ? pool.filter((c) => c.words.includes(dish) && hasFoods(c)) : []
-      ]
-    : [];
-  const ranked = [];
-  for (const tier of tiers) {
-    for (const c of rank(tier)) if (!ranked.some((r) => r.name === c.name)) ranked.push(c);
-  }
+  // cu toate cuvintele în nume („tortilla spaniolă”) trece oricum; altfel rețeta trebuie să aibă alimentele din titlu
+  const matches = (words.length ? rankMatches(asked, pool) : []).filter(
+    (m) => m.literal === words.length || foods.every((f) => covers(m.candidate, f))
+  );
 
-  const fromMatch = (c) => {
+  const fromMatch = ({ candidate: c }) => {
     // garnitura numită în titlu trece prima
     const wanted = c.data.garnitura.filter((id) => foods.some((f) => f.ids.includes(id)));
     return {
@@ -7208,14 +7379,16 @@ function suggestRecipe(title) {
       alternatives: []
     };
   };
-  if (ranked.length) return { ...fromMatch(ranked[0]), alternatives: ranked.slice(1, 3).map(fromMatch) };
+  const ready = matches.filter((m) => m.level < 3);
+  const close = matches.filter((m) => m.level === 3);
+  if (ready.length) return { ...fromMatch(ready[0]), alternatives: [...ready.slice(1), ...close].slice(0, 2).map(fromMatch) };
 
-  const { ingredients, kind } = words.length ? usualIngredients(pool, dish, foods) : { ingredients: [], kind: "none" };
+  const { ingredients, kind } = words.length ? usualIngredients(pool, asked) : { ingredients: [], kind: "none" };
   return {
     name: "",
     sourceName: "",
     kind,
-    mealType: SWEET_DISHES.has(dish) ? "mic_dejun" : "principal",
+    mealType: SWEET_DISHES.has(asked.head) ? "mic_dejun" : "principal",
     cuisine: "romanesc",
     servings: 4,
     timeMin: 45,
@@ -7223,7 +7396,7 @@ function suggestRecipe(title) {
     extras: [],
     garnitura: [],
     steps: [],
-    alternatives: []
+    alternatives: close.slice(0, 2).map(fromMatch)
   };
 }
 
@@ -7270,6 +7443,7 @@ function loadSuggestion(s) {
     items: s.ingredients.map((i) => ({ ...i })),
     extras: [...s.extras],
     garnitura: s.garnitura,
+    proaspat: s.proaspat,
     edited: false
   };
   $id("recipeServings").value = s.servings;
@@ -7280,7 +7454,7 @@ function loadSuggestion(s) {
   $id("recipeSteps").value = s.steps.join("\n");
   $id("recipeSource").textContent = SOURCE_TEXT[s.kind](s);
   $id("recipeAlts").innerHTML = draftOptions
-    .map((o, i) => (o === s ? "" : `<button type="button" class="link-btn recipe-alt" data-i="${i}">${tr`Sau: ${escapeHtml(o.name)}`}</button>`))
+    .map((o, i) => (o === s ? "" : `<button type="button" class="link-btn recipe-alt" data-i="${i}">${o.name ? tr`Sau: ${escapeHtml(o.name)}` : tr("Sau: fără pași, doar ingredientele")}</button>`))
     .join("");
   $id("recipeChecked").checked = false;
   showRecipeText("recipeError", "");
@@ -7288,6 +7462,10 @@ function loadSuggestion(s) {
   renderDraftExtras();
   $id("recipeDraft").hidden = false;
   $id("recipeClose").hidden = true; // jos sunt „Anulează” și „Salvează”
+  // caseta cu pași cât tot textul: altfel confirmi pași pe care nu-i vezi
+  const stepsBox = $id("recipeSteps");
+  stepsBox.style.height = "auto";
+  stepsBox.style.height = `${stepsBox.scrollHeight + 2}px`;
 }
 
 function renderDraftRows() {
@@ -7351,7 +7529,7 @@ function saveRecipeDraft() {
   const empty = draft.items.find((i) => !(i.qty > 0 && i.qty <= 100000));
   if (empty) return fail(tr`Completează cantitatea la „${ingById[empty.id].name}”.`);
   if (steps.length > 20 || steps.some((t) => t.length > 300)) return fail(tr("Cel mult 20 de pași, fiecare de cel mult 300 de caractere."));
-  if (!$id("recipeChecked").checked) return fail(tr("Bifează „Am verificat ingredientele și cantitățile”."));
+  if (!$id("recipeChecked").checked) return fail(tr("Bifează „Am verificat ingredientele, cantitățile și pașii”."));
   const side = $id("recipeSide").value;
   const recipe = cleanRecipe({
     name,
@@ -7362,7 +7540,8 @@ function saveRecipeDraft() {
     ingredients: draft.items,
     extras: draft.extras,
     steps,
-    garnitura: side === (draft.garnitura[0] || "") ? draft.garnitura : side ? [side] : []
+    garnitura: side === (draft.garnitura[0] || "") ? draft.garnitura : side ? [side] : [],
+    proaspat: draft.proaspat
   });
   if (!recipe || JSON.stringify(recipe).length > 3900) return fail(tr("Rețeta e prea lungă: scurtează pașii."));
   myRecipes = [{ id: `u_${randomHex(8)}`, at: new Date().toISOString(), sentAt: "", local: false, ...recipe }, ...myRecipes];
