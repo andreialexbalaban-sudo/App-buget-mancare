@@ -42,7 +42,7 @@
       --info-bg: #eef5fc;
       --info-border: #c5dcf3;
       --info-text: #164b78;
-      --example: #8a9590; /* cifrele de exemplu, la prima deschidere */
+      --example: #66736d; /* cifrele de exemplu, până la primul plan */
     }
 
     * { box-sizing: border-box; }
@@ -62,6 +62,9 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      /* cât ecranul (fără marginile body), ca nota reCAPTCHA să stea jos și pe paginile scurte */
+      min-height: calc(100vh - 44px - env(safe-area-inset-bottom));
+      min-height: calc(100svh - 44px - env(safe-area-inset-bottom));
     }
 
     /* Pe iPhone (iOS 26+), susul paginii apare blurat sub ceas și baterie dacă acolo nu e o bară
@@ -443,6 +446,9 @@
     .plan-city { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); }
     #plannerForm.collapsed { display: none; }
     .plan-line.example strong, #plannerForm.example :is(#budget, #people, #days) { color: var(--example); }
+    .plan-line:not(.example) .plan-ex { display: none; }
+    /* Până la primul plan: card cu cifrele de exemplu și butonul mare dedesubt */
+    .plan-line.start { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
 
     .label {
       font-size: 11.5px;
@@ -1220,7 +1226,7 @@
       display: none;
     }
 
-    .install-hint { font-size: 14px; border-color: var(--accent); }
+    .install-hint { font-size: 13px; color: var(--muted); }
     .install-hint p { margin: 0 0 10px; }
     .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .backup-box summary { cursor: pointer; font-size: 14px; font-weight: 600; }
@@ -1719,7 +1725,7 @@
     }
     /* insigna reCAPTCHA e înlocuită de textul de la finalul paginii */
     .grecaptcha-badge { visibility: hidden; }
-    .recaptcha-note { text-align: center; font-size: 0.75rem; margin: 16px 0 0; }
+    .recaptcha-note { text-align: center; font-size: 0.75rem; margin: auto 0 0; padding-top: 16px; }
     .recaptcha-note a { color: inherit; }
     .my-recipes { list-style: none; margin: 6px 0 0; padding: 0; }
     .my-recipes li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
@@ -1786,15 +1792,6 @@
     </header>
 
     <div id="errorBox" class="error-box" hidden></div>
-
-    <section id="installHint" class="card install-hint" hidden>
-      <p id="installText"></p>
-      <div class="action-row">
-        <button type="button" id="installBackupBtn" class="btn-secondary">Salvează o copie</button>
-        <button type="button" id="installLoadBtn" class="btn-secondary">Încarcă copia</button>
-        <button type="button" id="installDismissBtn" class="link-btn">Am înțeles</button>
-      </div>
-    </section>
 
     <button type="button" id="adminOpenBtn" class="btn-secondary admin-open" hidden>Pagina de admin</button>
 
@@ -1976,6 +1973,15 @@
 
     <section id="results" aria-live="polite"></section>
 
+    <section id="installHint" class="card install-hint" hidden>
+      <p id="installText"></p>
+      <div class="action-row">
+        <button type="button" id="installBackupBtn" class="btn-secondary">Salvează o copie</button>
+        <button type="button" id="installLoadBtn" class="btn-secondary">Încarcă copia</button>
+        <button type="button" id="installDismissBtn" class="link-btn">Am înțeles</button>
+      </div>
+    </section>
+
     <details id="backupBox" class="card backup-box" hidden>
       <summary>Salvare / restaurare date</summary>
       <p class="muted">Setările, lista, bifele și cămara stau doar pe acest telefon. Salvează o copie din când în când; o poți încărca înapoi, și pe alt telefon. Parolele nu intră în copie.</p>
@@ -2027,11 +2033,11 @@
           <p>Aplicația ajută cel mai bine la cumpărăturile pentru o săptămână.</p>
           <h3>1. Faci planul</h3>
           <ul>
-            <li>Scrie bugetul, numărul de persoane și de zile.</li>
+            <li>Apasă „Începe planul” și scrie bugetul, numărul de persoane și de zile. Cifrele gri, cu „ex.”, sunt doar un exemplu.</li>
             <li>Alege orașul în care faci cumpărăturile. Se ține minte și apare lângă buget; dacă faci cumpărăturile în alt oraș, schimbă-l.</li>
             <li>Bifează regimul sau intoleranțele și scrie ce nu mănânci.</li>
             <li>În „Mai multe opțiuni” alegi mesele pe zi, magazinele, bucătăriile, modul de buget și obiectivul nutrițional. La „Mai puțin zahăr și făină albă”, leguminoasele, ovăzul și pastele integrale rămân, iar pâinea, lipiile sau orezul de alături apar doar unde porția ar fi prea mică.</li>
-            <li>Apasă „Calculează planul”. La prima deschidere nu vezi nicio listă, iar cifrele strânse sus (gri) sunt doar un exemplu: apasă „Adaugă” ca să le pui pe ale tale.</li>
+            <li>Apasă „Calculează planul”.</li>
             <li>După ce ai planul, setările se strâng într-un rând sus. Apasă „Schimbă” ca să le modifici.</li>
           </ul>
           <h3>2. Ce vezi și unde</h3>
